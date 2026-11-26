@@ -6,3 +6,11 @@ body { font-family: Roboto, Arial, sans-serif; font-size: 14px; color: #212934; 
 #contentDiv input[disabled], #contentDiv select[disabled], #contentDiv textarea[disabled] { background-color: #f3f5f7; }
 #contentDiv .dhis2-unsupported { background-color: #e8edf2; }
 #formMessage { padding: 16px; color: #891515; }
+
+/* Display density (DataEntryForm.style), legacy page only: legacy-shim.js sets cde-{style} on
+   #contentDiv. Rules from the new Data Entry app's legacy-custom-forms/css/widgets.css. */
+.cde table { border-collapse: collapse; border: 0; }
+.cde-NORMAL thead { background-color: #404b5a; color: #ffffff; font-weight: normal; }
+.cde-NORMAL td, .cde-NORMAL th { padding: 12px; }
+.cde-COMFORTABLE td, .cde-COMFORTABLE th { padding: 18px; border: 1px solid #c0c0c0; }
+.cde-COMPACT td, .cde-COMPACT th { padding: 5px; border: 1px solid #c0c0c0; }

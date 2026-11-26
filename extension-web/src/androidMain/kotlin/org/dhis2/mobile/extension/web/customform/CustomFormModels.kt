@@ -21,6 +21,11 @@ data class CustomFormData(
     val indicators: Map<String, String>,
     /** The text a value shows where it differs from the stored value: option names, org unit and file names. */
     val displayValues: Map<CustomFormFieldId, String> = emptyMap(),
+    /**
+     * The form's display density (`DataEntryForm.style`: COMFORTABLE, NORMAL, COMPACT or NONE): the
+     * cell spacing the old web app gave the form. Only the legacy page applies it.
+     */
+    val style: String? = null,
 )
 
 /** A field of a custom form: the input `{dataElement}-{categoryOptionCombo}-val` in its HTML. */

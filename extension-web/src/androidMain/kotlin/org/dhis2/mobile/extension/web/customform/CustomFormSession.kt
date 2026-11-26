@@ -172,6 +172,7 @@ internal class CustomFormSession(
         buildJsonObject {
             put("type", "form")
             put("html", form.html)
+            form.style?.let { put("style", it) }
             putJsonObject("context") {
                 put("dataSet", instance.dataSetUid)
                 put("period", instance.periodId)

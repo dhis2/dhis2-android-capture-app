@@ -54,6 +54,9 @@
         },
         // The context is known, before the form's HTML is inserted.
         contextReady: noop,
+        // The form's display density (COMFORTABLE, NORMAL, COMPACT, NONE), before its HTML is
+        // inserted. Ignored without form scripts, as the new web app's modern rendering does.
+        formStyle: noop,
         // Inserts the form's HTML. innerHTML runs no script.
         insertHtml: function (container, html) {
             container.innerHTML = html;
@@ -130,6 +133,7 @@
         fields = [];
 
         hooks.contextReady(form.context);
+        hooks.formStyle(content(), message.style);
         hooks.insertHtml(content(), message.html);
         hooks.formInserted(form.context);
 

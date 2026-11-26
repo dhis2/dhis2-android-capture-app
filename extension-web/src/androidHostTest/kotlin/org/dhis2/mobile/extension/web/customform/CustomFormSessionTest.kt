@@ -44,6 +44,7 @@ class CustomFormSessionTest {
             values = mapOf(CustomFormFieldId("t99PL3gUxIl", "HllvX50cXC0") to "12"),
             indicators = mapOf("Uvn6LCg7dVU" to "4.0"),
             displayValues = mapOf(CustomFormFieldId("vaccine0001", "HllvX50cXC0") to "BCG vaccine"),
+            style = "COMPACT",
         )
 
     private fun session(
@@ -109,6 +110,14 @@ class CustomFormSessionTest {
             session.onMessage("""{"type":"ready"}""", isMainFrame = true, replyProxy = page)
 
             assertEquals("BCG vaccine", sent()["displayValues"]!!.jsonObject["vaccine0001-HllvX50cXC0"]!!.jsonPrimitive.content)
+        }
+
+    @Test
+    fun `sends the form's display density`() =
+        runTest(UnconfinedTestDispatcher()) {
+            session(this).onMessage("""{"type":"ready"}""", isMainFrame = true, replyProxy = page)
+
+            assertEquals("COMPACT", sent()["style"]!!.jsonPrimitive.content)
         }
 
     @Test

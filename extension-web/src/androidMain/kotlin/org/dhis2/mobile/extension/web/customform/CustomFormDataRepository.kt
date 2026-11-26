@@ -47,11 +47,30 @@ class CustomFormDataRepository(
                 values = values,
                 indicators = evaluateIndicators(instance),
                 displayValues = displayValues(values, dataElements.associateBy { it.uid }),
+                style = formStyle(instance.dataSetUid),
             )
         }
 
     /** The data set's indicators for [instance], recalculated; asked again after each save. */
     suspend fun indicators(instance: DataSetInstanceRef): Result<Map<String, String>> = io { evaluateIndicators(instance) }
+
+    private fun formStyle(dataSetUid: String): String? {
+        val formUid =
+            d2
+                .dataSetModule()
+                .dataSets()
+                .uid(dataSetUid)
+                .blockingGet()
+                ?.dataEntryForm()
+                ?.uid() ?: return null
+        return d2
+            .dataSetModule()
+            .dataEntryForms()
+            .uid(formUid)
+            .blockingGet()
+            ?.style()
+            ?.toString()
+    }
 
     private fun dataElements(dataSetUid: String): List<CustomFormDataElement> {
         val uids =
