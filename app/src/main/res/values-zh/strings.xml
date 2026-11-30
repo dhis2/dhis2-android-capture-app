@@ -332,7 +332,11 @@
     <string name="sms_empty_gateway">短信网关不能为空</string>
     <string name="granular_sync_enrollments_empty">没有登记可以上传</string>
     <string name="granular_sync_unsupported_task">转换任务不支持。</string>
+    <string name="set_pin">设置PIN码</string>
+    <string name="manage_pin">管理PIN码</string>
     <string name="pin_created">已创建PIN码</string>
+    <string name="pin_updated">PIN 已更新</string>
+    <string name="pin_deleted">PIN已删除</string>
     <string name="conflict">冲突</string>
     <string name="change_event_date">改变日期</string>
     <string name="go_back">后退</string>
