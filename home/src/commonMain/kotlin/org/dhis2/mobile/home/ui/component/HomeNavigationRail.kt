@@ -152,6 +152,7 @@ private fun HomeNavigationRailItems(
                     ),
                 icon = {
                     Icon(
+                        modifier = Modifier.size(24.dp),
                         painter = item.icon.painter(),
                         // The label already names the item.
                         contentDescription = null,
