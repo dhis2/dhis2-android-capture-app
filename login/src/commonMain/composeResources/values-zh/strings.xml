@@ -64,7 +64,7 @@
     <string name="pin_error_reset_failed">重置密码失败</string>
     <string name="pin_error_remaining_attempts">%1$s 剩余尝试次数</string>
     <string name="pin_error_locked_countdown">尝试次数过多。请在%1$s 秒后重试</string>
-    <string name="offline_credential_create_title">生成一个离线代码</string>
+    <string name="offline_credential_create_title">创建一个离线代码</string>
     <string name="offline_credential_create_description">设置一个代码，以便离线登录此账户。</string>
     <string name="offline_credential_create_button">生成代码</string>
     <string name="offline_credential_enter_title">请输入您的离线代码 </string>
@@ -84,4 +84,8 @@
     <string name="offline_credential_forgot_code_description">要设置新的密码，您需要使用用户名和密码登录。此操作需要联网。</string>
     <string name="login_online">在线登录</string>
     <string name="cancel">取消</string>
+    <string name="manage_pin">管理PIN码</string>
+    <string name="manage_pin_description">请更新此账户的密码，或将其删除。</string>
+    <string name="update_pin">更新PIN码</string>
+    <string name="remove_pin">删除PIN码</string>
 </resources>
