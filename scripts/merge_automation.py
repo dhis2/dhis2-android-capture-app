@@ -7,8 +7,8 @@ develop as a single squash commit:
 
 1. Once every PR of the stack has its ANDROAPP tickets in "Ready to Merge" (or
    "TO_AUTOMATE" for Zephyr Test tickets, whose workflow has no "Ready to Merge"), the
-   required approvals and a green CI, the stack is collapsed top-down by
-   fast-forwarding each base branch to the top PR's head. No commit is created, so the
+   approvals and green checks the base branch's rulesets require, the stack is collapsed
+   top-down by fast-forwarding each base branch to the top PR's head. No commit is created, so the
    authors' signatures are kept, and GitHub marks the upper PRs as merged.
 2. The root PR, now carrying the whole stack, gets "[skip size]" in its body (each part
    was reviewed within the size limit). Moving its branch restarts its CI, and the run
@@ -31,8 +31,7 @@ Environment:
   GH_TOKEN            GitHub App token for the gh CLI.
   JIRA_KEY            Ticket key, when dispatched from Jira.
   HEAD_BRANCH         PR head branch, when triggered by a workflow run.
-  BASE_BRANCH         Defaults to develop.
-  REQUIRED_APPROVALS  Defaults to 2, as in the develop ruleset.
+  BASE_BRANCH         Defaults to develop. Its rulesets give the required approvals and checks.
   JIRA_URL            Defaults to https://dhis2.atlassian.net.
   DRY_RUN             "true" logs the changes instead of making them.
 """
@@ -47,7 +46,6 @@ import urllib.request
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "dhis2/dhis2-android-capture-app")
 BASE_BRANCH = os.environ.get("BASE_BRANCH", "develop")
-REQUIRED_APPROVALS = int(os.environ.get("REQUIRED_APPROVALS", "2"))
 JIRA_URL = os.environ.get("JIRA_URL", "https://dhis2.atlassian.net")
 DRY_RUN = os.environ.get("DRY_RUN", "").lower() == "true"
 
@@ -120,14 +118,22 @@ def tickets_ready(keys):
     return ready
 
 
-def required_checks():
+def branch_requirements():
+    """The status checks and approvals the rulesets of BASE_BRANCH require, read on every run
+    so that a ruleset change applies without touching this script."""
     rules = gh("api", f"repos/{REPO}/rules/branches/{BASE_BRANCH}")
-    return {
+    checks = {
         check["context"]
         for rule in rules
         if rule["type"] == "required_status_checks"
         for check in rule["parameters"]["required_status_checks"]
     }
+    # Several rulesets can apply to the branch: the strictest one wins, as on GitHub.
+    approvals = max(
+        (rule["parameters"]["required_approving_review_count"] for rule in rules if rule["type"] == "pull_request"),
+        default=0,
+    )
+    return checks, approvals
 
 
 def check_results(number):
@@ -142,16 +148,17 @@ def check_results(number):
     return details["latestReviews"], results
 
 
-def pr_blockers(pr, required, ignored):
+def pr_blockers(pr, requirements, ignored):
     """Why the PR cannot be collapsed yet, or an empty list."""
+    required_checks, required_approvals = requirements
     reviews, results = check_results(pr["number"])
     blockers = []
     approvals = sum(1 for review in reviews if review["state"] == "APPROVED")
-    if approvals < REQUIRED_APPROVALS:
-        blockers.append(f"{approvals}/{REQUIRED_APPROVALS} approvals")
+    if approvals < required_approvals:
+        blockers.append(f"{approvals}/{required_approvals} approvals")
     if any(review["state"] == "CHANGES_REQUESTED" for review in reviews):
         blockers.append("changes requested")
-    for name in sorted(required - ignored):
+    for name in sorted(required_checks - ignored):
         state = results.get(name)
         if state not in PASSING:
             blockers.append(f"{name} is {state or 'missing'}")
@@ -250,7 +257,7 @@ def process_single(pr):
     rerun_failed_jira_check(pr)
     # merge-async does not wait for the requirements, so they are checked here. Each CI,
     # jira-ready and review completion re-evaluates the PR until they are met.
-    blockers = pr_blockers(pr, required_checks(), ignored=set())
+    blockers = pr_blockers(pr, branch_requirements(), ignored=set())
     if blockers:
         log("", f"#{pr['number']} not ready: {'; '.join(blockers)}.")
         return
@@ -276,10 +283,10 @@ def process_stack(stack):
         return
 
     # jira-ready is answered by the Jira lookup above; upper PRs never run it.
-    required = required_checks()
+    requirements = branch_requirements()
     waiting = False
     for pr in stack:
-        blockers = pr_blockers(pr, required, ignored={JIRA_CHECK})
+        blockers = pr_blockers(pr, requirements, ignored={JIRA_CHECK})
         if blockers:
             log("", f"#{pr['number']} not ready: {'; '.join(blockers)}.")
             waiting = True
