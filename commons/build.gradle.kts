@@ -65,6 +65,7 @@ kapt {
 
 dependencies {
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
+    implementation(libs.kotlinx.datetime)
     api(project(":commonskmm"))
 
     api(libs.dhis2.android.sdk) {
@@ -123,7 +124,6 @@ dependencies {
     api(libs.dhis2.mobile.designsystem) {
         isChanging = true
     }
-    implementation(libs.kotlinx.datetime)
     constraints {
         // The app no longer uses joda-time, but the SDK's expression parser still brings in
         // 2.9.9 (2017). Keep the version that ships recent, since joda bundles its own time zone
