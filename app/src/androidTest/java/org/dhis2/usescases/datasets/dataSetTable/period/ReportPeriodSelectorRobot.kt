@@ -12,8 +12,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import org.dhis2.common.BaseRobot
-import org.joda.time.LocalDate
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Locale
 
 fun reportPeriodSelectorRobot(
@@ -36,7 +36,7 @@ class ReportPeriodSelectorRobot(
             .performScrollToNode(hasTestTag("period_item_0"))
 
         // check it matches the latest period
-        val futureDate = LocalDate.now().plusMonths(openFuturePeriods).toDate()
+        val futureDate = Calendar.getInstance().apply { add(Calendar.MONTH, openFuturePeriods) }.time
         val futurePeriod = SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(futureDate)
 
         composeTestRule

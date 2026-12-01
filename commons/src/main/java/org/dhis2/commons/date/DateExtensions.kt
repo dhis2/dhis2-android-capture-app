@@ -3,18 +3,17 @@ package org.dhis2.commons.date
 import android.content.Context
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.periodUntil
+import kotlinx.datetime.toLocalDateTime
 import org.dhis2.commons.R
 import org.dhis2.commons.resources.ResourceManager
-import org.joda.time.Days
-import org.joda.time.Hours
-import org.joda.time.Instant
-import org.joda.time.Interval
-import org.joda.time.LocalDate
-import org.joda.time.Minutes
-import org.joda.time.PeriodType
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 import org.hisp.dhis.android.core.period.PeriodType as Dhis2PeriodType
 
 val defaultCurrentDate: Date
@@ -28,25 +27,25 @@ fun Date?.toDateSpan(
         this == null -> ""
         this.after(currentDate) -> SimpleDateFormat("d/M/yyyy", Locale.getDefault()).format(this)
         else -> {
-            val duration = Interval(time, currentDate.time).toDuration()
+            val elapsed = elapsedUntil(currentDate)
             when {
-                duration.toStandardMinutes().isLessThan(Minutes.minutes(1)) -> {
+                elapsed.inWholeMinutes < 1 -> {
                     context.getString(R.string.interval_now)
                 }
 
-                duration.toStandardMinutes().isLessThan(Minutes.minutes(60)) -> {
+                elapsed.inWholeMinutes < 60 -> {
                     context
                         .getString(R.string.interval_minute_ago)
-                        .format(duration.toStandardMinutes().minutes)
+                        .format(elapsed.inWholeMinutes.toInt())
                 }
 
-                duration.toStandardHours().isLessThan(Hours.hours(24)) -> {
+                elapsed.inWholeHours < 24 -> {
                     context
                         .getString(R.string.interval_hour_ago)
-                        .format(duration.toStandardHours().hours)
+                        .format(elapsed.inWholeHours.toInt())
                 }
 
-                duration.toStandardDays().isLessThan(Days.days(2)) -> {
+                elapsed.inWholeDays < 2 -> {
                     context.getString(R.string.interval_yesterday)
                 }
 
@@ -65,17 +64,17 @@ fun Date?.toUiText(
         this == null -> ""
         this.after(currentDate) -> SimpleDateFormat("d/M/yyyy", Locale.getDefault()).format(this)
         else -> {
-            val duration = Interval(time, currentDate.time).toDuration()
+            val elapsed = elapsedUntil(currentDate)
             when {
-                duration.toStandardHours().isLessThan(Hours.hours(24)) -> {
+                elapsed.inWholeHours < 24 -> {
                     context.getString(R.string.filter_period_today)
                 }
 
-                duration.toStandardDays().isLessThan(Days.days(2)) -> {
+                elapsed.inWholeDays < 2 -> {
                     context.getString(R.string.filter_period_yesterday)
                 }
 
-                LocalDate(Instant(time)).year == LocalDate(Instant(currentDate.time)).year -> {
+                localYear() == currentDate.localYear() -> {
                     SimpleDateFormat("dd MMM", Locale.getDefault()).format(this)
                 }
 
@@ -110,16 +109,13 @@ fun Date?.toOverdueOrScheduledUiText(
         }
 
     if (this == null) return ""
-    val isOverdue: Boolean
+    val isOverdue = this.time <= currentDay.time
+    val (start, end) = if (isOverdue) this to currentDay else currentDay to this
 
     val period =
-        if (this.time > currentDay.time) {
-            isOverdue = false
-            Interval(currentDay.time, this.time)
-        } else {
-            isOverdue = true
-            Interval(this.time, currentDay.time)
-        }.toPeriod(PeriodType.yearMonthDayTime())
+        start
+            .toKotlinInstant()
+            .periodUntil(end.toKotlinInstant(), TimeZone.currentSystemDefault())
 
     return when {
         period.days == 0 && period.months == 0 && period.years == 0 -> {
@@ -151,12 +147,7 @@ fun Date?.toOverdueOrScheduledUiText(
         }
 
         period.days in 0..89 && period.months in 0..2 -> {
-            val intervalDays =
-                if (this.time > currentDay.time) {
-                    Interval(currentDay.time, this.time)
-                } else {
-                    Interval(this.time, currentDay.time)
-                }.toDuration().toStandardDays().days
+            val intervalDays = start.elapsedUntil(end).inWholeDays.toInt()
 
             getOverdueDaysString(intervalDays, isOverdue)
         }
@@ -166,6 +157,12 @@ fun Date?.toOverdueOrScheduledUiText(
         }
     }
 }
+
+private fun Date.toKotlinInstant(): Instant = Instant.fromEpochMilliseconds(time)
+
+private fun Date.elapsedUntil(other: Date): Duration = (other.time - time).milliseconds
+
+private fun Date.localYear(): Int = toKotlinInstant().toLocalDateTime(TimeZone.currentSystemDefault()).year
 
 private fun getString(
     resourceManager: ResourceManager,
