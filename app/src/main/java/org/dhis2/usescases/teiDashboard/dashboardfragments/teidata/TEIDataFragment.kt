@@ -22,9 +22,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.map
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.DividerItemDecoration
-import com.bumptech.glide.Glide
-import com.bumptech.glide.load.resource.bitmap.CircleCrop
-import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions
 import com.google.android.material.snackbar.Snackbar
 import io.reactivex.Flowable
 import io.reactivex.Single
@@ -41,6 +38,7 @@ import org.dhis2.commons.dialogs.CustomDialog
 import org.dhis2.commons.dialogs.DialogClickListener
 import org.dhis2.commons.dialogs.imagedetail.ImageDetailActivity
 import org.dhis2.commons.filters.FilterManager
+import org.dhis2.commons.image.loadCircular
 import org.dhis2.commons.orgunitselector.OUTreeFragment
 import org.dhis2.commons.resources.ColorUtils
 import org.dhis2.commons.resources.EventResourcesProvider
@@ -409,13 +407,10 @@ class TEIDataFragment :
             binding.cardFront.teiImage.visibility = View.GONE
         } else {
             binding.cardFront.teiImage.visibility = View.VISIBLE
-            Glide
-                .with(this)
-                .load(dashboardModel.avatarPath)
-                .fallback(R.drawable.photo_temp_gray)
-                .transition(DrawableTransitionOptions.withCrossFade())
-                .transform(CircleCrop())
-                .into(binding.cardFront.teiImage)
+            binding.cardFront.teiImage.loadCircular(
+                dashboardModel.avatarPath,
+                fallback = R.drawable.photo_temp_gray,
+            )
         }
         binding.header =
             when {

@@ -7,10 +7,8 @@ import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.graphics.drawable.DrawableCompat
-import com.bumptech.glide.Glide
-import com.bumptech.glide.load.resource.bitmap.CircleCrop
-import com.bumptech.glide.request.target.CustomTarget
 import org.dhis2.commons.bindings.dp
+import org.dhis2.commons.image.loadCircularBitmap
 import org.dhis2.maps.R
 import org.dhis2.maps.TeiMarkers
 import org.dhis2.maps.geometry.mapper.EventsByProgramStage
@@ -214,30 +212,16 @@ class TeiMapManager(
                 } else {
                     -1
                 }
-            Glide
-                .with(mapView.context)
-                .asBitmap()
-                .load(if (image != -1) image else feature.getStringProperty(TEI_IMAGE))
-                .transform(CircleCrop())
-                .into(
-                    object : CustomTarget<Bitmap>(30.dp, 30.dp) {
-                        override fun onResourceReady(
-                            resource: Bitmap,
-                            transition: com.bumptech.glide.request.transition.Transition<in Bitmap>?,
-                        ) {
-                            teiImages[feature.getStringProperty(TEI_UID)] =
-                                TeiMarkers.getMarker(
-                                    mapView.context,
-                                    resource,
-                                )
-                            if (index == featuresWithImages.size - 1) {
-                                setSource()
-                            }
-                        }
-
-                        override fun onLoadCleared(placeholder: Drawable?) {}
-                    },
-                )
+            mapView.context.loadCircularBitmap(
+                data = if (image != -1) image else feature.getStringProperty(TEI_IMAGE),
+                sizePx = 30.dp,
+            ) { bitmap ->
+                teiImages[feature.getStringProperty(TEI_UID)] =
+                    TeiMarkers.getMarker(mapView.context, bitmap)
+                if (index == featuresWithImages.size - 1) {
+                    setSource()
+                }
+            }
         }
     }
 
