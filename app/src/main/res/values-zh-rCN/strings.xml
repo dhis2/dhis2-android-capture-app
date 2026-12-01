@@ -98,7 +98,6 @@
     <!--DONE TASKS-->
     <string name="events">事件</string>
     <string name="done_task">首页</string>
-    <string name="log_out">退出</string>
     <string name="show_more_events">显示%s更多…</string>
     <string name="show_less_events">显示较少…</string>
 
@@ -215,7 +214,6 @@
     <string name="complete_enrollment_message_V2">您也想完成%s吗？</string>
     <string name="check_event">检查</string>
 
-    <string name="menu_home">首页</string>
     <string name="appwidget_text">例子</string>
     <string name="relationships">关系</string>
     <!--empty_tracker_events will be formatted with the custom or default label for event-->
@@ -566,6 +564,7 @@
     <string name="complete_enrollment_label">完整%s</string>
     <string name="deactivate_enrollment_label">停用%s</string>
     <string name="reopen_enrollment_label">重新打开%s</string>
+
     <plurals name="error_count_label">
         <item quantity="other">%s 错误</item>
     </plurals>

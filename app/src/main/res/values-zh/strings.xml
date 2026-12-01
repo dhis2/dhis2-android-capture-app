@@ -103,7 +103,6 @@
     <!--DONE TASKS-->
     <string name="events">事件</string>
     <string name="done_task">主页</string>
-    <string name="log_out">退出</string>
     <string name="show_more_events">显示%s更多…</string>
     <string name="show_less_events">显示较少…</string>
 
@@ -227,7 +226,6 @@
     <string name="complete_enrollment_message_V2">您也想完成%s吗？</string>
     <string name="check_event">检查</string>
 
-    <string name="menu_home">主页</string>
     <string name="appwidget_text">例子</string>
     <string name="relationships">关系</string>
     <!--empty_tracker_events will be formatted with the custom or default label for event-->
@@ -332,8 +330,6 @@
     <string name="sms_empty_gateway">短信网关不能为空</string>
     <string name="granular_sync_enrollments_empty">没有登记可以上传</string>
     <string name="granular_sync_unsupported_task">转换任务不支持。</string>
-    <string name="set_pin">设置PIN码</string>
-    <string name="manage_pin">管理PIN码</string>
     <string name="pin_created">已创建PIN码</string>
     <string name="pin_updated">PIN 已更新</string>
     <string name="pin_deleted">PIN已删除</string>
@@ -600,7 +596,6 @@
     <string name="complete_enrollment_label">完整%s</string>
     <string name="deactivate_enrollment_label">停用%s</string>
     <string name="reopen_enrollment_label">重新打开%s</string>
-    <string name="main_menu_developer_scree">开发人员选项</string>
 
     <plurals name="error_count_label">
         <item quantity="other">%s 错误</item>

@@ -102,7 +102,6 @@
     <!--DONE TASKS-->
     <string name="events">události</string>
     <string name="done_task">Úvodní strana</string>
-    <string name="log_out">Odhlášení</string>
     <string name="show_more_events">Zobrazit %s dalších...</string>
     <string name="show_less_events">Zobrazit méně...</string>
 
@@ -223,7 +222,6 @@
     <string name="complete_enrollment_message_V2">Chtěli byste také vyplnit stránku %s?</string>
     <string name="check_event">Zkontrolovat</string>
 
-    <string name="menu_home">Úvodní strana</string>
     <string name="appwidget_text">PŘÍKLAD</string>
     <string name="relationships">vztahy</string>
     <!--empty_tracker_events will be formatted with the custom or default label for event-->
@@ -575,6 +573,7 @@
     <string name="complete_enrollment_label">Dokončeno %s</string>
     <string name="deactivate_enrollment_label">Deaktivovat %s</string>
     <string name="reopen_enrollment_label">Znovu otevřít %s</string>
+
     <plurals name="error_count_label">
         <item quantity="one">%s chyba</item>
         <item quantity="few">%s chyby</item>
