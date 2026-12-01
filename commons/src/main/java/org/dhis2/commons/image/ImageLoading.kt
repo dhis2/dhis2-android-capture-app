@@ -12,6 +12,7 @@ import coil3.request.error
 import coil3.request.fallback
 import coil3.request.placeholder
 import coil3.request.transformations
+import coil3.size.Scale
 import coil3.toBitmap
 import coil3.transform.CircleCropTransformation
 
@@ -37,7 +38,8 @@ fun ImageView.loadCircular(
 }
 
 /**
- * Loads [data] as a software [Bitmap] of [sizePx] × [sizePx] cropped to a circle, for places that
+ * Loads [data] as a software [Bitmap] of [sizePx] × [sizePx] cropped to a circle (the image fills
+ * the square before the crop, so non-square photos are not shrunk), for places that
  * need the bitmap itself instead of a view (map markers). [onLoaded] runs on the main thread and is
  * not called if the image cannot be loaded.
  */
@@ -51,6 +53,7 @@ fun Context.loadCircularBitmap(
             .Builder(this)
             .data(data)
             .size(sizePx)
+            .scale(Scale.FILL)
             .transformations(CircleCropTransformation())
             .allowHardware(false)
             .target(onSuccess = { image -> onLoaded(image.toBitmap()) })
