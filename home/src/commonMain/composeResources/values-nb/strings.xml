@@ -1,3 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-</resources>
+    <string name="menu_home">Hjem</string>
+    <string name="menu_import_shared_data">Importer QR data</string>
+    <string name="menu_settings">Innstillinger</string>
+    <string name="menu_log_out">Logg ut</string>
+    <string name="menu_about">Om</string>
+    </resources>

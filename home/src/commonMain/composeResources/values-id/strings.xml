@@ -1,3 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-</resources>
+    <string name="menu_home">Beranda</string>
+    <string name="menu_import_shared_data">Impor data QR</string>
+    <string name="menu_settings">Setting</string>
+    <string name="menu_log_out">Keluar</string>
+    <string name="menu_about">Tentang</string>
+    </resources>

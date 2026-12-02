@@ -1,3 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-</resources>
+    <string name="menu_home">Pájina inisial</string>
+    <string name="menu_settings">Konfigurasaun</string>
+    <string name="menu_log_out">Log out</string>
+    <string name="menu_about">Konabá</string>
+    </resources>
