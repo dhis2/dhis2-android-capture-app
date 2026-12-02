@@ -33,6 +33,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -203,7 +204,8 @@ private fun HomeNavigationReelHeader(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onPrimary,
                 fontWeight = FontWeight.Bold,
-                maxLines = 2,
+                maxLines = HEADER_TEXT_MAX_LINES,
+                overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
             )
         }
@@ -214,10 +216,15 @@ private fun HomeNavigationReelHeader(
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onPrimary,
             fontWeight = FontWeight.Bold,
+            maxLines = HEADER_TEXT_MAX_LINES,
+            overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
         )
     }
 }
+
+/** The server name and the user name each wrap to two lines at most, then end with "…". */
+private const val HEADER_TEXT_MAX_LINES = 2
 
 /**
  * Material3's WideNavigationRail adds a fixed, non-configurable top padding
@@ -303,6 +310,19 @@ private fun HomeNavigationRailContentPreview() {
                 pinAlreadyCreated = true,
                 selectedItem = HomeNavigationReelItem.Home,
                 onItemSelected = {},
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 296)
+@Composable
+private fun HomeNavigationReelHeaderLongTextPreview() {
+    DHIS2Theme {
+        Column(Modifier.padding(top = WideNavigationRailTopPadding)) {
+            HomeNavigationReelHeader(
+                serverName = "Ministry of Health national HMIS training instance for district data managers",
+                userName = "Maria Fernanda de los Angeles Rodriguez Gutierrez de la Fuente y Montenegro",
             )
         }
     }
