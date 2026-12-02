@@ -12,12 +12,13 @@ develop as a single squash commit:
    authors' signatures are kept, and GitHub marks the upper PRs as merged.
 2. The root PR, now carrying the whole stack, gets "[skip size]" in its body (each part
    was reviewed within the size limit). Moving its branch restarts its CI, and the run
-   that follows that CI finds it as a stack of one.
+   that follows that CI finds it as a stack of one. GitHub keeps the root in its stack
+   after the upper PRs merge, so that run releases it from the stack before enqueuing it.
 
 A stack of one is added to the merge queue once its tickets are ready and it has the
-required approvals and checks. It is enqueued through the asynchronous merge REST API:
-GitHub refuses auto-merge and the GraphQL enqueue for any PR that is part of a stack,
-even one whose upper PRs are already merged.
+required approvals and checks. GitHub refuses to enqueue a PR that is still part of a
+GitHub stack, through any API, even when its upper PRs are already merged, so the PR is
+first released from its stack and then enqueued through the asynchronous merge REST API.
 
 A PR into develop that is part of a stack is never enqueued on its own. PRs without an
 ANDROAPP ticket are never touched: they are merged manually.
@@ -208,9 +209,55 @@ def rerun_failed_jira_check(pr):
         mutate(f"#{pr['number']}: re-running {JIRA_CHECK}.", "run", "rerun", str(runs[0]["databaseId"]), "--repo", REPO)
 
 
+def release_from_stack(pr):
+    """Takes the PR out of its GitHub stack once every other PR of it is closed.
+
+    Collapsing a stack merges its upper PRs but leaves the root in the GitHub stack, and
+    GitHub refuses to enqueue a stacked PR (merge-async answers that auto-merge is
+    enabled). Returns False if the PR still shares a stack with open PRs."""
+    try:
+        stacks = gh("api", f"repos/{REPO}/stacks?pull_request={pr['number']}") or []
+    except subprocess.CalledProcessError:
+        # Most PRs were never stacked: enqueue anyway, and merge-async reports a refusal.
+        log("warning", f"#{pr['number']}: could not read its stacks, enqueuing it anyway.")
+        return True
+    for stack in stacks:
+        entries = {entry["number"]: entry for entry in stack["pull_requests"]}
+        if not stack["open"] or entries.get(pr["number"], {}).get("state") != "open":
+            continue
+        still_open = [f"#{number}" for number, entry in entries.items() if number != pr["number"] and entry["state"] == "open"]
+        if still_open:
+            log("notice", f"#{pr['number']} shares stack {stack['number']} with {', '.join(still_open)}. Not enqueued.")
+            return False
+        # Merged PRs stay in the stack; only the open root is released.
+        unstack(pr, stack["number"])
+    return True
+
+
+def unstack(pr, stack_number):
+    description = f"#{pr['number']}: releasing it from stack {stack_number}."
+    if DRY_RUN:
+        log("notice", f"[dry run] {description}")
+        return
+    log("", description)
+    # Not through gh(): a 422 means there is nothing left to remove, so the PR is already free.
+    result = subprocess.run(
+        ["gh", "api", "--method", "POST", f"repos/{REPO}/stacks/{stack_number}/unstack"],
+        capture_output=True, text=True,
+    )
+    if result.returncode == 0:
+        return
+    output = (result.stderr or result.stdout).strip()
+    if "HTTP 422" in output:
+        log("", f"Stack {stack_number}: nothing to unstack ({output}).")
+        return
+    log("error", f"Stack {stack_number}: unstack failed: {output}")
+    raise subprocess.CalledProcessError(result.returncode, result.args, result.stdout, result.stderr)
+
+
 def enqueue(pr):
-    """Adds the PR to the merge queue. Only the asynchronous merge REST API accepts a PR
-    that is part of a stack; `gh pr merge` and the GraphQL enqueue are refused for them."""
+    """Adds the PR to the merge queue. The PR must not be part of a GitHub stack any more:
+    merge-async refuses a stacked PR, answering that auto-merge is enabled."""
     description = f"#{pr['number']}: adding it to the merge queue."
     if DRY_RUN:
         log("notice", f"[dry run] {description}")
@@ -261,7 +308,8 @@ def process_single(pr):
     if blockers:
         log("", f"#{pr['number']} not ready: {'; '.join(blockers)}.")
         return
-    enqueue(pr)
+    if release_from_stack(pr):
+        enqueue(pr)
 
 
 def process_stack(stack):
