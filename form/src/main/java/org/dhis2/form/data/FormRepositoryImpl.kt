@@ -843,6 +843,12 @@ class FormRepositoryImpl(
         value: String?,
         extraData: String?,
     ): StoreResult {
+        invalidCategorySelections[id]?.let { selection ->
+            // The options the user picks, even if they don't complete the combo yet, replace
+            // the ones kept selected.
+            invalidCategorySelections[id] =
+                selection.copy(validOptionUids = value.orEmpty().split(",").filter { it.isNotBlank() })
+        }
         if (keepsEmptyMandatoryValueInMemory(id, value)) {
             return StoreResult(id, ValueStoreResult.VALUE_HAS_NOT_CHANGED)
         }
@@ -859,21 +865,26 @@ class FormRepositoryImpl(
     }
 
     /**
-     * Keeps selected the options of a cleared category combo that are still valid, and shows the
-     * error only on the categories whose option is no longer valid.
+     * Keeps selected the options of a cleared category combo that are still valid or that the
+     * user picked, and shows the error only on the categories that have no option selected.
      */
     private fun List<FieldUiModel>.withInvalidCategorySelections(): List<FieldUiModel> =
         map { item ->
             invalidCategorySelections[item.uid]
                 ?.takeIf { item.value.isNullOrEmpty() }
                 ?.let { selection ->
+                    val selectedOptionUids = selection.validOptionUids
                     item
-                        .setValue(selection.validOptionUids.joinToString(",").ifEmpty { null })
+                        .setValue(selectedOptionUids.joinToString(",").ifEmpty { null })
                         .setEventCategories(
                             item.eventCategories?.map { category ->
-                                category.copy(error = selection.categoryErrors[category.uid])
+                                category.copy(
+                                    error =
+                                        selection.categoryErrors[category.uid]
+                                            .takeIf { category.options.none { it.uid in selectedOptionUids } },
+                                )
                             },
-                        )
+                        ).let { field -> selection.fieldError?.let { field.setError(it) } ?: field }
                 } ?: item
         }
 

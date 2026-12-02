@@ -636,6 +636,44 @@ class FormRepositoryImplTest {
             assertNull(field.error)
             assertNull(list.categoryError(categoryComboUid, "categoryUid1"))
             assertEquals(error, list.categoryError(categoryComboUid, "categoryUid2"))
+            assertTrue(repository.runDataIntegrityCheck(false) is MissingMandatoryResult)
+        }
+
+    @Test
+    fun `Should keep the options the user picks in a cleared category combo`() =
+        runBlocking {
+            val categoryComboUid = "EVENT_CATEGORY_COMBO_UID-uid001"
+            val error = "Index is not valid for the event date"
+            val fieldError = "Funding is not valid for the event date"
+            // Recovered when the form opens. Once the combo is cleared, the event is no longer locked.
+            whenever(formValueStore.recoverInvalidAttributeOptionCombo()).doReturn(
+                mapOf(
+                    categoryComboUid to
+                        InvalidCategorySelection(mapOf("categoryUid2" to error), listOf("option1"), fieldError),
+                ),
+                emptyMap(),
+            )
+            whenever(formValueStore.save(any(), anyOrNull(), anyOrNull())) doReturn
+                StoreResult(categoryComboUid, ValueStoreResult.VALUE_HAS_NOT_CHANGED)
+            whenever(dataEntryRepository.list()) doReturn
+                Flowable.just(provideMandatoryListWithCategoryCombo(""))
+            repository.fetchFormItems()
+
+            // When the user clears the option kept selected
+            repository.save(categoryComboUid, null, null)
+            val clearedList = repository.fetchFormItems()
+
+            // Then it is not selected again
+            assertNull(clearedList.first { it.uid == categoryComboUid }.value)
+            assertEquals(fieldError, clearedList.first { it.uid == categoryComboUid }.error)
+
+            // When the user picks an option for the invalid category only
+            repository.save(categoryComboUid, "option2", null)
+            val pickedList = repository.fetchFormItems()
+
+            // Then it stays selected and its category no longer shows the error
+            assertEquals("option2", pickedList.first { it.uid == categoryComboUid }.value)
+            assertNull(pickedList.categoryError(categoryComboUid, "categoryUid2"))
         }
 
     @Test

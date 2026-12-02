@@ -21,8 +21,10 @@ import org.dhis2.form.model.StoreResult
 import org.dhis2.form.model.ValueStoreResult
 import org.dhis2.mobile.commons.category.data.toDomain
 import org.dhis2.mobile.commons.category.data.toLocalDate
-import org.dhis2.mobile.commons.category.domain.isAvailableIn
-import org.dhis2.mobile.commons.category.domain.isValidOn
+import org.dhis2.mobile.commons.category.domain.isReadOnlySelection
+import org.dhis2.mobile.commons.category.domain.model.Category
+import org.dhis2.mobile.commons.category.domain.model.CategorySelectionError
+import org.dhis2.mobile.commons.category.domain.selectionError
 import org.dhis2.mobile.commons.files.deleteStagedFile
 import org.dhis2.mobile.commons.reporting.CrashReportController
 import org.hisp.dhis.android.core.D2
@@ -53,6 +55,12 @@ class FormValueStore(
             crashReportController,
         ),
 ) {
+    /**
+     * The attribute option combo this store cleared because some of its options were no longer
+     * valid. It is checked again when the date or org unit change, and restored if it is valid.
+     */
+    private var clearedAttributeOptionComboUid: String? = null
+
     fun save(
         uid: String,
         value: String?,
@@ -126,13 +134,15 @@ class FormValueStore(
 
     /**
      * Clears the attribute option combo of the event when any of its options is no longer valid
-     * for the event date or org unit.
+     * for the event date or org unit. An attribute option combo cleared before is checked again,
+     * and restored when all its options are valid.
      *
      * @return the invalid selection of the category combo field, by field uid.
      */
     private suspend fun clearInvalidAttributeOptionCombo(): Map<String, InvalidCategorySelection> {
         val event = eventRepository?.suspendGet() ?: return emptyMap()
-        val attributeOptionComboUid = event.attributeOptionCombo() ?: return emptyMap()
+        val attributeOptionComboUid =
+            event.attributeOptionCombo() ?: clearedAttributeOptionComboUid ?: return emptyMap()
         val categoryComboUid =
             d2
                 .categoryModule()
@@ -149,44 +159,52 @@ class FormValueStore(
                 .byCategoryOptionComboUid(attributeOptionComboUid)
                 .suspendGet()
                 .map { it.toDomain() }
+        val categoryOptionUids = categoryOptionUids(categoryComboUid)
         val eventDate = event.eventDate()?.toLocalDate()
-        val optionErrors =
-            options.associate { option ->
-                option.uid to
-                    when {
-                        !option.isValidOn(eventDate) ->
-                            resourceManager.getString(
-                                R.string.event_category_option_not_valid_for_date,
-                                option.name,
-                            )
-
-                        !option.isAvailableIn(event.organisationUnit()) ->
-                            resourceManager.getString(
-                                R.string.category_option_not_in_org_unit,
-                                option.name,
-                            )
-
-                        else -> null
-                    }
+        val isReadOnly = options.isReadOnlySelection()
+        // Each selected option as the selection of its category. An option that is in no
+        // category of the combo keeps an empty category uid.
+        val errors =
+            options.mapNotNull { option ->
+                val categoryUid =
+                    categoryOptionUids.entries
+                        .firstOrNull { option.uid in it.value }
+                        ?.key
+                        .orEmpty()
+                Category(uid = categoryUid, name = "", options = listOf(option), selectedOptionUid = option.uid)
+                    .selectionError(event.organisationUnit(), eventDate, isReadOnly)
+                    ?.let { error -> Triple(categoryUid, option.uid, error.message(option.name)) }
             }
-        if (optionErrors.values.all { it == null }) return emptyMap()
 
-        eventRepository.setAttributeOptionComboUid(null)
-        val categoryErrors =
-            categoryOptionUids(categoryComboUid)
-                .mapNotNull { (categoryUid, categoryOptionUids) ->
-                    categoryOptionUids
-                        .firstNotNullOfOrNull { optionErrors[it] }
-                        ?.let { error -> categoryUid to error }
-                }.toMap()
+        if (errors.isEmpty()) {
+            if (event.attributeOptionCombo() == null) {
+                eventRepository.setAttributeOptionComboUid(attributeOptionComboUid)
+            }
+            clearedAttributeOptionComboUid = null
+            return emptyMap()
+        }
+        if (event.attributeOptionCombo() != null) eventRepository.setAttributeOptionComboUid(null)
+        clearedAttributeOptionComboUid = attributeOptionComboUid
+        val (categoryErrors, unplacedErrors) = errors.partition { (categoryUid) -> categoryUid.isNotEmpty() }
+        val invalidOptionUids = errors.map { (_, optionUid) -> optionUid }.toSet()
         return mapOf(
             "$EVENT_CATEGORY_COMBO_UID-$categoryComboUid" to
                 InvalidCategorySelection(
-                    categoryErrors = categoryErrors,
-                    validOptionUids = optionErrors.filterValues { it == null }.keys.toList(),
+                    categoryErrors = categoryErrors.associate { (categoryUid, _, message) -> categoryUid to message },
+                    validOptionUids = options.map { it.uid }.filterNot { it in invalidOptionUids },
+                    fieldError = unplacedErrors.joinToString("\n") { (_, _, message) -> message }.ifEmpty { null },
                 ),
         )
     }
+
+    private fun CategorySelectionError.message(optionName: String): String =
+        when (this) {
+            CategorySelectionError.OUT_OF_DATE_RANGE ->
+                resourceManager.getString(R.string.event_category_option_not_valid_for_date, optionName)
+
+            CategorySelectionError.NOT_IN_ORG_UNIT ->
+                resourceManager.getString(R.string.category_option_not_in_org_unit, optionName)
+        }
 
     /**
      * The option uids of each category of the category combo, by category uid.

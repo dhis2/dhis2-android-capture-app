@@ -1529,6 +1529,53 @@ class FormValueStoreTest {
     }
 
     @Test
+    fun `should check the cleared attribute option combo again and restore it when the date is valid`() {
+        val options = listOf(categoryOption(startDate = date(2026, 1, 1)))
+        givenCategoryOptionErrors()
+        givenEventAttributeOptionCombo(options = options, eventDate = date(2025, 6, 1))
+        deValueStore.save(EventRepository.EVENT_REPORT_DATE_UID, "2025-06-01", null)
+
+        // Another date that is still invalid gives the same selection
+        givenEventAttributeOptionCombo(options, eventDate = date(2025, 7, 1), eventAttributeOptionComboUid = null)
+        val stillInvalid = deValueStore.save(EventRepository.EVENT_REPORT_DATE_UID, "2025-07-01", null)
+        assertEquals(
+            mapOf(CATEGORY_COMBO_FIELD_UID to invalidSelection(OPTION_UID to DATE_ERROR)),
+            stillInvalid.invalidCategorySelections,
+        )
+        verify(eventRepository).setAttributeOptionComboUid(null)
+
+        // Back to a valid date, the cleared attribute option combo is restored
+        givenEventAttributeOptionCombo(options, eventDate = date(2026, 6, 1), eventAttributeOptionComboUid = null)
+        val valid = deValueStore.save(EventRepository.EVENT_REPORT_DATE_UID, "2026-06-01", null)
+        assertTrue(valid.invalidCategorySelections.isEmpty())
+        verify(eventRepository).setAttributeOptionComboUid(AOC_UID)
+    }
+
+    @Test
+    fun `should show the error on the field when the invalid option is in no category of the combo`() {
+        givenEventAttributeOptionCombo(
+            eventDate = date(2025, 6, 1),
+            options = listOf(categoryOption(startDate = date(2026, 1, 1))),
+        )
+        wheneverBlocking {
+            d2
+                .categoryModule()
+                .categoryOptions()
+                .byCategoryUid(categoryUid(OPTION_UID))
+                .suspendGet()
+        } doReturn emptyList()
+        givenCategoryOptionErrors()
+
+        val result = deValueStore.save(EventRepository.EVENT_REPORT_DATE_UID, "2025-06-01", null)
+
+        verify(eventRepository).setAttributeOptionComboUid(null)
+        assertEquals(
+            mapOf(CATEGORY_COMBO_FIELD_UID to InvalidCategorySelection(emptyMap(), emptyList(), fieldError = DATE_ERROR)),
+            result.invalidCategorySelections,
+        )
+    }
+
+    @Test
     fun `should keep the attribute option combo when the new report date is inside the option range`() {
         givenEventAttributeOptionCombo(
             eventDate = date(2026, 6, 1),
@@ -1653,10 +1700,11 @@ class FormValueStoreTest {
         options: List<CategoryOption>,
         eventDate: Date? = null,
         orgUnitUid: String = "orgUnitUid",
+        eventAttributeOptionComboUid: String? = AOC_UID,
     ) {
         val event: Event =
             mock {
-                on { attributeOptionCombo() } doReturn AOC_UID
+                on { attributeOptionCombo() } doReturn eventAttributeOptionComboUid
                 on { eventDate() } doReturn eventDate
                 on { organisationUnit() } doReturn orgUnitUid
             }
