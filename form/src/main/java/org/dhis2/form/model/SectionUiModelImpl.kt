@@ -127,6 +127,8 @@ data class SectionUiModelImpl(
     override fun setOptionSetConfiguration(optionSetConfiguration: OptionSetConfiguration) =
         this.copy(optionSetConfiguration = optionSetConfiguration)
 
+    override fun setEventCategories(eventCategories: List<EventCategory>?) = this.copy(eventCategories = eventCategories)
+
     override fun isSectionWithFields() = totalFields > 0
 
     override fun equals(item: FieldUiModel): Boolean {

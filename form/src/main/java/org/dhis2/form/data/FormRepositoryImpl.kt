@@ -13,6 +13,7 @@ import org.dhis2.form.R
 import org.dhis2.form.data.EnrollmentRepository.Companion.ENROLLMENT_DATE_UID
 import org.dhis2.form.model.ActionType
 import org.dhis2.form.model.FieldUiModel
+import org.dhis2.form.model.InvalidCategorySelection
 import org.dhis2.form.model.OptionSetConfiguration
 import org.dhis2.form.model.RowAction
 import org.dhis2.form.model.SectionUiModelImpl
@@ -42,7 +43,7 @@ class FormRepositoryImpl(
 ) : FormRepository {
     private var completionPercentage: Float = 0f
     private val itemsWithError: MutableList<RowAction> = mutableListOf()
-    private val invalidatedFieldErrors: MutableMap<String, String> = mutableMapOf()
+    private val invalidCategorySelections: MutableMap<String, InvalidCategorySelection> = mutableMapOf()
     private val mandatoryItemsWithoutValue: MutableMap<String, String> = mutableMapOf()
     private var mandatoryFieldUids: Set<String> = emptySet()
     private var openedSectionUid: String? = null
@@ -58,8 +59,9 @@ class FormRepositoryImpl(
         dataEntryRepository.disableCollapsableSections()
 
     override suspend fun fetchFormItems(shouldOpenErrorLocation: Boolean): List<FieldUiModel> {
-        invalidatedFieldErrors.putAll(formValueStore.recoverInvalidAttributeOptionCombo())
+        invalidCategorySelections.putAll(formValueStore.recoverInvalidAttributeOptionCombo())
         itemList = dataEntryRepository.list().blockingFirst() ?: emptyList()
+        itemList = itemList.withInvalidCategorySelections()
         openedSectionUid = getInitialOpenedSection(shouldOpenErrorLocation)
         backupList = itemList
         return composeList()
@@ -81,7 +83,6 @@ class FormRepositoryImpl(
     override suspend fun composeList(skipProgramRules: Boolean): List<FieldUiModel> =
         itemList
             .applyRuleEffects(skipProgramRules)
-            .withInvalidatedFieldErrors()
             .mergeListWithErrorFields(itemsWithError)
             .also {
                 calculateCompletionPercentage(it)
@@ -847,22 +848,33 @@ class FormRepositoryImpl(
         }
         val result = formValueStore.save(id, value, extraData)
         if (result.valueStoreResult == ValueStoreResult.VALUE_CHANGED) {
-            invalidatedFieldErrors.remove(id)
+            invalidCategorySelections.remove(id)
             if (id == EventRepository.EVENT_REPORT_DATE_UID || id == EventRepository.EVENT_ORG_UNIT_UID) {
-                invalidatedFieldErrors.keys.removeAll { it.startsWith(EventRepository.EVENT_CATEGORY_COMBO_UID) }
+                invalidCategorySelections.keys.removeAll { it.startsWith(EventRepository.EVENT_CATEGORY_COMBO_UID) }
             }
         }
-        invalidatedFieldErrors.putAll(result.invalidatedFieldErrors)
+        invalidCategorySelections.putAll(result.invalidCategorySelections)
         if (result.contextDataChanged()) ruleEngineRepository?.refreshContext()
         return result
     }
 
-    private fun List<FieldUiModel>.withInvalidatedFieldErrors(): List<FieldUiModel> =
+    /**
+     * Keeps selected the options of a cleared category combo that are still valid, and shows the
+     * error only on the categories whose option is no longer valid.
+     */
+    private fun List<FieldUiModel>.withInvalidCategorySelections(): List<FieldUiModel> =
         map { item ->
-            invalidatedFieldErrors[item.uid]
+            invalidCategorySelections[item.uid]
                 ?.takeIf { item.value.isNullOrEmpty() }
-                ?.let { error -> item.setError(error) }
-                ?: item
+                ?.let { selection ->
+                    item
+                        .setValue(selection.validOptionUids.joinToString(",").ifEmpty { null })
+                        .setEventCategories(
+                            item.eventCategories?.map { category ->
+                                category.copy(error = selection.categoryErrors[category.uid])
+                            },
+                        )
+                } ?: item
         }
 
     override fun storeFile(

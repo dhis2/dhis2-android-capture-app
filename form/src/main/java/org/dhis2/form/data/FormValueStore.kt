@@ -16,6 +16,7 @@ import org.dhis2.form.data.EventRepository.Companion.EVENT_COORDINATE_UID
 import org.dhis2.form.data.EventRepository.Companion.EVENT_ORG_UNIT_UID
 import org.dhis2.form.data.EventRepository.Companion.EVENT_REPORT_DATE_UID
 import org.dhis2.form.model.EnrollmentDetail
+import org.dhis2.form.model.InvalidCategorySelection
 import org.dhis2.form.model.StoreResult
 import org.dhis2.form.model.ValueStoreResult
 import org.dhis2.mobile.commons.category.data.toDomain
@@ -83,7 +84,7 @@ class FormValueStore(
                         StoreResult(
                             EVENT_REPORT_DATE_UID,
                             ValueStoreResult.VALUE_CHANGED,
-                            invalidatedFieldErrors = runBlocking { clearInvalidAttributeOptionCombo() },
+                            invalidCategorySelections = runBlocking { clearInvalidAttributeOptionCombo() },
                         )
                     } ?: StoreResult(
                         EVENT_REPORT_DATE_UID,
@@ -100,7 +101,7 @@ class FormValueStore(
                         StoreResult(
                             EVENT_ORG_UNIT_UID,
                             ValueStoreResult.VALUE_CHANGED,
-                            invalidatedFieldErrors = runBlocking { clearInvalidAttributeOptionCombo() },
+                            invalidCategorySelections = runBlocking { clearInvalidAttributeOptionCombo() },
                         )
                     } ?: StoreResult(
                         EVENT_ORG_UNIT_UID,
@@ -123,7 +124,13 @@ class FormValueStore(
             }
         }
 
-    private suspend fun clearInvalidAttributeOptionCombo(): Map<String, String> {
+    /**
+     * Clears the attribute option combo of the event when any of its options is no longer valid
+     * for the event date or org unit.
+     *
+     * @return the invalid selection of the category combo field, by field uid.
+     */
+    private suspend fun clearInvalidAttributeOptionCombo(): Map<String, InvalidCategorySelection> {
         val event = eventRepository?.suspendGet() ?: return emptyMap()
         val attributeOptionComboUid = event.attributeOptionCombo() ?: return emptyMap()
         val categoryComboUid =
@@ -143,37 +150,74 @@ class FormValueStore(
                 .suspendGet()
                 .map { it.toDomain() }
         val eventDate = event.eventDate()?.toLocalDate()
-        val outOfDateRange = options.filterNot { it.isValidOn(eventDate) }
-        val notInOrgUnit = options.filterNot { it.isAvailableIn(event.organisationUnit()) }
+        val optionErrors =
+            options.associate { option ->
+                option.uid to
+                    when {
+                        !option.isValidOn(eventDate) ->
+                            resourceManager.getString(
+                                R.string.event_category_option_not_valid_for_date,
+                                option.name,
+                            )
 
-        val errors =
-            listOfNotNull(
-                outOfDateRange.takeIf { it.isNotEmpty() }?.let { invalidOptions ->
-                    resourceManager.getString(
-                        R.string.event_category_option_not_valid_for_date,
-                        invalidOptions.joinToString(", ") { it.name },
-                    )
-                },
-                notInOrgUnit.takeIf { it.isNotEmpty() }?.let { invalidOptions ->
-                    resourceManager.getString(
-                        R.string.category_option_not_in_org_unit,
-                        invalidOptions.joinToString(", ") { it.name },
-                    )
-                },
-            )
-        if (errors.isEmpty()) return emptyMap()
+                        !option.isAvailableIn(event.organisationUnit()) ->
+                            resourceManager.getString(
+                                R.string.category_option_not_in_org_unit,
+                                option.name,
+                            )
+
+                        else -> null
+                    }
+            }
+        if (optionErrors.values.all { it == null }) return emptyMap()
+
         eventRepository.setAttributeOptionComboUid(null)
-        return mapOf("$EVENT_CATEGORY_COMBO_UID-$categoryComboUid" to errors.joinToString("\n"))
+        val categoryErrors =
+            categoryOptionUids(categoryComboUid)
+                .mapNotNull { (categoryUid, categoryOptionUids) ->
+                    categoryOptionUids
+                        .firstNotNullOfOrNull { optionErrors[it] }
+                        ?.let { error -> categoryUid to error }
+                }.toMap()
+        return mapOf(
+            "$EVENT_CATEGORY_COMBO_UID-$categoryComboUid" to
+                InvalidCategorySelection(
+                    categoryErrors = categoryErrors,
+                    validOptionUids = optionErrors.filterValues { it == null }.keys.toList(),
+                ),
+        )
     }
+
+    /**
+     * The option uids of each category of the category combo, by category uid.
+     */
+    private suspend fun categoryOptionUids(categoryComboUid: String): Map<String, List<String>> =
+        d2
+            .categoryModule()
+            .categoryCombos()
+            .withCategories()
+            .uid(categoryComboUid)
+            .suspendGet()
+            ?.categories()
+            .orEmpty()
+            .associate { category ->
+                category.uid() to
+                    d2
+                        .categoryModule()
+                        .categoryOptions()
+                        .byCategoryUid(category.uid())
+                        .suspendGet()
+                        .map { it.uid() }
+            }
 
     /**
      * Clears the attribute option combo of an event that is locked only because its category
      * options are no longer valid for its date or org unit, so the user can select new ones.
      * Events locked for any other reason are left untouched.
      *
-     * @return the errors to show on the category combo field, by field uid.
+     * @return the invalid selection of the category combo field, by field uid.
      */
-    suspend fun recoverInvalidAttributeOptionCombo(): Map<String, String> {
+    suspend fun recoverInvalidAttributeOptionCombo(): Map<String, InvalidCategorySelection> {
         if (entryMode != EntryMode.DE) return emptyMap()
         val status = d2.eventModule().eventService().suspendGetEditableStatus(recordUid)
         val lockedByCategoryCombo =

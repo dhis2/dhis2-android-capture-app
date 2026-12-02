@@ -13,6 +13,7 @@ import org.dhis2.form.model.EventCategory
 import org.dhis2.form.model.EventCategoryOption
 import org.dhis2.form.model.FieldUiModel
 import org.dhis2.form.model.FieldUiModelImpl
+import org.dhis2.form.model.InvalidCategorySelection
 import org.dhis2.form.model.OptionSetConfiguration
 import org.dhis2.form.model.RowAction
 import org.dhis2.form.model.SectionUiModelImpl
@@ -581,7 +582,8 @@ class FormRepositoryImplTest {
                 StoreResult(
                     EventRepository.EVENT_REPORT_DATE_UID,
                     ValueStoreResult.VALUE_CHANGED,
-                    invalidatedFieldErrors = mapOf(categoryComboUid to error),
+                    invalidCategorySelections =
+                        mapOf(categoryComboUid to InvalidCategorySelection(mapOf("categoryUid2" to error), emptyList())),
                 )
             whenever(
                 formValueStore.save(EventRepository.EVENT_REPORT_DATE_UID, "2025-06-01", null),
@@ -592,8 +594,8 @@ class FormRepositoryImplTest {
             repository.save(EventRepository.EVENT_REPORT_DATE_UID, "2025-06-01", null)
             val clearedList = repository.fetchFormItems()
 
-            // Then the category combo shows why and the event can't be completed
-            assertEquals(error, clearedList.find { it.uid == categoryComboUid }?.error)
+            // Then the category shows why and the event can't be completed
+            assertEquals(error, clearedList.categoryError(categoryComboUid, "categoryUid2"))
             assertTrue(repository.runDataIntegrityCheck(false) is MissingMandatoryResult)
 
             // When the user saves a new combo
@@ -607,8 +609,33 @@ class FormRepositoryImplTest {
             val updatedList = repository.fetchFormItems()
 
             // Then the error is gone
-            assertNull(updatedList.find { it.uid == categoryComboUid }?.error)
+            assertNull(updatedList.categoryError(categoryComboUid, "categoryUid2"))
             assertTrue(repository.runDataIntegrityCheck(false) is SuccessfulResult)
+        }
+
+    @Test
+    fun `Should show the error only on the invalid category and keep the valid options selected`() =
+        runBlocking {
+            val categoryComboUid = "EVENT_CATEGORY_COMBO_UID-uid001"
+            val error = "Index is not valid for the event date"
+            whenever(formValueStore.recoverInvalidAttributeOptionCombo()) doReturn
+                mapOf(
+                    categoryComboUid to
+                        InvalidCategorySelection(
+                            categoryErrors = mapOf("categoryUid2" to error),
+                            validOptionUids = listOf("option1"),
+                        ),
+                )
+            whenever(dataEntryRepository.list()) doReturn
+                Flowable.just(provideMandatoryListWithCategoryCombo(""))
+
+            val list = repository.fetchFormItems()
+
+            val field = list.first { it.uid == categoryComboUid }
+            assertEquals("option1", field.value)
+            assertNull(field.error)
+            assertNull(list.categoryError(categoryComboUid, "categoryUid1"))
+            assertEquals(error, list.categoryError(categoryComboUid, "categoryUid2"))
         }
 
     @Test
@@ -619,7 +646,14 @@ class FormRepositoryImplTest {
                 StoreResult(
                     EventRepository.EVENT_REPORT_DATE_UID,
                     ValueStoreResult.VALUE_CHANGED,
-                    invalidatedFieldErrors = mapOf(categoryComboUid to "Index is not valid for the event date"),
+                    invalidCategorySelections =
+                        mapOf(
+                            categoryComboUid to
+                                InvalidCategorySelection(
+                                    mapOf("categoryUid2" to "Index is not valid for the event date"),
+                                    emptyList(),
+                                ),
+                        ),
                 )
             val validDateResult =
                 StoreResult(EventRepository.EVENT_REPORT_DATE_UID, ValueStoreResult.VALUE_CHANGED)
@@ -636,23 +670,13 @@ class FormRepositoryImplTest {
             repository.save(EventRepository.EVENT_REPORT_DATE_UID, "2026-06-01", null)
             val list = repository.fetchFormItems()
 
-            assertNull(list.find { it.uid == categoryComboUid }?.error)
+            assertNull(list.categoryError(categoryComboUid, "categoryUid2"))
         }
 
-    @Test
-    fun `Should show why the category combo was cleared when opening a locked event`() =
-        runBlocking {
-            val categoryComboUid = "EVENT_CATEGORY_COMBO_UID-uid001"
-            val error = "Index is not valid for the event date"
-            whenever(formValueStore.recoverInvalidAttributeOptionCombo()) doReturn
-                mapOf(categoryComboUid to error)
-            whenever(dataEntryRepository.list()) doReturn
-                Flowable.just(provideMandatoryListWithCategoryCombo(""))
-
-            val list = repository.fetchFormItems()
-
-            assertEquals(error, list.find { it.uid == categoryComboUid }?.error)
-        }
+    private fun List<FieldUiModel>.categoryError(
+        fieldUid: String,
+        categoryUid: String,
+    ) = first { it.uid == fieldUid }.eventCategories?.first { it.uid == categoryUid }?.error
 
     @Test
     fun `Should count each category of a category combo as a section field`(): Unit =

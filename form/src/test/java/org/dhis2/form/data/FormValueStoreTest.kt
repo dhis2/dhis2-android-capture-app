@@ -9,12 +9,15 @@ import org.dhis2.commons.network.NetworkUtils
 import org.dhis2.commons.resources.ResourceManager
 import org.dhis2.form.R
 import org.dhis2.form.model.EnrollmentDetail
+import org.dhis2.form.model.InvalidCategorySelection
 import org.dhis2.form.model.ValueStoreResult
 import org.dhis2.form.model.ValueStoreResult.VALUE_CHANGED
 import org.dhis2.form.model.ValueStoreResult.VALUE_NOT_UNIQUE
 import org.dhis2.mobile.commons.reporting.CrashReportController
 import org.hisp.dhis.android.core.D2
 import org.hisp.dhis.android.core.arch.helpers.ResourceContext
+import org.hisp.dhis.android.core.category.Category
+import org.hisp.dhis.android.core.category.CategoryCombo
 import org.hisp.dhis.android.core.category.CategoryOption
 import org.hisp.dhis.android.core.category.CategoryOptionCombo
 import org.hisp.dhis.android.core.common.Access
@@ -1487,51 +1490,71 @@ class FormValueStoreTest {
     fun `should clear the attribute option combo when the new report date is outside an option range`() {
         givenEventAttributeOptionCombo(
             eventDate = date(2025, 6, 1),
-            option = categoryOption(startDate = date(2026, 1, 1), endDate = date(2026, 12, 31)),
+            options = listOf(categoryOption(startDate = date(2026, 1, 1), endDate = date(2026, 12, 31))),
         )
-        whenever(
-            resourceManager.getString(
-                R.string.event_category_option_not_valid_for_date,
-                OPTION_NAME,
-            ),
-        ) doReturn DATE_ERROR
+        givenCategoryOptionErrors()
 
         val result = deValueStore.save(EventRepository.EVENT_REPORT_DATE_UID, "2025-06-01", null)
 
         verify(eventRepository).setAttributeOptionComboUid(null)
         assertEquals(VALUE_CHANGED, result.valueStoreResult)
-        assertEquals(mapOf(CATEGORY_COMBO_FIELD_UID to DATE_ERROR), result.invalidatedFieldErrors)
+        assertEquals(
+            mapOf(CATEGORY_COMBO_FIELD_UID to invalidSelection(OPTION_UID to DATE_ERROR)),
+            result.invalidCategorySelections,
+        )
+    }
+
+    @Test
+    fun `should show the error only on the category whose option is no longer valid`() {
+        givenEventAttributeOptionCombo(
+            eventDate = date(2025, 6, 1),
+            options =
+                listOf(
+                    categoryOption(startDate = date(2026, 1, 1)),
+                    categoryOption(uid = VALID_OPTION_UID, name = "Funding A"),
+                ),
+        )
+        givenCategoryOptionErrors()
+
+        val result = deValueStore.save(EventRepository.EVENT_REPORT_DATE_UID, "2025-06-01", null)
+
+        verify(eventRepository).setAttributeOptionComboUid(null)
+        assertEquals(
+            mapOf(
+                CATEGORY_COMBO_FIELD_UID to
+                    invalidSelection(OPTION_UID to DATE_ERROR, validOptionUids = listOf(VALID_OPTION_UID)),
+            ),
+            result.invalidCategorySelections,
+        )
     }
 
     @Test
     fun `should keep the attribute option combo when the new report date is inside the option range`() {
         givenEventAttributeOptionCombo(
             eventDate = date(2026, 6, 1),
-            option = categoryOption(startDate = date(2026, 1, 1), endDate = date(2026, 12, 31)),
+            options = listOf(categoryOption(startDate = date(2026, 1, 1), endDate = date(2026, 12, 31))),
         )
 
         val result = deValueStore.save(EventRepository.EVENT_REPORT_DATE_UID, "2026-06-01", null)
 
         verify(eventRepository, never()).setAttributeOptionComboUid(null)
-        assertTrue(result.invalidatedFieldErrors.isEmpty())
+        assertTrue(result.invalidCategorySelections.isEmpty())
     }
 
     @Test
     fun `should clear the attribute option combo when the new org unit does not have the option`() {
         givenEventAttributeOptionCombo(
             orgUnitUid = "otherOrgUnitUid",
-            option = categoryOption(orgUnits = listOf(ObjectWithUid.create("orgUnitUid"))),
+            options = listOf(categoryOption(orgUnits = listOf(ObjectWithUid.create("orgUnitUid")))),
         )
-        whenever(
-            resourceManager.getString(R.string.category_option_not_in_org_unit, OPTION_NAME),
-        ) doReturn ORG_UNIT_ERROR
+        givenCategoryOptionErrors()
 
         val result = deValueStore.save(EventRepository.EVENT_ORG_UNIT_UID, "otherOrgUnitUid", null)
 
         verify(eventRepository).setAttributeOptionComboUid(null)
         assertEquals(
-            mapOf(CATEGORY_COMBO_FIELD_UID to ORG_UNIT_ERROR),
-            result.invalidatedFieldErrors,
+            mapOf(CATEGORY_COMBO_FIELD_UID to invalidSelection(OPTION_UID to ORG_UNIT_ERROR)),
+            result.invalidCategorySelections,
         )
     }
 
@@ -1539,24 +1562,26 @@ class FormValueStoreTest {
     fun `should keep the attribute option combo when the user only lacks write access to the option`() {
         givenEventAttributeOptionCombo(
             eventDate = date(2026, 6, 1),
-            option = categoryOption(canWrite = false),
+            options = listOf(categoryOption(canWrite = false)),
         )
 
         val result = deValueStore.save(EventRepository.EVENT_REPORT_DATE_UID, "2026-06-01", null)
 
         verify(eventRepository, never()).setAttributeOptionComboUid(null)
-        assertTrue(result.invalidatedFieldErrors.isEmpty())
+        assertTrue(result.invalidCategorySelections.isEmpty())
     }
 
     @Test
-    fun `should report every reason when the options fail both the date and the org unit`() {
+    fun `should report the date error when an option fails both the date and the org unit`() {
         givenEventAttributeOptionCombo(
             eventDate = date(2025, 6, 1),
             orgUnitUid = "otherOrgUnitUid",
-            option =
-                categoryOption(
-                    startDate = date(2026, 1, 1),
-                    orgUnits = listOf(ObjectWithUid.create("orgUnitUid")),
+            options =
+                listOf(
+                    categoryOption(
+                        startDate = date(2026, 1, 1),
+                        orgUnits = listOf(ObjectWithUid.create("orgUnitUid")),
+                    ),
                 ),
         )
         givenCategoryOptionErrors()
@@ -1564,8 +1589,8 @@ class FormValueStoreTest {
         val result = deValueStore.save(EventRepository.EVENT_REPORT_DATE_UID, "2025-06-01", null)
 
         assertEquals(
-            mapOf(CATEGORY_COMBO_FIELD_UID to "$DATE_ERROR\n$ORG_UNIT_ERROR"),
-            result.invalidatedFieldErrors,
+            mapOf(CATEGORY_COMBO_FIELD_UID to invalidSelection(OPTION_UID to DATE_ERROR)),
+            result.invalidCategorySelections,
         )
     }
 
@@ -1574,17 +1599,20 @@ class FormValueStoreTest {
         runTest {
             givenEventAttributeOptionCombo(
                 eventDate = date(2025, 6, 1),
-                option = categoryOption(startDate = date(2026, 1, 1)),
+                options = listOf(categoryOption(startDate = date(2026, 1, 1))),
             )
             givenCategoryOptionErrors()
             givenEditableStatus(
                 EventEditableStatus.NonEditable(EventNonEditableReason.NO_CATEGORY_COMBO_ACCESS),
             )
 
-            val errors = deValueStore.recoverInvalidAttributeOptionCombo()
+            val selections = deValueStore.recoverInvalidAttributeOptionCombo()
 
             verify(eventRepository).setAttributeOptionComboUid(null)
-            assertEquals(mapOf(CATEGORY_COMBO_FIELD_UID to DATE_ERROR), errors)
+            assertEquals(
+                mapOf(CATEGORY_COMBO_FIELD_UID to invalidSelection(OPTION_UID to DATE_ERROR)),
+                selections,
+            )
         }
 
     @Test
@@ -1592,14 +1620,14 @@ class FormValueStoreTest {
         runTest {
             givenEventAttributeOptionCombo(
                 eventDate = date(2025, 6, 1),
-                option = categoryOption(startDate = date(2026, 1, 1)),
+                options = listOf(categoryOption(startDate = date(2026, 1, 1))),
             )
             givenEditableStatus(EventEditableStatus.NonEditable(EventNonEditableReason.EXPIRED))
 
-            val errors = deValueStore.recoverInvalidAttributeOptionCombo()
+            val selections = deValueStore.recoverInvalidAttributeOptionCombo()
 
             verify(eventRepository, never()).setAttributeOptionComboUid(null)
-            assertTrue(errors.isEmpty())
+            assertTrue(selections.isEmpty())
         }
 
     private fun givenCategoryOptionErrors() {
@@ -1617,8 +1645,12 @@ class FormValueStoreTest {
         } doReturn status
     }
 
+    /**
+     * An event whose attribute option combo has [options], each of them in its own category
+     * "<optionUid>Category".
+     */
     private fun givenEventAttributeOptionCombo(
-        option: CategoryOption,
+        options: List<CategoryOption>,
         eventDate: Date? = null,
         orgUnitUid: String = "orgUnitUid",
     ) {
@@ -1647,18 +1679,53 @@ class FormValueStoreTest {
                 .withOrganisationUnits()
                 .byCategoryOptionComboUid(AOC_UID)
                 .suspendGet()
-        } doReturn listOf(option)
+        } doReturn options
+        val optionUids = options.map { it.uid() }
+        val categories =
+            optionUids.map { optionUid ->
+                mock<Category> { on { uid() } doReturn categoryUid(optionUid) }
+            }
+        val categoryCombo: CategoryCombo = mock { on { categories() } doReturn categories }
+        wheneverBlocking {
+            d2
+                .categoryModule()
+                .categoryCombos()
+                .withCategories()
+                .uid(CATEGORY_COMBO_UID)
+                .suspendGet()
+        } doReturn categoryCombo
+        options.zip(optionUids).forEach { (option, optionUid) ->
+            wheneverBlocking {
+                d2
+                    .categoryModule()
+                    .categoryOptions()
+                    .byCategoryUid(categoryUid(optionUid))
+                    .suspendGet()
+            } doReturn listOf(option)
+        }
     }
 
+    private fun categoryUid(optionUid: String) = "${optionUid}Category"
+
+    private fun invalidSelection(
+        vararg categoryErrors: Pair<String, String>,
+        validOptionUids: List<String> = emptyList(),
+    ) = InvalidCategorySelection(
+        categoryErrors = categoryErrors.associate { (optionUid, error) -> categoryUid(optionUid) to error },
+        validOptionUids = validOptionUids,
+    )
+
     private fun categoryOption(
+        uid: String = OPTION_UID,
+        name: String = OPTION_NAME,
         startDate: Date? = null,
         endDate: Date? = null,
         orgUnits: List<ObjectWithUid>? = null,
         canWrite: Boolean = true,
     ): CategoryOption =
         mock {
-            on { uid() } doReturn "optionUid"
-            on { displayName() } doReturn OPTION_NAME
+            on { uid() } doReturn uid
+            on { displayName() } doReturn name
             on { startDate() } doReturn startDate
             on { endDate() } doReturn endDate
             on { organisationUnits() } doReturn orgUnits
@@ -1774,6 +1841,8 @@ class FormValueStoreTest {
         const val CATEGORY_COMBO_UID = "categoryComboUid"
         const val CATEGORY_COMBO_FIELD_UID =
             "${EventRepository.EVENT_CATEGORY_COMBO_UID}-$CATEGORY_COMBO_UID"
+        const val OPTION_UID = "optionUid"
+        const val VALID_OPTION_UID = "validOptionUid"
         const val OPTION_NAME = "Index"
         const val DATE_ERROR = "Index is not valid for the event date"
         const val ORG_UNIT_ERROR = "Index is not available in the selected org unit"
