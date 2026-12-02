@@ -182,7 +182,6 @@ class EnrollmentModule(
     fun valueStore(
         d2: D2,
         enrollmentRepository: EnrollmentObjectRepository,
-        crashReportController: CrashReportController,
         searchTEIRepository: SearchTEIRepository,
         resourceManager: ResourceManager,
         networkStatusProvider: NetworkStatusProvider,
@@ -193,7 +192,6 @@ class EnrollmentModule(
             enrollmentRepository.blockingGet()?.trackedEntityInstance()!!,
             EntryMode.ATTR,
             DhisEnrollmentUtils(d2),
-            crashReportController,
             searchTEIRepository,
             resourceManager,
             networkStatusProvider,
@@ -202,7 +200,10 @@ class EnrollmentModule(
 
     @Provides
     @PerActivity
-    internal fun searchRepository(d2: D2): SearchTEIRepository = SearchTEIRepositoryImpl(d2, DhisEnrollmentUtils(d2))
+    internal fun searchRepository(
+        d2: D2,
+        crashController: CrashReportController,
+    ): SearchTEIRepository = SearchTEIRepositoryImpl(d2, DhisEnrollmentUtils(d2), crashController)
 
     @Provides
     @PerActivity

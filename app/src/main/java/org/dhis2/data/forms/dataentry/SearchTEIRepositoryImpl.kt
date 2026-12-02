@@ -1,12 +1,15 @@
 package org.dhis2.data.forms.dataentry
 
 import org.dhis2.data.dhislogic.DhisEnrollmentUtils
+import org.dhis2.mobile.commons.reporting.CrashReportController
 import org.hisp.dhis.android.core.D2
+import org.hisp.dhis.android.core.maintenance.D2Error
 import org.hisp.dhis.android.core.organisationunit.OrganisationUnitMode
 
 class SearchTEIRepositoryImpl(
     private val d2: D2,
     private val enrollmentUtils: DhisEnrollmentUtils,
+    private val crashController: CrashReportController,
 ) : SearchTEIRepository {
     override fun isUniqueTEIAttributeOnline(
         uid: String,
@@ -49,7 +52,8 @@ class SearchTEIRepositoryImpl(
                 }
 
                 return teiList.none { it.uid() != teiUid }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                trackOnlineCheckFailure(e)
                 // The server could not be checked: let the user save, it validates uniqueness on sync.
                 return true
             }
@@ -80,5 +84,13 @@ class SearchTEIRepositoryImpl(
             return teiList.none { it.uid() != teiUid }
         }
         return true
+    }
+
+    private fun trackOnlineCheckFailure(e: Exception) {
+        val d2Error = e.cause as? D2Error
+        crashController.addBreadCrumb(
+            "SearchTEIRepositoryImpl.isUniqueAttribute",
+            d2Error?.let { "component: ${it.errorComponent()}, code: ${it.errorCode()}" } ?: "No d2 Error",
+        )
     }
 }

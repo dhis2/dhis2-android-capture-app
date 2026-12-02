@@ -47,7 +47,10 @@ class FormValueStore(
     private val networkUtils: NetworkUtils,
     private val resourceManager: ResourceManager,
     private val uniqueAttributeController: UniqueAttributeController =
-        UniqueAttributeController(d2),
+        UniqueAttributeController(
+            d2,
+            crashReportController,
+        ),
 ) {
     fun save(
         uid: String,

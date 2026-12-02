@@ -33,6 +33,7 @@ import org.dhis2.metadata.usecases.ProgramConfiguration
 import org.dhis2.metadata.usecases.TrackedEntityTypeConfiguration
 import org.dhis2.mobile.commons.providers.CustomLabelProvider
 import org.dhis2.mobile.commons.providers.CustomLabelProviderImpl
+import org.dhis2.mobile.commons.reporting.CrashReportController
 import org.dhis2.ui.ThemeManager
 import org.dhis2.utils.analytics.AnalyticsHelper
 import org.dhis2.utils.analytics.AnalyticsInterceptor
@@ -144,7 +145,14 @@ class ServerModule {
 
     @Provides
     @PerServer
-    fun providesUniqueAttributeController(d2: D2): UniqueAttributeController = UniqueAttributeController(d2)
+    fun providesUniqueAttributeController(
+        d2: D2,
+        crashReportController: CrashReportController,
+    ): UniqueAttributeController =
+        UniqueAttributeController(
+            d2,
+            crashReportController,
+        )
 
     @Provides
     @PerServer

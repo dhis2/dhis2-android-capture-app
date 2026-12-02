@@ -708,7 +708,7 @@ class FormValueStoreTest {
         ) doReturn mockedAttributeValueList()
 
         attrValueStore.save("uid", "uniqueValue", null)
-        verify(crashReportController, never()).addBreadCrumb(any(), any())
+        verifyNoInteractions(crashReportController)
     }
 
     @Test

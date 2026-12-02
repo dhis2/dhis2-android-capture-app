@@ -18,7 +18,6 @@ import org.dhis2.mobile.commons.extensions.getTodayAsInstant
 import org.dhis2.mobile.commons.extensions.toKtxInstant
 import org.dhis2.mobile.commons.network.NetworkStatusProvider
 import org.dhis2.mobile.commons.providers.CustomLabelProvider
-import org.dhis2.mobile.commons.reporting.CrashReportController
 import org.dhis2.tracker.data.ProfilePictureProvider
 import org.dhis2.tracker.search.model.DomainEnrollment
 import org.dhis2.tracker.search.model.GeometryFeatureType
@@ -105,7 +104,6 @@ class SearchRepositoryTest {
     private val filterPresenter: FilterPresenter = mock()
     private val resourceManager: ResourceManager = mock()
     private val charts: Charts = mock()
-    private val crashReporterController: CrashReportController = mock()
     private val networkUtils: NetworkStatusProvider = mock()
     private val searchTEIRepository: SearchTEIRepository = mock()
     private val themeManager: ThemeManager = mock()
@@ -151,7 +149,6 @@ class SearchRepositoryTest {
                 filterPresenter,
                 resourceManager,
                 charts,
-                crashReporterController,
                 networkUtils,
                 searchTEIRepository,
                 themeManager,

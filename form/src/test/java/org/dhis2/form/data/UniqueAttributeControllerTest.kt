@@ -1,5 +1,6 @@
 package org.dhis2.form.data
 
+import org.dhis2.mobile.commons.reporting.CrashReportController
 import org.hisp.dhis.android.core.D2
 import org.hisp.dhis.android.core.maintenance.D2Error
 import org.hisp.dhis.android.core.maintenance.D2ErrorCode
@@ -16,11 +17,13 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doReturnConsecutively
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 class UniqueAttributeControllerTest {
     private val d2: D2 = Mockito.mock(D2::class.java, Mockito.RETURNS_DEEP_STUBS)
-    private val uniqueAttributeController = UniqueAttributeController(d2)
+    private val crashReportController: CrashReportController = mock()
+    private val uniqueAttributeController = UniqueAttributeController(d2, crashReportController)
 
     @Test
     fun `Check unique attribute locally without org unit context`() {
@@ -117,6 +120,22 @@ class UniqueAttributeControllerTest {
                 "attributeValue",
             )
         assertTrue(result)
+    }
+
+    @Test
+    fun `Should report only the error component and code if api call throws exception`() {
+        mockContextApiCall(emptyList(), true)
+        uniqueAttributeController.checkAttributeOnline(
+            true,
+            "programUid",
+            "teiUid",
+            "attributeUid",
+            "attributeValue",
+        )
+        verify(crashReportController).addBreadCrumb(
+            "SearchTEIRepositoryImpl.isUniqueAttribute",
+            "component: Server, code: API_RESPONSE_PROCESS_ERROR",
+        )
     }
 
     private fun mockTeiOrgUnit(teiList: List<TrackedEntityInstance>) {

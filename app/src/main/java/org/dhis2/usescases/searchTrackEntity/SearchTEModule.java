@@ -164,7 +164,6 @@ public class SearchTEModule {
                                       FilterPresenter filterPresenter,
                                       ResourceManager resources,
                                       Charts charts,
-                                      CrashReportController crashReportController,
                                       NetworkStatusProvider networkStatusProvider,
                                       SearchTEIRepository searchTEIRepository,
                                       ThemeManager themeManager,
@@ -177,7 +176,6 @@ public class SearchTEModule {
                 filterPresenter,
                 resources,
                 charts,
-                crashReportController,
                 networkStatusProvider,
                 searchTEIRepository,
                 themeManager,
@@ -229,8 +227,11 @@ public class SearchTEModule {
 
     @Provides
     @PerActivity
-    SearchTEIRepository searchTEIRepository(D2 d2) {
-        return new SearchTEIRepositoryImpl(d2, new DhisEnrollmentUtils(d2));
+    SearchTEIRepository searchTEIRepository(
+            D2 d2,
+            CrashReportController crashReportController
+    ) {
+        return new SearchTEIRepositoryImpl(d2, new DhisEnrollmentUtils(d2), crashReportController);
     }
 
     @Provides
