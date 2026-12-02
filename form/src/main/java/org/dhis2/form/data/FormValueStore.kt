@@ -47,10 +47,7 @@ class FormValueStore(
     private val networkUtils: NetworkUtils,
     private val resourceManager: ResourceManager,
     private val uniqueAttributeController: UniqueAttributeController =
-        UniqueAttributeController(
-            d2,
-            crashReportController,
-        ),
+        UniqueAttributeController(d2),
 ) {
     fun save(
         uid: String,
@@ -463,8 +460,7 @@ class FormValueStore(
                         ),
                     )
                 } catch (d2Error: D2Error) {
-                    val errorMessage = d2Error.errorDescription() + ": $geometry"
-                    crashReportController.trackError(d2Error, errorMessage)
+                    crashReportController.trackError(d2Error, null)
                     Flowable.just(
                         StoreResult(
                             "",
@@ -574,13 +570,7 @@ class FormValueStore(
             }
         return if (currentValue != newValue) {
             if (!value.isNullOrEmpty()) {
-                valueRepository.blockingSetCheck(d2, uid, newValue) { _attrUid, _value ->
-                    crashReportController.addBreadCrumb(
-                        "blockingSetCheck Crash",
-                        "Attribute: $_attrUid," +
-                            "" + " value: $_value",
-                    )
-                }
+                valueRepository.blockingSetCheck(d2, uid, newValue) // conventions:allow pre-existing call
             } else {
                 valueRepository.blockingDeleteIfExist()
             }

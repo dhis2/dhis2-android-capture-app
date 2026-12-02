@@ -11,6 +11,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 class StringExtensionsTest {
     private val dataElementUid = "dataElementUid"
@@ -100,6 +101,52 @@ class StringExtensionsTest {
                 expected = "",
                 actual = "false".userFriendlyValue(dataElementUid),
             )
+        }
+
+    @Test
+    fun reportsUnparseableDatesWithoutTheValue() =
+        runTest {
+            val invalidValue = "1985-13-45"
+            val crashReportController = RecordingCrashReportController()
+            stopKoin()
+            startKoin {
+                modules(
+                    module {
+                        single<ValueParser> {
+                            FakeValueParser(
+                                valueInfos =
+                                    listOf(
+                                        defaultValueInfo.copy(isDate = true),
+                                        defaultValueInfo.copy(isDateTime = true),
+                                        defaultValueInfo.copy(isTime = true),
+                                    ),
+                                optionNames = emptyMap(),
+                                orgUnitNames = emptyMap(),
+                                fileNames = emptyMap(),
+                                booleanValues = emptyMap(),
+                                trueOnlyValues = emptyMap(),
+                            )
+                        }
+                        single<CrashReportController> { crashReportController }
+                    },
+                )
+            }
+
+            repeat(3) {
+                assertEquals(invalidValue, invalidValue.userFriendlyValue(dataElementUid))
+            }
+
+            assertEquals(3, crashReportController.errors.size)
+            crashReportController.errors.forEach { (exception, message) ->
+                assertFalse(exception.message.orEmpty().contains(invalidValue))
+                assertFalse(
+                    exception.cause
+                        ?.message
+                        .orEmpty()
+                        .contains(invalidValue),
+                )
+                assertFalse(message.orEmpty().contains(invalidValue))
+            }
         }
 
     private val dateTimeValueInfo =
@@ -281,6 +328,28 @@ class StringExtensionsTest {
         override suspend fun valueToFilePath(value: String) = error("Not used")
 
         override suspend fun valueFromCoordinateAsLatLong(value: String) = error("Not used")
+    }
+
+    private class RecordingCrashReportController : CrashReportController {
+        val errors = mutableListOf<Pair<Exception, String?>>()
+
+        override fun init() = Unit
+
+        override fun close() = Unit
+
+        override fun trackServer(serverDhisVersion: String?) = Unit
+
+        override fun trackError(
+            exception: Exception,
+            message: String?,
+        ) {
+            errors += exception to message
+        }
+
+        override fun addBreadCrumb(
+            category: String,
+            message: String,
+        ) = Unit
     }
 
     private object NoOpCrashReportController : CrashReportController {

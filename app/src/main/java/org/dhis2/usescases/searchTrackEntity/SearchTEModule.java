@@ -229,11 +229,8 @@ public class SearchTEModule {
 
     @Provides
     @PerActivity
-    SearchTEIRepository searchTEIRepository(
-            D2 d2,
-            CrashReportController crashReportController
-    ) {
-        return new SearchTEIRepositoryImpl(d2, new DhisEnrollmentUtils(d2), crashReportController);
+    SearchTEIRepository searchTEIRepository(D2 d2) {
+        return new SearchTEIRepositoryImpl(d2, new DhisEnrollmentUtils(d2));
     }
 
     @Provides

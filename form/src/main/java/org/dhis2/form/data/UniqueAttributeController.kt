@@ -1,14 +1,11 @@
 package org.dhis2.form.data
 
-import org.dhis2.mobile.commons.reporting.CrashReportController
 import org.hisp.dhis.android.core.D2
-import org.hisp.dhis.android.core.maintenance.D2Error
 import org.hisp.dhis.android.core.organisationunit.OrganisationUnitMode
 import org.hisp.dhis.android.core.trackedentity.TrackedEntityAttributeValue
 
 class UniqueAttributeController(
     private val d2: D2,
-    private val crashReportController: CrashReportController,
 ) {
     fun checkAttributeLocal(
         orgUnitScope: Boolean,
@@ -52,8 +49,9 @@ class UniqueAttributeController(
             }
 
             return teiList.none { it.uid() != teiUid }
-        } catch (e: Exception) {
-            return trackSentryError(e, programUid, attributeUid, attributeValue)
+        } catch (_: Exception) {
+            // The server could not be checked: let the user save, it validates uniqueness on sync.
+            return true
         }
     }
 
@@ -105,30 +103,6 @@ class UniqueAttributeController(
             .blockingGet()
             ?.organisationUnit()
             ?: throw NoSuchElementException("Organisation unit not found for trackedEntity $teiUid")
-
-    private fun trackSentryError(
-        e: Exception,
-        programUid: String?,
-        attributeUid: String,
-        value: String?,
-    ): Boolean {
-        val exception =
-            if (e.cause != null && e.cause is D2Error) {
-                val d2Error = e.cause as D2Error
-                "component: ${d2Error.errorComponent()}," +
-                    " code: ${d2Error.errorCode()}," +
-                    " description: ${d2Error.errorDescription()}"
-            } else {
-                "No d2 Error"
-            }
-        crashReportController.addBreadCrumb(
-            "SearchTEIRepositoryImpl.isUniqueAttribute",
-            "programUid: $programUid ," +
-                " attruid: $attributeUid ," +
-                " attrvalue: $value, $exception",
-        )
-        return true
-    }
 
     private fun getTrackedEntityAttributeValues(
         uid: String,

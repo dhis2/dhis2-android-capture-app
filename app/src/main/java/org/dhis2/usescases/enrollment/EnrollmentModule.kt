@@ -202,10 +202,7 @@ class EnrollmentModule(
 
     @Provides
     @PerActivity
-    internal fun searchRepository(
-        d2: D2,
-        crashController: CrashReportController,
-    ): SearchTEIRepository = SearchTEIRepositoryImpl(d2, DhisEnrollmentUtils(d2), crashController)
+    internal fun searchRepository(d2: D2): SearchTEIRepository = SearchTEIRepositoryImpl(d2, DhisEnrollmentUtils(d2))
 
     @Provides
     @PerActivity

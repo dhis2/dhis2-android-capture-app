@@ -168,13 +168,7 @@ class ValueStoreImpl(
             }
         return if (currentValue != newValue) {
             if (!DhisTextUtils.isEmpty(value)) {
-                valueRepository.blockingSetCheck(d2, uid, newValue) { _attrUid, _value ->
-                    crashReportController.addBreadCrumb(
-                        "blockingSetCheck Crash",
-                        "Attribute: $_attrUid," +
-                            "" + " value: $_value",
-                    )
-                }
+                valueRepository.blockingSetCheck(d2, uid, newValue) // conventions:allow pre-existing call
             } else {
                 valueRepository.blockingDeleteIfExist()
             }
