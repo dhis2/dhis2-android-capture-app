@@ -1552,6 +1552,45 @@ class FormValueStoreTest {
     }
 
     @Test
+    fun `should keep what the user changed in the cleared combo when the date changes again`() {
+        val options =
+            listOf(
+                categoryOption(startDate = date(2026, 1, 1)),
+                categoryOption(uid = VALID_OPTION_UID, name = "Funding A"),
+            )
+        givenCategoryOptionErrors()
+        givenEventAttributeOptionCombo(options = options, eventDate = date(2025, 6, 1))
+        deValueStore.save(EventRepository.EVENT_REPORT_DATE_UID, "2025-06-01", null)
+
+        // The user clears the option that was kept selected
+        deValueStore.save(CATEGORY_COMBO_FIELD_UID, "", null)
+        givenEventAttributeOptionCombo(options, eventDate = date(2025, 7, 1), eventAttributeOptionComboUid = null)
+        val result = deValueStore.save(EventRepository.EVENT_REPORT_DATE_UID, "2025-07-01", null)
+
+        assertEquals(
+            mapOf(CATEGORY_COMBO_FIELD_UID to invalidSelection(OPTION_UID to DATE_ERROR)),
+            result.invalidCategorySelections,
+        )
+    }
+
+    @Test
+    fun `should keep the attribute option combo when the selection is read-only`() {
+        givenEventAttributeOptionCombo(
+            eventDate = date(2025, 6, 1),
+            options =
+                listOf(
+                    categoryOption(startDate = date(2026, 1, 1)),
+                    categoryOption(uid = VALID_OPTION_UID, canWrite = false),
+                ),
+        )
+
+        val result = deValueStore.save(EventRepository.EVENT_REPORT_DATE_UID, "2025-06-01", null)
+
+        verify(eventRepository, never()).setAttributeOptionComboUid(null)
+        assertTrue(result.invalidCategorySelections.isEmpty())
+    }
+
+    @Test
     fun `should show the error on the field when the invalid option is in no category of the combo`() {
         givenEventAttributeOptionCombo(
             eventDate = date(2025, 6, 1),

@@ -640,6 +640,27 @@ class FormRepositoryImplTest {
         }
 
     @Test
+    fun `Should return missing mandatory while the category combo is cleared even if every category looks selected`() =
+        runBlocking {
+            val categoryComboUid = "EVENT_CATEGORY_COMBO_UID-uid001"
+            whenever(formValueStore.recoverInvalidAttributeOptionCombo()) doReturn
+                mapOf(
+                    categoryComboUid to
+                        InvalidCategorySelection(
+                            categoryErrors = emptyMap(),
+                            validOptionUids = listOf("option1", "option2"),
+                            fieldError = "Index is not valid for the event date",
+                        ),
+                )
+            whenever(dataEntryRepository.list()) doReturn
+                Flowable.just(provideMandatoryListWithCategoryCombo(""))
+
+            repository.fetchFormItems()
+
+            assertTrue(repository.runDataIntegrityCheck(false) is MissingMandatoryResult)
+        }
+
+    @Test
     fun `Should keep the options the user picks in a cleared category combo`() =
         runBlocking {
             val categoryComboUid = "EVENT_CATEGORY_COMBO_UID-uid001"

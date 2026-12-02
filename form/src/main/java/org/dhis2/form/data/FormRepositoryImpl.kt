@@ -663,14 +663,19 @@ class FormRepositoryImpl(
         )
     }
 
+    /**
+     * A category combo whose attribute option combo was cleared stays incomplete until the user
+     * selects a new one, even if every category looks selected.
+     */
     private fun hasMandatoryWarnings(fieldUiModel: FieldUiModel): Boolean =
-        fieldUiModel.eventCategories?.let { categories ->
-            val selectedOptionUids = fieldUiModel.value?.split(",").orEmpty()
-            fieldUiModel.mandatory &&
-                categories.any { category ->
-                    category.options.none { option -> option.uid in selectedOptionUids }
-                }
-        } ?: (fieldUiModel.mandatory && fieldUiModel.value.isNullOrEmpty())
+        fieldUiModel.uid in invalidCategorySelections ||
+            fieldUiModel.eventCategories?.let { categories ->
+                val selectedOptionUids = fieldUiModel.value?.split(",").orEmpty()
+                fieldUiModel.mandatory &&
+                    categories.any { category ->
+                        category.options.none { option -> option.uid in selectedOptionUids }
+                    }
+            } ?: (fieldUiModel.mandatory && fieldUiModel.value.isNullOrEmpty())
 
     private fun getNextItem(currentItemUid: String): String? {
         itemList.let { fields ->
