@@ -92,7 +92,6 @@
     <!--DONE TASKS-->
     <string name="events">ເຫດການ</string>
     <string name="done_task">ໜ້າຫຼັກ</string>
-    <string name="log_out">ອອກຈາກລະບົບ</string>
     <string name="show_more_events">ສະແດງ%sເພີ່ມເຕີມ</string>
     <string name="show_less_events">ສະແດງໃຫ້ເຫັນໜ້ອຍລົງ</string>
 
@@ -204,7 +203,6 @@
     <string name="event_completed_message">ກໍລະນີທັງໝົດໃນໂປຣແກຣມນີ້ໄດ້ຖືກດໍາເນີນການສໍາເລັດແລ້ວ. ທ່ານຕ້ອງການປິດໂປຣແກຣມນີ້ບໍ່?</string>
     <string name="check_event">ກວດເບີ່ງ</string>
 
-    <string name="menu_home">ໜ້າຫຼັກ</string>
     <string name="appwidget_text">ຕົວຢ່າງ</string>
     <string name="relationships">ສາຍພົວພັນ</string>
     <string name="qr_data_values">Data values</string>

@@ -84,7 +84,6 @@
     <!--DONE TASKS-->
     <string name="events">Eventos</string>
     <string name="done_task">Inicio</string>
-    <string name="log_out">Cerrar Sesion</string>
     <!-- SYNC -->
     <string name="thirty_minutes">30 minutos</string>
     <string name="a_hour">1 hora</string>
@@ -193,7 +192,6 @@
     <string name="event_completed_message">Todos los eventos de este programa están completados. ¿Quiere completar el programa también?</string>
     <string name="check_event">Ver</string>
 
-    <string name="menu_home">Inicio</string>
     <string name="appwidget_text">EJEMPLO</string>
     <string name="relationships">relaciones</string>
     <string name="qr_data_values">Valores de datos</string>

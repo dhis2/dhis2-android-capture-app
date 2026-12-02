@@ -98,7 +98,6 @@
     <!--DONE TASKS-->
     <string name="events">sự kiện</string>
     <string name="done_task">Trang chủ</string>
-    <string name="log_out">Đăng Xuất</string>
     <string name="show_more_events">Hiển thị thêm %s...</string>
     <string name="show_less_events">Ẩn bớt...</string>
 
@@ -216,7 +215,6 @@
     <string name="complete_enrollment_message_V2">Bạn có muốn hoàn tất %sluôn không?</string>
     <string name="check_event">Kiểm tra</string>
 
-    <string name="menu_home">Trang chủ</string>
     <string name="appwidget_text">VÍ DỤ</string>
     <string name="relationships">mối quan hệ</string>
     <string name="qr_data_values">Giá trị dữ liệu</string>

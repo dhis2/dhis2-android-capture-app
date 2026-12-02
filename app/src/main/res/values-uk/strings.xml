@@ -93,7 +93,6 @@
     <!--DONE TASKS-->
     <string name="events">випадки</string>
     <string name="done_task">Головна</string>
-    <string name="log_out">Вийти з системи</string>
     <string name="show_more_events">Показати %s більше...</string>
     <string name="show_less_events">Показати менше...</string>
 
@@ -208,7 +207,6 @@
     <string name="event_completed_message">Усі випадки цієї програми завершено. Ви бажаєте закрити також і програму?</string>
     <string name="check_event">Перевірка</string>
 
-    <string name="menu_home">Головна</string>
     <string name="appwidget_text">ПРИКЛАД</string>
     <string name="relationships">зв\'язки</string>
     <string name="qr_data_values">Значення даних</string>

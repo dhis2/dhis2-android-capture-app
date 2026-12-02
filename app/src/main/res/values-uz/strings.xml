@@ -87,7 +87,6 @@
     <!--DONE TASKS-->
     <string name="events">ҳодиса/тадбирлар</string>
     <string name="done_task">Бош саҳифа</string>
-    <string name="log_out">Чиқиш</string>
     <!-- SYNC -->
     <string name="thirty_minutes">30 дақиқа</string>
     <string name="a_hour">1 соат</string>
@@ -196,7 +195,6 @@
     <string name="event_completed_message">Ушбу дастурдаги барча ҳодиса/тадбирлар якунланди. Ҳақиқатдан ҳам ушбу дастурни ёпишни хохлайсизми?</string>
     <string name="check_event">Текширинг</string>
 
-    <string name="menu_home">Бош саҳифа</string>
     <string name="appwidget_text">МИСОЛ</string>
     <string name="relationships">ўзаро алоқалар</string>
     <string name="qr_data_values">Маълумотларнинг қийматлари</string>

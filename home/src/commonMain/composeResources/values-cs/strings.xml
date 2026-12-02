@@ -1,3 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-</resources>
+    <string name="menu_home">Domovská strana</string>
+    <string name="menu_import_shared_data">Importovat QR data</string>
+    <string name="menu_settings">Nastavení</string>
+    <string name="menu_log_out">Odhlásit se</string>
+    <string name="menu_about">O...</string>
+    </resources>

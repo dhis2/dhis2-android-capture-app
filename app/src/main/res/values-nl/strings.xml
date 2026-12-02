@@ -86,7 +86,6 @@
     <!--DONE TASKS-->
     <string name="events">evenementen</string>
     <string name="done_task">Thuis</string>
-    <string name="log_out">Uitloggen</string>
     <!-- SYNC -->
     <string name="thirty_minutes">30 minuten</string>
     <string name="a_hour">1 uur</string>
@@ -198,7 +197,6 @@
     <string name="event_completed_message">Alle evenementen in dit programma zijn voltooid. Wilt u het programma ook afsluiten?</string>
     <string name="check_event">Controleer</string>
 
-    <string name="menu_home">Thuis</string>
     <string name="appwidget_text">VOORBEELD</string>
     <string name="relationships">relaties</string>
     <string name="qr_data_values">Gegevens waarden</string>
