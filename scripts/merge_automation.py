@@ -12,7 +12,8 @@ develop as a single squash commit:
    authors' signatures are kept, and GitHub marks the upper PRs as merged.
 2. The root PR, now carrying the whole stack, gets "[skip size]" in its body (each part
    was reviewed within the size limit). Moving its branch restarts its CI, and the run
-   that follows that CI finds it as a stack of one.
+   that follows that CI finds it as a stack of one. GitHub keeps the root in its stack
+   after the upper PRs merge, so that run releases it from the stack before enqueuing it.
 
 A stack of one is added to the merge queue once its tickets are ready and it has the
 required approvals and checks. It is enqueued through the asynchronous merge REST API:
@@ -208,6 +209,29 @@ def rerun_failed_jira_check(pr):
         mutate(f"#{pr['number']}: re-running {JIRA_CHECK}.", "run", "rerun", str(runs[0]["databaseId"]), "--repo", REPO)
 
 
+def release_from_stack(pr):
+    """Takes the PR out of its GitHub stack once every other PR of it is closed.
+
+    Collapsing a stack merges its upper PRs but leaves the root in the GitHub stack, and
+    GitHub refuses to enqueue a stacked PR (merge-async answers that auto-merge is
+    enabled). Returns False if the PR still shares a stack with open PRs."""
+    stacks = gh("api", f"repos/{REPO}/stacks?pull_request={pr['number']}") or []
+    for stack in stacks:
+        if not stack["open"]:
+            continue
+        others = [entry for entry in stack["pull_requests"] if entry["number"] != pr["number"]]
+        still_open = [f"#{entry['number']}" for entry in others if entry["state"] == "open"]
+        if still_open:
+            log("notice", f"#{pr['number']} shares stack {stack['number']} with {', '.join(still_open)}. Not enqueued.")
+            return False
+        # Merged PRs stay in the stack; only the open root is released.
+        mutate(
+            f"#{pr['number']}: releasing it from stack {stack['number']}.",
+            "api", "--method", "POST", f"repos/{REPO}/stacks/{stack['number']}/unstack",
+        )
+    return True
+
+
 def enqueue(pr):
     """Adds the PR to the merge queue. Only the asynchronous merge REST API accepts a PR
     that is part of a stack; `gh pr merge` and the GraphQL enqueue are refused for them."""
@@ -261,7 +285,8 @@ def process_single(pr):
     if blockers:
         log("", f"#{pr['number']} not ready: {'; '.join(blockers)}.")
         return
-    enqueue(pr)
+    if release_from_stack(pr):
+        enqueue(pr)
 
 
 def process_stack(stack):
