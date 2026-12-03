@@ -26,13 +26,14 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.dhis2.commons.resources.ColorType
 import org.dhis2.commons.resources.ColorUtils
 import org.dhis2.form.R
 import org.dhis2.form.model.UiRenderType
 import org.dhis2.mobile.commons.files.FileShareSheet
+import org.dhis2.mobile.commons.resources.Res
+import org.dhis2.mobile.commons.resources.file_share_error
 import org.hisp.dhis.android.core.arch.helpers.FileResourceDirectoryHelper
 import org.hisp.dhis.lib.expression.math.GS1Elements
 import org.hisp.dhis.mobile.ui.designsystem.component.BarcodeBlock
@@ -43,6 +44,7 @@ import org.hisp.dhis.mobile.ui.designsystem.component.QrCodeBlock
 import org.hisp.dhis.mobile.ui.designsystem.component.state.BottomSheetShellDefaults
 import org.hisp.dhis.mobile.ui.designsystem.component.state.BottomSheetShellUIState
 import org.hisp.dhis.mobile.ui.designsystem.theme.SurfaceColor
+import org.jetbrains.compose.resources.getString
 import timber.log.Timber
 import java.io.File
 import java.io.FileOutputStream
@@ -224,33 +226,27 @@ QRDetailBottomDialog(
         }
     }
 
-    /**
-     * Shares the code image or saves a copy where the user chooses. The suggested name is generic:
-     * the field label or value must not end up in a file name outside the app.
-     */
+    /** Shares the code image or saves a copy where the user chooses. */
     private fun shareQrImage(file: File) {
-        val suggestedName =
-            when (renderingType) {
-                UiRenderType.BAR_CODE -> "barcode.png"
-                else -> "qr_code.png"
-            }
         viewLifecycleOwner.lifecycleScope.launch {
-            val opened =
-                try {
-                    fileShareSheet.open(file, suggestedName)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    false
-                }
-            if (!opened) {
+            if (!fileShareSheet.open(file, qrShareFileName(renderingType))) {
                 Toast
                     .makeText(
                         requireContext(),
-                        getString(R.string.file_download_error),
+                        getString(Res.string.file_share_error),
                         Toast.LENGTH_SHORT,
                     ).show()
             }
         }
     }
 }
+
+/**
+ * Name offered when the user saves a copy of a code image. It is generic on purpose: the field
+ * label or value must not end up in a file name outside the app.
+ */
+internal fun qrShareFileName(renderingType: UiRenderType?): String =
+    when (renderingType) {
+        UiRenderType.BAR_CODE -> "barcode.png"
+        else -> "qr_code.png"
+    }
