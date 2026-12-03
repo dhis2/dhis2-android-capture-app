@@ -9,12 +9,13 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import org.dhis2.commons.R
 import org.dhis2.mobile.commons.extensions.toImageBitmap
 import org.dhis2.mobile.commons.files.FileShareSheet
+import org.dhis2.mobile.commons.resources.Res
+import org.dhis2.mobile.commons.resources.file_share_error
 import org.hisp.dhis.mobile.ui.designsystem.component.FullScreenImage
+import org.jetbrains.compose.resources.getString
 import java.io.File
 
 class ImageDetailActivity : AppCompatActivity() {
@@ -60,19 +61,11 @@ class ImageDetailActivity : AppCompatActivity() {
 
     private fun shareImage(imagePath: String) {
         lifecycleScope.launch {
-            val opened =
-                try {
-                    fileShareSheet.open(File(imagePath))
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    false
-                }
-            if (!opened) {
+            if (!fileShareSheet.open(File(imagePath))) {
                 Toast
                     .makeText(
                         this@ImageDetailActivity,
-                        getString(R.string.file_download_error),
+                        getString(Res.string.file_share_error),
                         Toast.LENGTH_SHORT,
                     ).show()
             }

@@ -724,7 +724,7 @@ internal class DataSetTableViewModelTest : KoinTest {
         runTest {
             val callback = requestFileDownload()
 
-            downloadErrorMessages().test {
+            shareErrorMessages().test {
                 callback(CallbackStatus.OK.name)
                 testDispatcher.scheduler.advanceUntilIdle()
                 expectNoEvents()
@@ -732,26 +732,26 @@ internal class DataSetTableViewModelTest : KoinTest {
         }
 
     @Test
-    fun `a file that cannot be opened shows the download error`() =
+    fun `a file that cannot be shared shows the share error`() =
         runTest {
             val callback = requestFileDownload()
 
-            downloadErrorMessages().test {
+            shareErrorMessages().test {
                 callback(CallbackStatus.ERROR.name)
                 testDispatcher.scheduler.advanceUntilIdle()
-                assertEquals(DOWNLOAD_ERROR, awaitItem().message)
+                assertEquals(SHARE_ERROR, awaitItem().message)
             }
         }
 
     /**
      * Other tests leave snackbar events pending in the shared [SnackbarController], so only the
-     * download error is looked at.
+     * share error is looked at.
      */
-    private fun downloadErrorMessages() = SnackbarController.events.filter { it.message == DOWNLOAD_ERROR }
+    private fun shareErrorMessages() = SnackbarController.events.filter { it.message == SHARE_ERROR }
 
     private suspend fun TestScope.requestFileDownload(): (String?) -> Unit {
         val resourceManager: ResourceManager = get()
-        whenever(runBlocking { resourceManager.provideFileDownloadError() }) doReturn DOWNLOAD_ERROR
+        whenever(runBlocking { resourceManager.provideFileShareError() }) doReturn SHARE_ERROR
         val testingId =
             CellIdGenerator.generateId(
                 rowIds = listOf(TableId("rowId123456", TableIdType.DataElement)),
@@ -767,24 +767,6 @@ internal class DataSetTableViewModelTest : KoinTest {
         }
         return callbackCaptor.firstValue
     }
-
-    @Test
-    fun `should start a share image intent`() =
-        runTest {
-            val testingId =
-                CellIdGenerator.generateId(
-                    rowIds = listOf(TableId("rowId123456", TableIdType.DataElement)),
-                    columnIds = listOf(TableId("columnId123", TableIdType.CategoryOptionCombo)),
-                )
-            val filepath = "filepath"
-
-            viewModel.dataSetScreenState.test {
-                awaitInitialization()
-                viewModel.onUiAction(UiAction.OnShareImage(testingId, filepath))
-                testDispatcher.scheduler.advanceUntilIdle()
-                verify(uiActionHandler).onShareImage(any(), any())
-            }
-        }
 
     @Test
     fun `should select image from gallery`() =
@@ -1162,6 +1144,6 @@ internal class DataSetTableViewModelTest : KoinTest {
         }
 
     private companion object {
-        const val DOWNLOAD_ERROR = "download error"
+        const val SHARE_ERROR = "share error"
     }
 }

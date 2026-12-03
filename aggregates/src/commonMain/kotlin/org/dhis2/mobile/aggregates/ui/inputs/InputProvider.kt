@@ -413,11 +413,12 @@ internal fun InputProvider(
                 legendData = inputData.legendData,
                 uploadState = uploadingState,
                 addImageBtnText = stringResource(Res.string.add_image),
-                downloadButtonVisible = inputData.value != null,
+                // Share opens the share sheet, which also offers saving a copy: no separate download.
+                downloadButtonVisible = false,
                 isRequired = inputData.isRequired,
                 modifier = modifierWithFocus,
                 onDownloadButtonClick = { onAction(UiAction.OnDownloadFile(inputData.id, inputData.fileExtras().filePath)) },
-                onShareButtonClick = { onAction(UiAction.OnShareImage(inputData.id, inputData.fileExtras().filePath)) },
+                onShareButtonClick = { onAction(UiAction.OnDownloadFile(inputData.id, inputData.fileExtras().filePath)) },
                 onResetButtonClicked = { onAction(UiAction.OnValueChanged(inputData.id, null)) },
                 onAddButtonClicked = { showImageOptions = true },
             )

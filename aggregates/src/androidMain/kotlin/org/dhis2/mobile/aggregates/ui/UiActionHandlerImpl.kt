@@ -4,7 +4,6 @@ import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.content.Intent.ACTION_SEND
 import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.result.contract.ActivityResultContracts
@@ -13,7 +12,6 @@ import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.dhis2.commons.orgunitselector.OUTreeFragment
 import org.dhis2.maps.model.MapScope
@@ -194,8 +192,7 @@ class UiActionHandlerImpl(
         filepath: String?,
         callback: (result: String?) -> Unit,
     ) {
-        this.callback = callback
-        filepath?.let { shareFile(it) } ?: callback(null)
+        filepath?.let { shareFile(it, callback) } ?: callback(null)
     }
 
     override fun onAddImage(
@@ -220,31 +217,6 @@ class UiActionHandlerImpl(
         }
     }
 
-    override fun onShareImage(
-        filepath: String?,
-        onActivityNotFound: () -> Unit,
-    ) {
-        filepath?.let {
-            val contentUri =
-                FileProvider.getUriForFile(
-                    context,
-                    AggregatesFileProvider.fileProviderAuthority,
-                    File(it),
-                )
-            val shareImageIntent =
-                Intent(ACTION_SEND).apply {
-                    setDataAndType(
-                        contentUri,
-                        context.contentResolver.getType(contentUri),
-                    )
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    putExtra(Intent.EXTRA_STREAM, contentUri)
-                }
-
-            launchIntentChooser(shareImageIntent, onActivityNotFound)
-        }
-    }
-
     override fun onQRScan(
         fieldUid: String,
         optionSet: String?,
@@ -261,18 +233,17 @@ class UiActionHandlerImpl(
         // Not implemented, because dataset does not support rendering types.
     }
 
-    /** Lets the user share the file or save a copy where they choose: nothing is written silently. */
-    private fun shareFile(filepath: String) {
+    /**
+     * Lets the user share the file or save a copy where they choose: nothing is written silently.
+     * Answers [callback] itself, not the shared field, which another action may replace meanwhile.
+     */
+    private fun shareFile(
+        filepath: String,
+        callback: (result: String?) -> Unit,
+    ) {
         context.lifecycleScope.launch {
-            val opened =
-                try {
-                    fileShareSheet.open(File(filepath))
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    false
-                }
-            callback?.invoke(if (opened) CallbackStatus.OK.name else CallbackStatus.ERROR.name)
+            val opened = fileShareSheet.open(File(filepath))
+            callback(if (opened) CallbackStatus.OK.name else CallbackStatus.ERROR.name)
         }
     }
 
