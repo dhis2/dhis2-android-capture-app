@@ -413,8 +413,9 @@ internal fun InputProvider(
                 legendData = inputData.legendData,
                 uploadState = uploadingState,
                 addImageBtnText = stringResource(Res.string.add_image),
-                // Share opens the share sheet, which also offers saving a copy: no separate download.
-                downloadButtonVisible = false,
+                // The thumbnail button and both full-screen buttons open the same share sheet, which
+                // also offers saving a copy: nothing is downloaded silently.
+                downloadButtonVisible = inputData.value != null,
                 isRequired = inputData.isRequired,
                 modifier = modifierWithFocus,
                 onDownloadButtonClick = { onAction(UiAction.OnDownloadFile(inputData.id, inputData.fileExtras().filePath)) },
