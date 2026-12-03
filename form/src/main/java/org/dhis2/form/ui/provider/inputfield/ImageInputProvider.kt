@@ -83,8 +83,8 @@ internal fun ProvideInputImage(
             addImageBtnText = stringResource(R.string.add_image),
             isRequired = fieldUiModel.mandatory,
             uploadState = uploadState,
-            // Share opens the share sheet, which also offers saving a copy: no separate download.
-            downloadButtonVisible = false,
+            // The thumbnail button and both full-screen buttons open the same share sheet, which
+            // also offers saving a copy: nothing is downloaded silently.
             onDownloadButtonClick = {
                 uiEventHandler.invoke(RecyclerViewUiEvents.OpenFile(fieldUiModel))
             },

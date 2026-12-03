@@ -60,8 +60,8 @@ fun ProvideInputSignature(
                         BitmapPainter(image!!)
                     }
                 },
-            // Share opens the share sheet, which also offers saving a copy: no separate download.
-            downloadButtonVisible = false,
+            // The thumbnail button and both full-screen buttons open the same share sheet, which
+            // also offers saving a copy: nothing is downloaded silently.
             onDownloadButtonClick = {
                 fieldUiModel.invokeUiEvent(UiEventType.OPEN_FILE)
             },
