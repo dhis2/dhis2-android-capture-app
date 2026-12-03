@@ -10,4 +10,15 @@
     <string name="menu_dev_options">Developer Options</string>
     <string name="menu_about">About</string>
     <string name="menu_remove_account">Remove account from device</string>
+    <string name="about_this_install">This install</string>
+    <string name="about_version">Version</string>
+    <string name="about_sdk">SDK</string>
+    <string name="about_build">Build</string>
+    <string name="about_server">Server</string>
+    <string name="about_user">User</string>
+    <string name="about_copy_details">Copy details</string>
+    <string name="about_available_on_device">Available on this device</string>
+    <string name="about_programs">Programs</string>
+    <string name="about_data_sets">Data sets</string>
+    <string name="about_org_units">Org units (data capture)</string>
 </resources>
