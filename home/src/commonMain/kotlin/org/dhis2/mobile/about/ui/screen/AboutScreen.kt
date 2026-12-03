@@ -115,7 +115,7 @@ fun AboutScreen(
 
     val openLink: (String) -> Unit = { url ->
         if (!uriHandler.tryOpenUri(url)) {
-            scope.launch { snackBarHostState.showSnackbar(linkErrorMessage) }
+            scope.launch { snackBarHostState.showReplacingCurrent(linkErrorMessage) }
         }
     }
 
@@ -127,7 +127,7 @@ fun AboutScreen(
                     clipboard.copyText(details, label = INSTALL_DETAILS_CLIP_LABEL)
                     // Android 13+ confirms copies itself; Android's guidance is not to add a second message.
                     if (!systemShowsCopyConfirmation()) {
-                        snackBarHostState.showSnackbar(copiedMessage)
+                        snackBarHostState.showReplacingCurrent(copiedMessage)
                     }
                 }
             },
@@ -400,10 +400,9 @@ private fun LinkItem(
     }
 }
 
-// TODO should be removed when InfoCard is implemented.
-
 /** Widens the element by [bleed] on each side, drawing it past its parent's horizontal padding. */
 private fun Modifier.horizontalBleed(bleed: Dp): Modifier =
+    // TODO should be removed when InfoCard is implemented.
     layout { measurable, constraints ->
         val bleedPx = bleed.roundToPx()
         val placeable =
@@ -421,6 +420,12 @@ private fun Modifier.horizontalBleed(bleed: Dp): Modifier =
             placeable.place(-bleedPx, 0)
         }
     }
+
+/** Shows [message], dismissing the snackbar on screen so repeated taps don't queue copies. */
+private suspend fun SnackbarHostState.showReplacingCurrent(message: String) {
+    currentSnackbarData?.dismiss()
+    showSnackbar(message)
+}
 
 @Preview
 @Composable
