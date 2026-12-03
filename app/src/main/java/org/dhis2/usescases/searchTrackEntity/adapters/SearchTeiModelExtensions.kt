@@ -12,14 +12,12 @@ import android.widget.TextView
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.toColorInt
-import com.bumptech.glide.Glide
-import com.bumptech.glide.load.resource.bitmap.CircleCrop
-import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions
 import org.dhis2.commons.R
 import org.dhis2.commons.bindings.getRemainingEnrollmentsForTei
 import org.dhis2.commons.data.EnrollmentIconData
 import org.dhis2.commons.databinding.ItemFieldValueBinding
 import org.dhis2.commons.date.toUiText
+import org.dhis2.commons.image.loadCircular
 import org.dhis2.commons.resources.ColorType
 import org.dhis2.commons.resources.ColorUtils
 import org.dhis2.commons.resources.ResourceManager
@@ -61,13 +59,7 @@ fun SearchTeiModel.setTeiImage(
     when {
         file.exists() -> {
             teiTextImageView.visibility = View.GONE
-            Glide
-                .with(context)
-                .load(file)
-                .error(placeHolderId)
-                .transition(DrawableTransitionOptions.withCrossFade())
-                .transform(CircleCrop())
-                .into(teiImageView)
+            teiImageView.loadCircular(file, error = placeHolderId)
             teiImageView.setOnClickListener { pictureListener(profilePicturePath) }
         }
 

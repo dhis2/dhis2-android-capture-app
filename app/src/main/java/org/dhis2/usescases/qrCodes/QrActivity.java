@@ -18,7 +18,6 @@ import androidx.annotation.Nullable;
 import androidx.databinding.DataBindingUtil;
 import androidx.viewpager.widget.ViewPager;
 
-import com.bumptech.glide.Glide;
 
 import org.dhis2.App;
 import org.dhis2.R;
@@ -144,6 +143,6 @@ public class QrActivity extends ActivityGlobalAbstract implements QrContracts.Vi
 
     @Override
     public void showQRBitmap(Bitmap bitmap) {
-        Glide.with(this).load(bitmap).into(binding.bitmapTest);
+        binding.bitmapTest.setImageBitmap(bitmap);
     }
 }
