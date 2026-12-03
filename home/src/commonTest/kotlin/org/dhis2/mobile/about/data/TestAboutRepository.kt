@@ -4,7 +4,7 @@ import org.dhis2.mobile.about.domain.model.AppVersion
 import org.dhis2.mobile.about.domain.model.SDKVersion
 import org.dhis2.mobile.about.domain.model.ServerDetails
 
-internal class FakeAboutRepository(
+internal class TestAboutRepository(
     var details: ServerDetails = testServerDetails,
     var failure: Exception? = null,
 ) : AboutRepository {

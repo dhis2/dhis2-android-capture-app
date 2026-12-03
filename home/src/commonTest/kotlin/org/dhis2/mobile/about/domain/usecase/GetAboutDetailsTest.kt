@@ -1,7 +1,7 @@
 package org.dhis2.mobile.about.domain.usecase
 
 import kotlinx.coroutines.test.runTest
-import org.dhis2.mobile.about.data.FakeAboutRepository
+import org.dhis2.mobile.about.data.TestAboutRepository
 import org.dhis2.mobile.about.data.testServerDetails
 import org.dhis2.mobile.commons.domain.invoke
 import org.dhis2.mobile.commons.error.DomainError
@@ -11,7 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class GetAboutDetailsTest {
-    private val repository = FakeAboutRepository()
+    private val repository = TestAboutRepository()
     private val getAboutDetails = GetAboutDetails(repository)
 
     @Test

@@ -7,9 +7,9 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import org.dhis2.mobile.about.data.FakeAboutRepository
-import org.dhis2.mobile.about.data.mockServerDetails
+import org.dhis2.mobile.about.data.TestAboutRepository
 import org.dhis2.mobile.about.data.testServerDetails
+import org.dhis2.mobile.about.domain.model.ServerDetails
 import org.dhis2.mobile.about.domain.usecase.GetAboutDetails
 import org.dhis2.mobile.commons.error.DomainError
 import kotlin.test.AfterTest
@@ -20,7 +20,7 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalCoroutinesApi::class)
 class AboutViewModelTest {
     private val testDispatcher = UnconfinedTestDispatcher()
-    private val repository = FakeAboutRepository()
+    private val repository = TestAboutRepository()
 
     @BeforeTest
     fun setUp() {
@@ -43,13 +43,13 @@ class AboutViewModelTest {
         }
 
     @Test
-    fun keepsTheMockDetailsWhenLoadingFails() =
+    fun leavesTheDetailsEmptyWhenLoadingFails() =
         runTest(testDispatcher) {
             repository.failure = DomainError.DatabaseError("error")
             val viewModel = AboutViewModel(GetAboutDetails(repository))
 
             viewModel.aboutScreenState.test {
-                assertEquals(mockServerDetails, expectMostRecentItem().serverDetails)
+                assertEquals(ServerDetails.EMPTY, expectMostRecentItem().serverDetails)
             }
         }
 }

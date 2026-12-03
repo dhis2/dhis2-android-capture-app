@@ -7,5 +7,5 @@ import org.koin.dsl.module
 
 internal actual val aboutDataModule: Module =
     module {
-        factory<AboutRepository> { FakeAboutRepository() }
+        single<AboutRepository> { FakeAboutRepository() }
     }

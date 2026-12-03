@@ -7,7 +7,7 @@ import org.koin.dsl.module
 
 internal actual val aboutDataModule: Module =
     module {
-        factory<AboutRepository> {
+        single<AboutRepository> {
             AboutRepositoryImpl(
                 d2 = get(),
                 appBuildInfo = get(),

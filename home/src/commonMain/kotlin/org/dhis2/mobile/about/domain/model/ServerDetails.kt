@@ -9,7 +9,22 @@ data class ServerDetails(
     val availablePrograms: Int,
     val availableDataSets: Int,
     val availableOrgUnits: Int,
-)
+) {
+    companion object {
+        /** Details with no data, shown until they load or when loading fails. */
+        val EMPTY =
+            ServerDetails(
+                appVersion = AppVersion(versionNumber = "", commitHash = null),
+                sdkVersion = SDKVersion(versionNumber = "", snapshot = null),
+                build = "",
+                server = "",
+                user = "",
+                availablePrograms = 0,
+                availableDataSets = 0,
+                availableOrgUnits = 0,
+            )
+    }
+}
 
 data class AppVersion(
     val versionNumber: String,
