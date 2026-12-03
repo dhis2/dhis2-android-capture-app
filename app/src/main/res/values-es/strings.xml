@@ -98,7 +98,6 @@
     <!--DONE TASKS-->
     <string name="events">Eventos</string>
     <string name="done_task">Inicio</string>
-    <string name="log_out">Cerrar Sesion</string>
     <string name="show_more_events">Mostrar %s más...</string>
     <string name="show_less_events">Mostrar menos...</string>
 
@@ -218,7 +217,6 @@
     <string name="complete_enrollment_message_V2">¿Le gustaría completar %s también?</string>
     <string name="check_event">Ver</string>
 
-    <string name="menu_home">Inicio</string>
     <string name="appwidget_text">EJEMPLO</string>
     <string name="relationships">relaciones</string>
     <!--empty_tracker_events will be formatted with the custom or default label for event-->
@@ -570,6 +568,7 @@
     <string name="complete_enrollment_label">Completar %s</string>
     <string name="deactivate_enrollment_label">Desactivar %s</string>
     <string name="reopen_enrollment_label">Reabrir %s</string>
+
     <plurals name="error_count_label">
         <item quantity="one">%s error</item>
         <item quantity="many">%s errores</item>

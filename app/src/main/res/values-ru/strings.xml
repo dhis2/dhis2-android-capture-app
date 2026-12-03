@@ -97,7 +97,6 @@
     <!--DONE TASKS-->
     <string name="events">события/й</string>
     <string name="done_task">Главная</string>
-    <string name="log_out">Выйти из системы</string>
     <string name="show_more_events">Показать %s больше...</string>
     <string name="show_less_events">Показать меньше...</string>
 
@@ -209,7 +208,6 @@
     <string name="complete_enrollment_message_V2">Вы хотите также завершить %s?</string>
     <string name="check_event">Проверьте</string>
 
-    <string name="menu_home">Главная</string>
     <string name="appwidget_text">ПРИМЕР</string>
     <string name="relationships">связи</string>
     <!--empty_tracker_events will be formatted with the custom or default label for event-->
@@ -541,6 +539,7 @@
     <string name="complete_enrollment_label">Завершить %s</string>
     <string name="deactivate_enrollment_label">Деактивировать %s</string>
     <string name="reopen_enrollment_label">Окрыть повторно %s</string>
+
     <plurals name="error_count_label">
         <item quantity="one">%s ошибка</item>
         <item quantity="few">%s ошибки</item>

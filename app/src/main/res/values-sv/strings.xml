@@ -75,7 +75,6 @@
     <!--DONE TASKS-->
     <string name="events">händelser</string>
     <string name="done_task">Hem</string>
-    <string name="log_out">Logga ut</string>
     <string name="a_hour">1 timme</string>
     <string name="a_day">1 dag (Standard)</string>
     <string name="Manual">Manuell</string>
@@ -145,7 +144,6 @@
     <string name="event_completed_message">Alla händelser i detta program är avslutade. Vill du stänga programmet också?</string>
     <string name="check_event">Kontrollera</string>
 
-    <string name="menu_home">Hem</string>
     <string name="relationships">relationer</string>
     <string name="please_wait">Vänta</string>
     <string name="state_warning">Varning</string>

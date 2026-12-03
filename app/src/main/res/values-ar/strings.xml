@@ -93,7 +93,6 @@
     <!--DONE TASKS-->
     <string name="events">الأحداث</string>
     <string name="done_task">الرئيسية</string>
-    <string name="log_out">تسجيل الخروج</string>
     <string name="show_more_events">عرض %s المزيد...</string>
     <string name="show_less_events">عرض أقل...</string>
 
@@ -209,7 +208,6 @@
     <string name="complete_enrollment_message_V2">هل ترغب في إكمال %s أيضاً؟</string>
     <string name="check_event">تحقق</string>
 
-    <string name="menu_home">الرئيسية</string>
     <string name="appwidget_text">مثال</string>
     <string name="relationships">العلاقات</string>
     <string name="qr_data_values">قيم البيانات</string>

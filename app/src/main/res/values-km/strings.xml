@@ -77,7 +77,6 @@
     <!--DONE TASKS-->
     <string name="events">ព្រឹត្តិការណ៏</string>
     <string name="done_task">ផ្ទាំងដើម</string>
-    <string name="log_out">ចាកចេញ</string>
     <string name="a_hour">១ម៉ោង</string>
     <string name="a_day">១ថ្ងៃ (លំនាំដើម)</string>
     <string name="Manual">ហត្ថកម្ម</string>
@@ -152,7 +151,6 @@
     <string name="event_completed_message">គ្រប់ព្រឹត្តិការណ៏ទាំងអស់នៅក្នុងកម្មវិធីនេះបានបញ្ចប់។ តើអ្នកចង់បិទកម្មវិធីនេះទេ?</string>
     <string name="check_event">ត្រួតពិនិត្យ</string>
 
-    <string name="menu_home">ផ្ទាំងដើម</string>
     <string name="appwidget_text">ឧទាហរណ៏</string>
     <string name="relationships">ទំនាក់ទំនង</string>
     <string name="dashboard_overview">ទិដ្ឋភាពទូទៅ</string>

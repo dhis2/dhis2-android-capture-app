@@ -98,7 +98,6 @@
     <!--DONE TASKS-->
     <string name="events">eventos</string>
     <string name="done_task">Início</string>
-    <string name="log_out">Sair</string>
     <string name="show_more_events">Mostrar%s mais…</string>
     <string name="show_less_events">Mostrar menos</string>
 
@@ -216,7 +215,6 @@
     <string name="complete_enrollment_message_V2">Gostaria de completar também as %s</string>
     <string name="check_event">Verifica</string>
 
-    <string name="menu_home">Início</string>
     <string name="appwidget_text">EXEMPLO</string>
     <string name="relationships">Relacionamentos</string>
     <string name="qr_data_values">Valor de Dados</string>

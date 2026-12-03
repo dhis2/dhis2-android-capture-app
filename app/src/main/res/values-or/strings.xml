@@ -19,7 +19,6 @@
     <string name="every_12_hours">୧୨ଘ</string>
     <string name="a_week">୧ ସପ୍ତାହ</string>
     <string name="invalid_possitive_zero">କେବଳ ଧନାତ୍ମକ ସଂଖ୍ୟା କିମ୍ବା ଶୂନ ଅନୁମୋଦିତ</string>
-    <string name="menu_home">ଗୃହ</string>
     <string name="info">ସୂଚନା</string>
     <!--region TRACKER IMPORT CONFLICT MESSAGES-->
     <string name="polygon">ବହୁଭୂଜ</string>

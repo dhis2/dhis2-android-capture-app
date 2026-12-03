@@ -85,7 +85,6 @@
     <!--DONE TASKS-->
     <string name="events">Even</string>
     <string name="done_task">Beranda</string>
-    <string name="log_out">Keluar</string>
     <!-- SYNC -->
     <string name="thirty_minutes">30 Menit</string>
     <string name="a_hour">1 Jam</string>
@@ -194,7 +193,6 @@
     <string name="event_completed_message">Semua even dalam program ini selesai. Apakah Anda ingin menutup program?</string>
     <string name="check_event">Memeriksa</string>
 
-    <string name="menu_home">Beranda</string>
     <string name="appwidget_text">CONTOH</string>
     <string name="relationships">hubungan</string>
     <string name="qr_data_values">Nilai data</string>

@@ -87,7 +87,6 @@
     <!--DONE TASKS-->
     <string name="events">hendelser</string>
     <string name="done_task">Hjem</string>
-    <string name="log_out">Logg ut</string>
     <!-- SYNC -->
     <string name="thirty_minutes">30 minutt</string>
     <string name="a_hour">1 time</string>
@@ -196,7 +195,6 @@
     <string name="event_completed_message">Alle hendelser i dette programmet er fullført. Vil du lukke programmet også?</string>
     <string name="check_event">Sjekk</string>
 
-    <string name="menu_home">Hjem</string>
     <string name="appwidget_text">EKSEMPEL</string>
     <string name="relationships">relasjoner</string>
     <string name="qr_data_values">Dataverdier</string>
