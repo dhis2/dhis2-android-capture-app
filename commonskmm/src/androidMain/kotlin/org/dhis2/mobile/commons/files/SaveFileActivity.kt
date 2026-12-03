@@ -125,9 +125,10 @@ class SaveFileActivity :
 }
 
 /**
- * Copies [source] into the document at [destination]. If the copy fails, the document the picker
- * already created is removed with [deleteDestination], so no empty or partial file is left behind,
- * and the error is thrown.
+ * Copies [source] into the document at [destination] and throws if it cannot be written. When
+ * writing fails, the partial document is removed with [deleteDestination]. When the destination
+ * cannot even be opened it is left alone: it may be an existing file the user chose to overwrite,
+ * which has not been touched.
  */
 internal fun copyFile(
     contentResolver: ContentResolver,
@@ -135,10 +136,10 @@ internal fun copyFile(
     destination: Uri,
     deleteDestination: () -> Unit = { DocumentsContract.deleteDocument(contentResolver, destination) },
 ) {
+    val output =
+        contentResolver.openOutputStream(destination)
+            ?: throw IOException("Could not open the destination document")
     try {
-        val output =
-            contentResolver.openOutputStream(destination)
-                ?: throw IOException("Could not open the destination document")
         output.use { out -> source.inputStream().use { it.copyTo(out) } }
     } catch (e: Exception) {
         try {

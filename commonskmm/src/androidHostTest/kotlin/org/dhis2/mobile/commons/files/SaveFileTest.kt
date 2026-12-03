@@ -71,7 +71,7 @@ class SaveFileTest {
     }
 
     @Test
-    fun `fails and removes the destination when it cannot be opened`() {
+    fun `fails without removing a destination that cannot be opened`() {
         val source = folder.newFile("source.txt")
         val destination = mock<Uri>()
         val contentResolver: ContentResolver = mock()
@@ -79,7 +79,7 @@ class SaveFileTest {
         var deleted = false
 
         assertFailsWith<IOException> { copyFile(contentResolver, source, destination) { deleted = true } }
-        assertTrue(deleted)
+        assertFalse(deleted)
     }
 
     @Test
@@ -100,10 +100,14 @@ class SaveFileTest {
 
     @Test
     fun `keeps the copy error when the destination cannot be removed`() {
-        val source = folder.newFile("source.txt")
+        val source = folder.newFile("source.txt").apply { writeBytes("attachment".toByteArray()) }
         val destination = mock<Uri>()
         val contentResolver: ContentResolver = mock()
-        whenever(contentResolver.openOutputStream(destination)) doReturn null
+        val failingOutput =
+            object : OutputStream() {
+                override fun write(b: Int): Unit = throw IOException("Disk full")
+            }
+        whenever(contentResolver.openOutputStream(destination)) doReturn failingOutput
 
         val error =
             assertFailsWith<IOException> {
