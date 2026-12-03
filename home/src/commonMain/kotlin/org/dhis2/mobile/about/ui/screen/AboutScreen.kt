@@ -158,7 +158,6 @@ private fun AvailableOnDeviceCard(serverDetails: ServerDetails) {
                     stringResource(Res.string.about_data_sets),
                     serverDetails.availableDataSets.toString(),
                 ),
-                // ListCard trims keys wider than half the card, so this row has no key.
                 AdditionalInfoItem(
                     key = stringResource(Res.string.about_org_units),
                     value = serverDetails.availableOrgUnits.toString(),
@@ -172,9 +171,7 @@ private fun AvailableOnDeviceCard(serverDetails: ServerDetails) {
 /**
  * Design system ListCard with a primary-coloured title, [additionalInfo] as key-value rows and
  * [content] drawn in the card's action button slot. The card itself does nothing when clicked.
- * TODO will be replaced by new InfoCard component in  ANDROAPP-8018
  */
-
 @Composable
 private fun AboutCard(
     title: String,
@@ -182,6 +179,7 @@ private fun AboutCard(
     additionalInfo: List<AdditionalInfoItem> = emptyList(),
     content: (@Composable () -> Unit)? = null,
 ) {
+    // TODO: replace with the design system InfoCard component (ANDROAPP-8018).
     ListCard(
         modifier =
             Modifier
