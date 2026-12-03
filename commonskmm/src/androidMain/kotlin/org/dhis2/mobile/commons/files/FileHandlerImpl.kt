@@ -5,7 +5,6 @@ import android.content.Context
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
-import android.webkit.MimeTypeMap
 import androidx.annotation.RequiresApi
 import java.io.File
 import java.io.IOException
@@ -73,8 +72,4 @@ class FileHandlerImpl(
             ).also {
                 if (it.exists()) it.delete()
             }
-
-    private fun File.mimeType(): String =
-        MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension.lowercase())
-            ?: "application/octet-stream"
 }
