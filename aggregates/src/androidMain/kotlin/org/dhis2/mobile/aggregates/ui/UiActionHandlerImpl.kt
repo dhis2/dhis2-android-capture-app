@@ -7,7 +7,6 @@ import android.content.Intent
 import android.content.Intent.ACTION_SEND
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -27,7 +26,7 @@ import org.dhis2.maps.views.MapSelectorActivity.Companion.PROGRAM_UID
 import org.dhis2.maps.views.MapSelectorActivity.Companion.SCOPE
 import org.dhis2.mobile.aggregates.R
 import org.dhis2.mobile.aggregates.data.files.AggregatesFileProvider
-import org.dhis2.mobile.commons.files.FileHandler
+import org.dhis2.mobile.commons.files.FileShareSheet
 import org.dhis2.mobile.commons.files.GetFileResource
 import org.dhis2.mobile.commons.files.createImageCaptureFile
 import org.dhis2.mobile.commons.files.toFileOverWrite
@@ -39,11 +38,10 @@ import java.io.File
 class UiActionHandlerImpl(
     private val context: FragmentActivity,
     private val dataSetUid: String,
-    private val fileHandler: FileHandler,
+    private val fileShareSheet: FileShareSheet,
 ) : UiActionHandler {
     private var callback: ((String?) -> Unit)? = null
     private var onFailure: (() -> Unit)? = null
-    private var filepath: String? = null
     private var captureFile: File? = null
 
     init {
@@ -95,21 +93,6 @@ class UiActionHandlerImpl(
                 captureFile = null
             } else {
                 callback?.invoke(CallbackStatus.ERROR.name)
-            }
-        }
-
-    private val requestStoragePermissionLauncher =
-        context.activityResultRegistry.register(
-            key = "STORAGE_PERMISSION_LAUNCHER",
-            contract = ActivityResultContracts.RequestPermission(),
-        ) { isGranted ->
-            if (isGranted) {
-                filepath?.let {
-                    downloadFile(it)
-                }
-                filepath = null
-            } else {
-                callback?.invoke(null)
             }
         }
 
@@ -212,12 +195,7 @@ class UiActionHandlerImpl(
         callback: (result: String?) -> Unit,
     ) {
         this.callback = callback
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            filepath?.let { downloadFile(it) } ?: callback(null)
-        } else {
-            this.filepath = filepath
-            requestStoragePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-        }
+        filepath?.let { shareFile(it) } ?: callback(null)
     }
 
     override fun onAddImage(
@@ -283,17 +261,18 @@ class UiActionHandlerImpl(
         // Not implemented, because dataset does not support rendering types.
     }
 
-    private fun downloadFile(filepath: String) {
+    /** Lets the user share the file or save a copy where they choose: nothing is written silently. */
+    private fun shareFile(filepath: String) {
         context.lifecycleScope.launch {
-            try {
-                fileHandler.copyAndOpen(File(filepath)) {
-                    callback?.invoke(CallbackStatus.OK.name)
+            val opened =
+                try {
+                    fileShareSheet.open(File(filepath))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    false
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                callback?.invoke(CallbackStatus.ERROR.name)
-            }
+            callback?.invoke(if (opened) CallbackStatus.OK.name else CallbackStatus.ERROR.name)
         }
     }
 

@@ -7,9 +7,11 @@ import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -58,6 +60,7 @@ import org.dhis2.mobile.aggregates.ui.inputs.TableIdType
 import org.dhis2.mobile.aggregates.ui.provider.DataSetModalDialogProvider
 import org.dhis2.mobile.aggregates.ui.provider.IdsProvider
 import org.dhis2.mobile.aggregates.ui.provider.ResourceManager
+import org.dhis2.mobile.aggregates.ui.snackbar.SnackbarController
 import org.dhis2.mobile.aggregates.ui.states.ButtonAction
 import org.dhis2.mobile.aggregates.ui.states.CellSelectionState
 import org.dhis2.mobile.aggregates.ui.states.CellSelectionState.InputDataUiState
@@ -66,6 +69,7 @@ import org.dhis2.mobile.aggregates.ui.states.DataSetScreenState
 import org.dhis2.mobile.aggregates.ui.states.mapper.InputDataUiStateMapper
 import org.dhis2.mobile.commons.di.commonsModule
 import org.dhis2.mobile.commons.extensions.toColor
+import org.dhis2.mobile.commons.input.CallbackStatus
 import org.dhis2.mobile.commons.input.InputExtra
 import org.dhis2.mobile.commons.input.InputType
 import org.dhis2.mobile.commons.input.UiAction
@@ -716,6 +720,55 @@ internal class DataSetTableViewModelTest : KoinTest {
         }
 
     @Test
+    fun `opening a file to share or save shows no message`() =
+        runTest {
+            val callback = requestFileDownload()
+
+            downloadErrorMessages().test {
+                callback(CallbackStatus.OK.name)
+                testDispatcher.scheduler.advanceUntilIdle()
+                expectNoEvents()
+            }
+        }
+
+    @Test
+    fun `a file that cannot be opened shows the download error`() =
+        runTest {
+            val callback = requestFileDownload()
+
+            downloadErrorMessages().test {
+                callback(CallbackStatus.ERROR.name)
+                testDispatcher.scheduler.advanceUntilIdle()
+                assertEquals(DOWNLOAD_ERROR, awaitItem().message)
+            }
+        }
+
+    /**
+     * Other tests leave snackbar events pending in the shared [SnackbarController], so only the
+     * download error is looked at.
+     */
+    private fun downloadErrorMessages() = SnackbarController.events.filter { it.message == DOWNLOAD_ERROR }
+
+    private suspend fun TestScope.requestFileDownload(): (String?) -> Unit {
+        val resourceManager: ResourceManager = get()
+        whenever(runBlocking { resourceManager.provideFileDownloadError() }) doReturn DOWNLOAD_ERROR
+        val testingId =
+            CellIdGenerator.generateId(
+                rowIds = listOf(TableId("rowId123456", TableIdType.DataElement)),
+                columnIds = listOf(TableId("columnId123", TableIdType.CategoryOptionCombo)),
+            )
+        val callbackCaptor = argumentCaptor<(String?) -> Unit>()
+        viewModel.dataSetScreenState.test {
+            awaitInitialization()
+            viewModel.onUiAction(UiAction.OnDownloadFile(testingId, "filepath"))
+            testDispatcher.scheduler.advanceUntilIdle()
+            verify(uiActionHandler).onDownloadFile(any(), any(), callbackCaptor.capture())
+            cancelAndIgnoreRemainingEvents()
+        }
+        return callbackCaptor.firstValue
+    }
+
+    @Test
     fun `should start a share image intent`() =
         runTest {
             val testingId =
@@ -1107,4 +1160,8 @@ internal class DataSetTableViewModelTest : KoinTest {
             awaitItem()
             awaitItem()
         }
+
+    private companion object {
+        const val DOWNLOAD_ERROR = "download error"
+    }
 }
