@@ -107,6 +107,26 @@ class AboutRepositoryImplTest {
         }
 
     @Test
+    fun `should fall back to first name and surname when the display name is blank`() =
+        runTest(testDispatcher) {
+            stubSdk(
+                user =
+                    User
+                        .builder()
+                        .uid("userUid")
+                        .displayName(" ")
+                        .firstName("Tracker")
+                        .surname("Demo")
+                        .username("android2")
+                        .build(),
+            )
+
+            val result = repository().serverDetails()
+
+            assertEquals("Tracker Demo (android2)", result.user)
+        }
+
+    @Test
     fun `should return empty server and user when the SDK has none`() =
         runTest(testDispatcher) {
             stubSdk(user = null)

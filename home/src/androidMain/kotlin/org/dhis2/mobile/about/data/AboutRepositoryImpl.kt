@@ -75,7 +75,7 @@ internal class AboutRepositoryImpl(
     /** "Tracker demo User (android2)": display name, then username in brackets. */
     private fun User.toDisplayText(): String {
         val name =
-            displayName
+            displayName?.takeIf { it.isNotBlank() }
                 ?: listOfNotNull(firstName, surname).joinToString(" ").takeIf { it.isNotBlank() }
         return when {
             name != null && username != null -> "$name ($username)"
