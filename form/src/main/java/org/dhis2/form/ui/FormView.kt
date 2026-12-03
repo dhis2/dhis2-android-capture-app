@@ -1,10 +1,8 @@
 package org.dhis2.form.ui
 
-import android.Manifest
 import android.app.Activity.RESULT_OK
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
@@ -66,11 +64,13 @@ import org.dhis2.maps.views.MapSelectorActivity
 import org.dhis2.maps.views.MapSelectorActivity.Companion.DATA_EXTRA
 import org.dhis2.maps.views.MapSelectorActivity.Companion.FIELD_UID
 import org.dhis2.maps.views.MapSelectorActivity.Companion.LOCATION_TYPE_EXTRA
+import org.dhis2.mobile.commons.coroutine.Dispatcher
 import org.dhis2.mobile.commons.extensions.fileResourcePath
-import org.dhis2.mobile.commons.files.FileHandlerImpl
+import org.dhis2.mobile.commons.files.FileShareSheet
 import org.dhis2.mobile.commons.orgunit.OrgUnitSelectorScope
 import org.hisp.dhis.android.core.common.ValueType
 import org.hisp.dhis.android.core.common.ValueTypeRenderingType
+import org.koin.java.KoinJavaComponent
 import timber.log.Timber
 import java.io.File
 import java.io.FileNotFoundException
@@ -122,23 +122,6 @@ class FormView : Fragment() {
             }
         }
 
-    private val requestStoragePermissions =
-        registerForActivityResult(
-            ActivityResultContracts.RequestPermission(),
-        ) { granted ->
-            if (granted) {
-                downloadFile(viewModel.fileUid)
-                viewModel.fileUid = null
-            } else {
-                Toast
-                    .makeText(
-                        requireContext(),
-                        requireContext().getString(R.string.storage_permission_denied),
-                        Toast.LENGTH_LONG,
-                    ).show()
-            }
-        }
-
     private var openCustomIntentLauncher =
         registerForActivityResult(
             CustomIntentActivityResultContract(),
@@ -183,7 +166,9 @@ class FormView : Fragment() {
     var scrollCallback: ((Boolean) -> Unit)? = null
     private var displayConfErrors = true
 
-    private val fileHandler by lazy { FileHandlerImpl(requireContext()) }
+    private val fileShareSheet by lazy { FileShareSheet(requireContext()) }
+
+    private val dispatcher: Dispatcher by KoinJavaComponent.inject(Dispatcher::class.java)
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -479,40 +464,22 @@ class FormView : Fragment() {
     }
 
     private fun openFile(event: RecyclerViewUiEvents.OpenFile) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            downloadFile(event.field.value)
-        } else {
-            viewModel.fileUid = event.field.value
-            requestStoragePermissions.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-        }
-    }
-
-    private fun downloadFile(fileUid: String?) {
-        fileUid?.let {
-            // Fragment scope: this can also run from the permission result, before the view exists
-            lifecycleScope.launch {
-                try {
-                    val filePath =
-                        withContext(Dispatchers.IO) { fileUid.fileResourcePath() }
-                            ?: throw FileNotFoundException("File resource $fileUid not found")
-                    fileHandler.copyAndOpen(File(filePath)) {
-                        Toast
-                            .makeText(
-                                requireContext(),
-                                getString(R.string.file_downloaded),
-                                Toast.LENGTH_SHORT,
-                            ).show()
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    Toast
-                        .makeText(
-                            requireContext(),
-                            getString(R.string.file_download_error),
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                }
+        val fileUid = event.field.value ?: return
+        lifecycleScope.launch {
+            try {
+                val filePath =
+                    withContext(dispatcher.io) { fileUid.fileResourcePath() } // conventions:allow blocking SDK call in legacy fragment
+                        ?: throw FileNotFoundException("File resource $fileUid not found")
+                check(fileShareSheet.open(File(filePath))) { "No app can share the file" }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                Toast
+                    .makeText(
+                        requireContext(),
+                        getString(R.string.file_download_error),
+                        Toast.LENGTH_SHORT,
+                    ).show()
             }
         }
     }
