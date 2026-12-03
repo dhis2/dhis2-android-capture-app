@@ -9,6 +9,7 @@ import org.dhis2.commons.di.filterModule
 import org.dhis2.commons.di.resourceManagerModule
 import org.dhis2.commons.filters.periods.di.filterPeriodsModule
 import org.dhis2.data.biometric.biometricModule
+import org.dhis2.mobile.about.di.aboutModule
 import org.dhis2.mobile.aggregates.di.aggregatesModule
 import org.dhis2.mobile.commons.di.commonsModule
 import org.dhis2.mobile.login.main.di.loginModule
@@ -67,6 +68,7 @@ object KoinInitialization {
                 syncModule,
                 chartsModule,
                 dashboardModule,
+                aboutModule,
             )
         }
     }
