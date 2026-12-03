@@ -70,6 +70,9 @@ kotlin {
             //dates
             implementation(libs.kotlinx.datetime)
 
+            // JSON (shared appJson instance)
+            api(libs.kotlin.serialization.json)
+
             //Coil
             api(libs.coil)
         }
