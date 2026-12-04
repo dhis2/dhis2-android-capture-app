@@ -41,7 +41,7 @@ class SessionRepositoryImpl(
                         .dataStoreModule()
                         .localDataStore()
                         .value(PIN_KEY)
-                        .blockingGet()
+                        .suspendGet()
                         ?.value()
                         ?: return@withDomainErrors PinVerification.NoPinStored
 
@@ -59,12 +59,12 @@ class SessionRepositoryImpl(
             }
         }
 
-    private fun storePinHash(pin: String) {
+    private suspend fun storePinHash(pin: String) {
         d2
             .dataStoreModule()
             .localDataStore()
             .value(PIN_KEY)
-            .blockingSet(pinHasher.hash(pin))
+            .suspendSet(pinHasher.hash(pin))
     }
 
     override suspend fun deletePin() =
@@ -74,7 +74,7 @@ class SessionRepositoryImpl(
                     .dataStoreModule()
                     .localDataStore()
                     .value(PIN_KEY)
-                    .blockingDeleteIfExist()
+                    .suspendDeleteIfExist()
             } catch (d2Error: D2Error) {
                 throw domainErrorMapper.mapToDomainError(d2Error)
             }
@@ -96,7 +96,7 @@ class SessionRepositoryImpl(
                     .dataStoreModule()
                     .localDataStore()
                     .value(PIN_KEY)
-                    .blockingExists()
+                    .suspendExists()
             } catch (_: Exception) {
                 false
             }
@@ -105,7 +105,7 @@ class SessionRepositoryImpl(
     override suspend fun logout() =
         withContext(dispatcher.io) {
             try {
-                d2.userModule().blockingLogOut()
+                d2.userModule().suspendLogOut()
             } catch (d2Error: D2Error) {
                 throw domainErrorMapper.mapToDomainError(d2Error)
             }
