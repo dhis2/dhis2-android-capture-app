@@ -22,7 +22,7 @@ class CreateEventUseCaseRepositoryImpl(
             val stageLastDate = getStageLastDate(enrollmentUid, programStageUid)
             val programStage = getProgramStage(programStageUid)
             val eventUid =
-                d2.eventModule().events().blockingAdd(
+                d2.eventModule().events().suspendAdd(
                     EventCreateProjection
                         .builder()
                         .apply {
@@ -64,7 +64,7 @@ class CreateEventUseCaseRepositoryImpl(
         }
     }
 
-    private fun getStageLastDate(
+    private suspend fun getStageLastDate(
         enrollmentUid: String?,
         programStageUid: String?,
     ): Date? {
@@ -79,7 +79,7 @@ class CreateEventUseCaseRepositoryImpl(
                 .byDeleted()
                 .isFalse
                 .orderByEventDate(RepositoryScope.OrderByDirection.DESC)
-                .blockingGet()
+                .suspendGet()
         val scheduleEvents =
             d2
                 .eventModule()
@@ -91,7 +91,7 @@ class CreateEventUseCaseRepositoryImpl(
                 .byDeleted()
                 .isFalse
                 .orderByDueDate(RepositoryScope.OrderByDirection.DESC)
-                .blockingGet()
+                .suspendGet()
 
         var activeDate: Date? = null
         var scheduleDate: Date? = null
@@ -108,10 +108,10 @@ class CreateEventUseCaseRepositoryImpl(
         }
     }
 
-    private fun getProgramStage(programStageUid: String?): ProgramStage? =
+    private suspend fun getProgramStage(programStageUid: String?): ProgramStage? =
         d2
             .programModule()
             .programStages()
             .uid(programStageUid)
-            .blockingGet()
+            .suspendGet()
 }

@@ -20,6 +20,7 @@ import org.mockito.Mockito
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
+import org.mockito.kotlin.wheneverBlocking
 
 class TrackerRelationshipsRepositoryTest {
     private lateinit var trackerRelationshipsRepository: TrackerRelationshipsRepository
@@ -39,24 +40,24 @@ class TrackerRelationshipsRepositoryTest {
 
     @Before
     fun setup() {
-        whenever(
+        wheneverBlocking {
             d2
                 .trackedEntityModule()
                 .trackedEntityInstances()
                 .uid(teiUid)
-                .blockingGet(),
-        ) doReturn trackedEntityInstance
+                .suspendGet()
+        } doReturn trackedEntityInstance
         whenever(
             trackedEntityInstance.trackedEntityType(),
         ) doReturn trackedEntityType
 
-        whenever(
+        wheneverBlocking {
             d2
                 .enrollmentModule()
                 .enrollments()
                 .uid(enrollmentUid)
-                .blockingGet(),
-        ) doReturn enrollment
+                .suspendGet()
+        } doReturn enrollment
 
         trackerRelationshipsRepository =
             TrackerRelationshipsRepository(

@@ -19,7 +19,6 @@ import org.junit.Test
 import org.mockito.Mockito
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
-import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -51,7 +50,7 @@ class CreateEventUseCaseTest {
     fun setUp() {
         repository = CreateEventUseCaseRepositoryImpl(d2, dateUtils)
         createEventUseCase = CreateEventUseCase(repository)
-        mockD2Resources()
+        runBlocking { mockD2Resources() }
     }
 
     @Test
@@ -85,19 +84,24 @@ class CreateEventUseCaseTest {
                 .errorDescription("Error creating the event")
                 .build()
 
-        whenever(
-            d2.eventModule().events().blockingAdd(any<EventCreateProjection>()),
-        ) doThrow (error)
-
         runBlocking {
+            // D2Error is checked: Mockito only throws it from a suspend function through an answer
+            whenever(
+                d2.eventModule().events().suspendAdd(any<EventCreateProjection>()),
+            ).thenAnswer { throw error }
+
             val result = createEventUseCase(PROGRAM_ID, ORG_UNIT_ID, PROGRAM_STAGE_ID, ENROLLMENT_ID)
             assertEquals(error, result.exceptionOrNull())
         }
     }
 
-    private fun mockD2Resources() {
+    private suspend fun mockD2Resources() {
+        // A suspend call on a bare mock returns null, not the empty list a blocking one did
+        val noEvents: EventCollectionRepository = mock()
+        whenever(noEvents.suspendGet()) doReturn emptyList()
+
         whenever(
-            d2.eventModule().events().blockingAdd(any<EventCreateProjection>()),
+            d2.eventModule().events().suspendAdd(any<EventCreateProjection>()),
         ) doReturn EVENT_ID
 
         whenever(
@@ -153,7 +157,7 @@ class CreateEventUseCaseTest {
                 .byDeleted()
                 .isFalse
                 .orderByEventDate(RepositoryScope.OrderByDirection.DESC),
-        ) doReturn mock()
+        ) doReturn noEvents
         whenever(
             d2
                 .eventModule()
@@ -165,7 +169,7 @@ class CreateEventUseCaseTest {
                 .byDeleted()
                 .isFalse
                 .orderByDueDate(RepositoryScope.OrderByDirection.DESC),
-        ) doReturn mock()
+        ) doReturn noEvents
 
         whenever(
             d2.eventModule().events().uid(EVENT_ID),
@@ -211,7 +215,7 @@ class CreateEventUseCaseTest {
                 .byDeleted()
                 .isFalse
                 .orderByEventDate(RepositoryScope.OrderByDirection.DESC),
-        ) doReturn mock()
+        ) doReturn noEvents
         whenever(
             d2
                 .eventModule()
@@ -223,7 +227,7 @@ class CreateEventUseCaseTest {
                 .byDeleted()
                 .isFalse
                 .orderByDueDate(RepositoryScope.OrderByDirection.DESC),
-        ) doReturn mock()
+        ) doReturn noEvents
     }
 
     companion object {
