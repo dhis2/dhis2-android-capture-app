@@ -1,5 +1,6 @@
 package org.dhis2.maps.usecases
 
+import kotlinx.serialization.SerializationException
 import org.apache.commons.text.similarity.JaroWinklerDistance
 import org.dhis2.commons.bindings.addIf
 import org.dhis2.maps.model.StoredLocationDto
@@ -29,15 +30,26 @@ class SearchLocationManager(
                     .value(STORED_LOCATION)
                     .blockingGet()
                     ?.value()
-                    ?.let { storedValue ->
-                        appJson
-                            .decodeFromString<List<StoredLocationDto>>(storedValue)
-                            .map { it.toStoredResult() }
-                    } ?: emptyList()
+                    ?.let(::decodeStoredLocations)
+                    ?: emptyList()
         }
 
         return cachedResults.flexibleFilter(query).reversed()
     }
+
+    /**
+     * Release builds stored these locations with Gson after R8 had renamed the design system
+     * fields, so their keys are obfuscated (`e`, `f`, `a`…) and cannot be read reliably. Such a
+     * value is dropped: the history starts empty and the next [storeLocation] rewrites it.
+     */
+    private fun decodeStoredLocations(storedValue: String): List<LocationItemModel.StoredResult> =
+        try {
+            appJson
+                .decodeFromString<List<StoredLocationDto>>(storedValue)
+                .map { it.toStoredResult() }
+        } catch (_: SerializationException) {
+            emptyList()
+        }
 
     private fun List<LocationItemModel.StoredResult>.flexibleFilter(query: String?): List<LocationItemModel.StoredResult> =
         filter { item ->
