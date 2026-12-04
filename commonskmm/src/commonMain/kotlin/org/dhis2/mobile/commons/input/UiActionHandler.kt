@@ -47,11 +47,6 @@ interface UiActionHandler {
 
     fun onTakePicture(callback: (result: String?) -> Unit)
 
-    fun onShareImage(
-        filepath: String?,
-        onActivityNotFound: () -> Unit,
-    )
-
     fun onQRScan(
         fieldUid: String,
         optionSet: String?,

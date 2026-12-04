@@ -520,18 +520,15 @@ internal class DataSetTableViewModel(
                 }
 
                 is UiAction.OnDownloadFile -> {
-                    val fileDownloadMsg = resourceManager.provideFileDownload()
-                    val fileDownloadErrorMsg = resourceManager.provideFileDownloadError()
+                    // The user decides in the share sheet what to do with the file, so only a
+                    // failure to open it is reported here.
+                    val fileShareErrorMsg = resourceManager.provideFileShareError()
                     uiActionHandler.onDownloadFile(
                         uiAction.id,
                         uiAction.filePath,
                     ) { result ->
-                        result?.let {
-                            if (it == CallbackStatus.OK.name) {
-                                showSnackbar(fileDownloadMsg)
-                            } else {
-                                showSnackbar(fileDownloadErrorMsg)
-                            }
+                        if (result != null && result != CallbackStatus.OK.name) {
+                            showSnackbar(fileShareErrorMsg)
                         }
                     }
                 }
@@ -552,13 +549,6 @@ internal class DataSetTableViewModel(
                             updateFileLoadingState(UploadFileState.ADD)
                         },
                     )
-                }
-
-                is UiAction.OnShareImage -> {
-                    val actionCanNotBePerformedMsg = resourceManager.actionCantBePerformed()
-                    uiActionHandler.onShareImage(uiAction.filePath) {
-                        showSnackbar(actionCanNotBePerformedMsg)
-                    }
                 }
 
                 is UiAction.OnOpenOrgUnitTree -> {
