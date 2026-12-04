@@ -1,8 +1,11 @@
 package org.dhis2.mobile.aggregates.data
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
+import okio.Path
 import org.dhis2.commons.periods.data.PeriodLabelProvider
 import org.hisp.dhis.android.core.D2
+import org.hisp.dhis.android.core.arch.helpers.ResourceContext
 import org.hisp.dhis.android.core.category.CategoryCombo
 import org.hisp.dhis.android.core.category.CategoryOption
 import org.hisp.dhis.android.core.category.CategoryOptionCombo
@@ -23,6 +26,7 @@ import org.mockito.kotlin.whenever
 import java.util.Date
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -121,7 +125,7 @@ class DataSetInstanceRepositoryImplTest {
                     .dataElementModule()
                     .dataElements()
                     .uid(any())
-                    .blockingGet(),
+                    .suspendGet(),
             ) doReturn mockedDataElement
 
             whenever(
@@ -130,7 +134,7 @@ class DataSetInstanceRepositoryImplTest {
                     .categoryOptionCombos()
                     .withCategoryOptions()
                     .uid(any())
-                    .blockingGet(),
+                    .suspendGet(),
             ) doReturn mockedCategoryOptionCombo
 
             whenever(
@@ -139,7 +143,7 @@ class DataSetInstanceRepositoryImplTest {
                     .dataSets()
                     .withCompulsoryDataElementOperands()
                     .uid(any())
-                    .blockingGet(),
+                    .suspendGet(),
             ) doReturn null
 
             val mockedCategoryCombo: CategoryCombo =
@@ -151,7 +155,7 @@ class DataSetInstanceRepositoryImplTest {
                     .categoryModule()
                     .categoryCombos()
                     .uid(any())
-                    .blockingGet(),
+                    .suspendGet(),
             ) doReturn mockedCategoryCombo
 
             val result = repository.dataElementInfo("dataSetUid", "dataElementUid", "catOptComboUid")
@@ -187,7 +191,7 @@ class DataSetInstanceRepositoryImplTest {
                     .dataElementModule()
                     .dataElements()
                     .uid(any())
-                    .blockingGet(),
+                    .suspendGet(),
             ) doReturn mockedDataElement
 
             whenever(
@@ -196,7 +200,7 @@ class DataSetInstanceRepositoryImplTest {
                     .categoryOptionCombos()
                     .withCategoryOptions()
                     .uid(any())
-                    .blockingGet(),
+                    .suspendGet(),
             ) doReturn mockedCategoryOptionCombo
 
             whenever(
@@ -205,7 +209,7 @@ class DataSetInstanceRepositoryImplTest {
                     .dataSets()
                     .withCompulsoryDataElementOperands()
                     .uid(any())
-                    .blockingGet(),
+                    .suspendGet(),
             ) doReturn null
 
             val mockedCategoryCombo: CategoryCombo =
@@ -217,7 +221,7 @@ class DataSetInstanceRepositoryImplTest {
                     .categoryModule()
                     .categoryCombos()
                     .uid(any())
-                    .blockingGet(),
+                    .suspendGet(),
             ) doReturn mockedCategoryCombo
 
             val result = repository.dataElementInfo("dataSetUid", "dataElementUid", "catOptComboUid")
@@ -237,16 +241,16 @@ class DataSetInstanceRepositoryImplTest {
                 attrOptionComboUid = attrOptionComboUid,
             )
 
-            verify(d2.periodModule().periodHelper()).blockingGetPeriodForPeriodId(any())
+            verify(d2.periodModule().periodHelper()).suspendGetPeriodForPeriodId(any())
         }
 
-    private fun mockGetDataSetInstanceMethodInnerCalls() {
+    private suspend fun mockGetDataSetInstanceMethodInnerCalls() {
         whenever(
             d2
                 .dataSetModule()
                 .dataSets()
                 .uid(any())
-                .blockingGet(),
+                .suspendGet(),
         ) doReturn mockedDataSet
 
         whenever(
@@ -254,7 +258,7 @@ class DataSetInstanceRepositoryImplTest {
                 .categoryModule()
                 .categoryCombos()
                 .uid(any())
-                .blockingGet(),
+                .suspendGet(),
         ) doReturn mockedCategoryCombo
 
         whenever(
@@ -285,11 +289,11 @@ class DataSetInstanceRepositoryImplTest {
                 .byPeriodId()
                 .eq(periodId)
                 .one()
-                .blockingGet(),
+                .suspendGet(),
         ) doReturn null
 
         whenever(
-            d2.periodModule().periodHelper().blockingGetPeriodForPeriodId(periodId),
+            d2.periodModule().periodHelper().suspendGetPeriodForPeriodId(periodId),
         ) doReturn mockedPeriod
 
         whenever(
@@ -297,7 +301,7 @@ class DataSetInstanceRepositoryImplTest {
         ) doReturn mock()
 
         whenever(
-            d2.dataSetModule().dataSetInstanceService().blockingGetEditableStatus(
+            d2.dataSetModule().dataSetInstanceService().suspendGetEditableStatus(
                 dataSetUid,
                 periodId,
                 orgUnitUid,
@@ -434,7 +438,40 @@ class DataSetInstanceRepositoryImplTest {
                 .eq(attrOptionComboUid)
                 .byDeleted()
                 .isFalse
-                .blockingIsEmpty(),
+                .suspendIsEmpty(),
         ) doReturn true
     }
+
+    @Test
+    fun `Should not report a cancelled value save as a failure`() =
+        runTest {
+            whenever(
+                d2
+                    .dataValueModule()
+                    .dataValues()
+                    .value(
+                        period = periodId,
+                        organisationUnit = orgUnitUid,
+                        dataElement = "dataElementUid",
+                        categoryOptionCombo = categoryOptionComboUid,
+                        attributeOptionCombo = attrOptionComboUid,
+                        sourceDataSet = dataSetUid,
+                    ).suspendDeleteIfExist(),
+            ).thenAnswer { throw CancellationException("The screen was closed") }
+
+            assertFailsWith<CancellationException> {
+                repository.updateValue(periodId, orgUnitUid, attrOptionComboUid, "dataElementUid", categoryOptionComboUid, null, dataSetUid)
+            }
+        }
+
+    @Test
+    fun `Should not report a cancelled file upload as a failure`() =
+        runTest {
+            whenever(d2.fileResourceModule().fileResources().suspendProcessAndAdd(any<Path>(), any<ResourceContext>()))
+                .thenAnswer { throw CancellationException("The screen was closed") }
+
+            assertFailsWith<CancellationException> {
+                repository.uploadFile("/staged/file.png", "dataElementUid", dataSetUid, isImage = true)
+            }
+        }
 }
