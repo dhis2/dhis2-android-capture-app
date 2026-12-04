@@ -1,6 +1,5 @@
 package org.dhis2.mobile.sync.data
 
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.format
@@ -36,6 +35,7 @@ import org.hisp.dhis.android.core.arch.call.D2ProgressStatus
 import org.hisp.dhis.android.core.arch.call.D2ProgressSyncStatus
 import org.hisp.dhis.android.core.common.State
 import org.hisp.dhis.android.core.fileresource.FileResourceDomainType
+import org.hisp.dhis.android.core.map.layer.MapLayerDownloader
 import org.hisp.dhis.android.core.program.ProgramType
 import org.hisp.dhis.android.core.settings.LimitScope
 import timber.log.Timber
@@ -280,11 +280,10 @@ internal class AndroidSyncRepository(
 
     override suspend fun downloadMapMetadata(): Result<Unit> =
         execute {
-            d2
-                .mapsModule()
-                .mapLayersDownloader()
-                .downloadMetadata()
-                .blockingAwait()
+            // MapModule declares the downloader as UntypedModuleDownloader, which only has the Rx
+            // form. Its implementation always returns the MapLayerDownloader, which has the
+            // suspend one: the cast holds for every SDK version that keeps that implementation.
+            (d2.mapsModule().mapLayersDownloader() as MapLayerDownloader).suspendDownloadMetadata()
             Result.success(Unit)
         }
 
@@ -409,7 +408,7 @@ internal class AndroidSyncRepository(
     override suspend fun downloadEvents(
         onProgressUpdate: suspend (progressData: Map<String, DataSyncProgressStatus>) -> Unit,
     ): Result<Unit> =
-        run {
+        execute {
             val eventProgramUids =
                 d2
                     .programModule()
@@ -455,8 +454,8 @@ internal class AndroidSyncRepository(
                 .limitByOrgunit(limitByOrgUnit)
                 .limitByProgram(limitByProgram)
                 .downloadFileResources(true)
-                .rxDownload()
-                .blockingForEach { progress ->
+                .flowDownload()
+                .collect { progress ->
                     val progressData =
                         progress
                             .programs()
@@ -465,16 +464,14 @@ internal class AndroidSyncRepository(
                             }.mapValues { (_, programProgress) ->
                                 programProgress.toSycStatus()
                             }
-                    runBlocking {
-                        onProgressUpdate(progressData)
-                    }
+                    onProgressUpdate(progressData)
                 }
 
             Result.success(Unit)
         }
 
     override suspend fun downloadTEIs(onProgressUpdate: suspend (progressData: Map<String, DataSyncProgressStatus>) -> Unit): Result<Unit> =
-        run {
+        execute {
             val trackerProgramUids =
                 d2
                     .programModule()
@@ -520,8 +517,8 @@ internal class AndroidSyncRepository(
                 .limitByOrgunit(limitByOrgUnit)
                 .downloadFileResources(true)
                 .limitByProgram(limitByProgram)
-                .rxDownload()
-                .blockingForEach { progress ->
+                .flowDownload()
+                .collect { progress ->
                     val progressData =
                         progress
                             .programs()
@@ -530,20 +527,18 @@ internal class AndroidSyncRepository(
                             }.mapValues { (_, programProgress) ->
                                 programProgress.toSycStatus()
                             }
-                    runBlocking {
-                        onProgressUpdate(progressData)
-                    }
+                    onProgressUpdate(progressData)
                 }
             Result.success(Unit)
         }
 
     override suspend fun downloadDataValues(onProgressUpdate: (progressData: Map<String, DataSyncProgressStatus>) -> Unit): Result<Unit> =
-        run {
+        execute {
             d2
                 .aggregatedModule()
                 .data()
-                .rxDownload()
-                .blockingForEach { progress ->
+                .flowDownload()
+                .collect { progress ->
                     val progressData =
                         progress.dataSets().mapValues { (_, dataSetProgress) ->
                             dataSetProgress.toSycStatus()
@@ -554,21 +549,21 @@ internal class AndroidSyncRepository(
         }
 
     override suspend fun downloadDataFileResources(onProgressUpdate: (progress: Double?) -> Unit): Result<Unit> =
-        run {
+        execute {
             d2
                 .fileResourceModule()
                 .fileResourceDownloader()
                 .byDomainType()
                 .eq(FileResourceDomainType.DATA_VALUE)
-                .rxDownload()
-                .blockingForEach { progress ->
+                .flowDownload()
+                .collect { progress ->
                     onProgressUpdate(progress.percentage())
                 }
             Result.success(Unit)
         }
 
     override suspend fun downloadReservedValues(onProgressUpdate: (progress: Double?) -> Unit): Result<Unit> =
-        run {
+        execute {
             val maxNumberOfValuesToFillUp =
                 d2
                     .settingModule()
@@ -579,8 +574,8 @@ internal class AndroidSyncRepository(
             d2
                 .trackedEntityModule()
                 .reservedValueManager()
-                .rxDownloadAllReservedValues(maxNumberOfValuesToFillUp)
-                .blockingForEach { progress ->
+                .flowDownloadAllReservedValues(maxNumberOfValuesToFillUp)
+                .collect { progress ->
                     onProgressUpdate(progress.percentage())
                 }
             Result.success(Unit)
