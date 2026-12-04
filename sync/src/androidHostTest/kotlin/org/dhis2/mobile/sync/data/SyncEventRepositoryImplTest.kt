@@ -34,8 +34,8 @@ class SyncEventRepositoryImplTest {
 
             repository.uploadEvent(EVENT_UID)
 
-            assertEquals(listOf<Any?>(EVENT_UID), events.filters)
-            assertEquals(1, sdkFlow.collections)
+            assertEquals(listOf<Pair<String, Any?>>("byUid.eq" to EVENT_UID), events.filters)
+            assertEquals(listOf(1), sdkFlow.collections)
         }
 
     @Test
@@ -53,7 +53,7 @@ class SyncEventRepositoryImplTest {
 
             repository.downloadEvent(EVENT_UID)
 
-            assertEquals(1, sdkFlow.collections)
+            assertEquals(listOf(1), sdkFlow.collections)
         }
 
     @Test
@@ -70,7 +70,7 @@ class SyncEventRepositoryImplTest {
 
             repository.downloadFileResources(EVENT_UID)
 
-            assertEquals(1, sdkFlow.collections)
+            assertEquals(listOf(1), sdkFlow.collections)
         }
 
     @Test

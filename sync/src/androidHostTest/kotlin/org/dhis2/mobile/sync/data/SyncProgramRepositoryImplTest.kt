@@ -81,8 +81,8 @@ class SyncProgramRepositoryImplTest {
             repository.uploadTrackerProgram(PROGRAM_UID)
             repository.downloadTrackerProgram(PROGRAM_UID)
 
-            assertEquals(listOf<Any?>(listOf(PROGRAM_UID)), teis.filters)
-            assertEquals(2, sdkFlow.collections)
+            assertEquals(listOf<Pair<String, Any?>>("byProgramUids" to listOf(PROGRAM_UID)), teis.filters)
+            assertEquals(listOf(1, 1), sdkFlow.collections)
         }
 
     @Test
@@ -110,8 +110,8 @@ class SyncProgramRepositoryImplTest {
             repository.downloadEventProgram(PROGRAM_UID)
             repository.downloadFileResources(PROGRAM_UID)
 
-            assertEquals(listOf<Any?>(PROGRAM_UID), events.filters)
-            assertEquals(3, sdkFlow.collections)
+            assertEquals(listOf<Pair<String, Any?>>("byProgramUid.eq" to PROGRAM_UID), events.filters)
+            assertEquals(listOf(1, 1, 1), sdkFlow.collections)
         }
 
     @Test
@@ -122,8 +122,17 @@ class SyncProgramRepositoryImplTest {
 
             assertTrue(repository.allTeisAreSynced(PROGRAM_UID))
             assertFalse(repository.allEventsAreSynced(PROGRAM_UID))
-            assertEquals(listOf<Any?>(listOf(PROGRAM_UID), State.SYNCED, State.RELATIONSHIP), teis.filters)
-            assertEquals(listOf<Any?>(PROGRAM_UID, State.SYNCED), events.filters)
+            assertEquals(
+                listOf<Pair<String, Any?>>(
+                    "byProgramUids" to listOf(PROGRAM_UID),
+                    "byAggregatedSyncState.notIn" to listOf(State.SYNCED, State.RELATIONSHIP),
+                ),
+                teis.filters,
+            )
+            assertEquals(
+                listOf<Pair<String, Any?>>("byProgramUid.eq" to PROGRAM_UID, "byAggregatedSyncState.notIn" to State.SYNCED),
+                events.filters,
+            )
         }
 
     private companion object {
