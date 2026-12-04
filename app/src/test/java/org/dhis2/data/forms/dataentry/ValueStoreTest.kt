@@ -8,7 +8,6 @@ import org.dhis2.commons.viewmodel.DispatcherProvider
 import org.dhis2.data.dhislogic.DhisEnrollmentUtils
 import org.dhis2.form.model.ValueStoreResult
 import org.dhis2.mobile.commons.network.NetworkStatusProvider
-import org.dhis2.mobile.commons.reporting.CrashReportController
 import org.hisp.dhis.android.core.D2
 import org.hisp.dhis.android.core.common.ObjectWithUid
 import org.hisp.dhis.android.core.common.ValueType
@@ -30,7 +29,6 @@ class ValueStoreTest {
     private lateinit var dvValueStore: ValueStore
     private val d2: D2 = Mockito.mock(D2::class.java, Mockito.RETURNS_DEEP_STUBS)
     private val dhisEnrollmentUtils: DhisEnrollmentUtils = DhisEnrollmentUtils(d2)
-    private val crashReportController: CrashReportController = mock()
     private val networkStatusProvider: NetworkStatusProvider = mock()
     private val searchTEIRepository: SearchTEIRepository = mock()
     private val resourceManager: ResourceManager = mock()
@@ -48,7 +46,6 @@ class ValueStoreTest {
                 "recordUid",
                 EntryMode.ATTR,
                 dhisEnrollmentUtils,
-                crashReportController,
                 searchTEIRepository,
                 resourceManager,
                 networkStatusProvider,
@@ -60,7 +57,6 @@ class ValueStoreTest {
                 "recordUid",
                 EntryMode.DE,
                 dhisEnrollmentUtils,
-                crashReportController,
                 searchTEIRepository,
                 resourceManager,
                 networkStatusProvider,
@@ -72,7 +68,6 @@ class ValueStoreTest {
                 "recordUid",
                 EntryMode.DV,
                 dhisEnrollmentUtils,
-                crashReportController,
                 searchTEIRepository,
                 resourceManager,
                 networkStatusProvider,

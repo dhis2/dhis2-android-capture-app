@@ -21,7 +21,6 @@ import org.dhis2.metadata.usecases.TrackedEntityInstanceConfiguration;
 import org.dhis2.mobile.commons.customintents.CustomIntentRepository;
 import org.dhis2.mobile.commons.model.CustomIntentActionTypeModel;
 import org.dhis2.mobile.commons.network.NetworkStatusProvider;
-import org.dhis2.mobile.commons.reporting.CrashReportController;
 import org.dhis2.ui.ThemeManager;
 import org.dhis2.usescases.teiDownload.TeiDownloader;
 import org.hisp.dhis.android.core.D2;
@@ -67,7 +66,6 @@ public class SearchRepositoryImpl implements SearchRepository {
     private FilterPresenter filterPresenter;
     private String currentProgram;
     private final Charts charts;
-    private final CrashReportController crashReportController;
     private DateUtils dateUtils;
     private final NetworkStatusProvider networkStatusProvider;
     private final SearchTEIRepository searchTEIRepository;
@@ -85,7 +83,6 @@ public class SearchRepositoryImpl implements SearchRepository {
                          FilterPresenter filterPresenter,
                          ResourceManager resources,
                          Charts charts,
-                         CrashReportController crashReportController,
                          NetworkStatusProvider networkStatusProvider,
                          SearchTEIRepository searchTEIRepository,
                          ThemeManager themeManager,
@@ -98,7 +95,6 @@ public class SearchRepositoryImpl implements SearchRepository {
         this.resources = resources;
         this.filterPresenter = filterPresenter;
         this.charts = charts;
-        this.crashReportController = crashReportController;
         this.dateUtils = dateUtils;
         this.currentProgram = initialProgram;
         this.networkStatusProvider = networkStatusProvider;
@@ -230,7 +226,6 @@ public class SearchRepositoryImpl implements SearchRepository {
                                 uid,
                                 EntryMode.ATTR,
                                 new DhisEnrollmentUtils(d2),
-                                crashReportController,
                                 searchTEIRepository,
                                 resources,
                                 networkStatusProvider,

@@ -60,7 +60,7 @@ class AnalyticsInterceptor(
                     override fun onSuccess(version: String) {
                         analyticHelper.trackMatomoEvent(
                             API_CALL,
-                            "${request.method}_${request.url}",
+                            "${request.method}_${request.url.toTrackedApiPath()}",
                             "${response.code}_${appVersionName}_$version",
                         )
                         dispose()

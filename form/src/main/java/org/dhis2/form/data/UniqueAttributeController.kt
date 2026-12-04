@@ -53,7 +53,9 @@ class UniqueAttributeController(
 
             return teiList.none { it.uid() != teiUid }
         } catch (e: Exception) {
-            return trackSentryError(e, programUid, attributeUid, attributeValue)
+            trackOnlineCheckFailure(e)
+            // The server could not be checked: let the user save, it validates uniqueness on sync.
+            return true
         }
     }
 
@@ -106,28 +108,12 @@ class UniqueAttributeController(
             ?.organisationUnit()
             ?: throw NoSuchElementException("Organisation unit not found for trackedEntity $teiUid")
 
-    private fun trackSentryError(
-        e: Exception,
-        programUid: String?,
-        attributeUid: String,
-        value: String?,
-    ): Boolean {
-        val exception =
-            if (e.cause != null && e.cause is D2Error) {
-                val d2Error = e.cause as D2Error
-                "component: ${d2Error.errorComponent()}," +
-                    " code: ${d2Error.errorCode()}," +
-                    " description: ${d2Error.errorDescription()}"
-            } else {
-                "No d2 Error"
-            }
+    private fun trackOnlineCheckFailure(e: Exception) {
+        val d2Error = e.cause as? D2Error
         crashReportController.addBreadCrumb(
             "SearchTEIRepositoryImpl.isUniqueAttribute",
-            "programUid: $programUid ," +
-                " attruid: $attributeUid ," +
-                " attrvalue: $value, $exception",
+            d2Error?.let { "component: ${it.errorComponent()}, code: ${it.errorCode()}" } ?: "No d2 Error",
         )
-        return true
     }
 
     private fun getTrackedEntityAttributeValues(

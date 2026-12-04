@@ -92,7 +92,7 @@ private fun String.toDateTimeFormat(crashReportController: CrashReportController
     try {
         LocalDateTime.parse(this).format(dateTimeFormat)
     } catch (e: Exception) {
-        crashReportController.trackError(e, e.message)
+        crashReportController.trackUnparseableValue("date-time")
         this
     }
 
@@ -100,7 +100,7 @@ private fun String.toDateFormat(crashReportController: CrashReportController = g
     try {
         LocalDate.parse(this).format(dateFormat)
     } catch (e: Exception) {
-        crashReportController.trackError(e, e.message)
+        crashReportController.trackUnparseableValue("date")
         this
     }
 
@@ -108,9 +108,16 @@ private fun String.toTimeFormat(crashReportController: CrashReportController = g
     try {
         LocalTime.parse(this).format(timeFormat)
     } catch (e: Exception) {
-        crashReportController.trackError(e, e.message)
+        crashReportController.trackUnparseableValue("time")
         this
     }
+
+/**
+ * Reports a value that could not be parsed as [format] without the value or the parser's message,
+ * which contains it, so no personal data (e.g. a birth date) reaches the crash report.
+ */
+private fun CrashReportController.trackUnparseableValue(format: String) =
+    trackError(IllegalArgumentException("Value could not be parsed as a $format"), null)
 
 fun String.toColor(): Color {
     val color = this.replace("#", "")

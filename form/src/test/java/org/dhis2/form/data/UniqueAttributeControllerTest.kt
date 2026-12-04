@@ -109,7 +109,21 @@ class UniqueAttributeControllerTest {
     }
 
     @Test
-    fun `Should track error if api call throws exception`() {
+    fun `Should consider the value unique if api call throws exception`() {
+        mockContextApiCall(emptyList(), true)
+        val result =
+            uniqueAttributeController.checkAttributeOnline(
+                true,
+                "programUid",
+                "teiUid",
+                "attributeUid",
+                "attributeValue",
+            )
+        assertTrue(result)
+    }
+
+    @Test
+    fun `Should report only the error component and code if api call throws exception`() {
         mockContextApiCall(emptyList(), true)
         uniqueAttributeController.checkAttributeOnline(
             true,
@@ -118,7 +132,10 @@ class UniqueAttributeControllerTest {
             "attributeUid",
             "attributeValue",
         )
-        verify(crashReportController).addBreadCrumb(any(), any())
+        verify(crashReportController).addBreadCrumb(
+            "SearchTEIRepositoryImpl.isUniqueAttribute",
+            "component: Server, code: API_RESPONSE_PROCESS_ERROR",
+        )
     }
 
     private fun mockTeiOrgUnit(teiList: List<TrackedEntityInstance>) {

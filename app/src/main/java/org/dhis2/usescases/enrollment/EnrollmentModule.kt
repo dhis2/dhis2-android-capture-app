@@ -182,7 +182,6 @@ class EnrollmentModule(
     fun valueStore(
         d2: D2,
         enrollmentRepository: EnrollmentObjectRepository,
-        crashReportController: CrashReportController,
         searchTEIRepository: SearchTEIRepository,
         resourceManager: ResourceManager,
         networkStatusProvider: NetworkStatusProvider,
@@ -193,7 +192,6 @@ class EnrollmentModule(
             enrollmentRepository.blockingGet()?.trackedEntityInstance()!!,
             EntryMode.ATTR,
             DhisEnrollmentUtils(d2),
-            crashReportController,
             searchTEIRepository,
             resourceManager,
             networkStatusProvider,

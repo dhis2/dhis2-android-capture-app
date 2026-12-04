@@ -9,7 +9,6 @@ fun TrackedEntityAttributeValueObjectRepository.blockingSetCheck(
     d2: D2,
     attrUid: String,
     value: String,
-    onCrash: (attrUid: String, value: String) -> Unit = { _, _ -> },
 ): Boolean {
     return d2.trackedEntityModule().trackedEntityAttributes().uid(attrUid).blockingGet()?.let {
         if (check(d2, it.valueType(), it.optionSet()?.uid(), value)) {
@@ -17,7 +16,6 @@ fun TrackedEntityAttributeValueObjectRepository.blockingSetCheck(
             try {
                 blockingSet(finalValue)
             } catch (e: Exception) {
-                onCrash(attrUid, value)
                 return false
             }
             true
