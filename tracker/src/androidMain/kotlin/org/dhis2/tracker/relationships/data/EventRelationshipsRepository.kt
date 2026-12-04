@@ -34,7 +34,7 @@ class EventRelationshipsRepository(
                 .eventModule()
                 .events()
                 .uid(eventUid)
-                .blockingGet()
+                .suspendGet()
         val programStageUid = event?.programStage() ?: ""
 
         return d2
@@ -86,7 +86,7 @@ class EventRelationshipsRepository(
                 .relationshipTypes()
                 .withConstraints()
                 .uid(relationshipSection.uid)
-                .blockingGet()
+                .suspendGet()
 
         val relationships =
             d2
@@ -104,7 +104,7 @@ class EventRelationshipsRepository(
                 .byDeleted()
                 .isFalse
                 .withItems()
-                .blockingGet()
+                .suspendGet()
                 .mapNotNull { relationship ->
                     mapToRelationshipModel(
                         relationship = relationship,
@@ -180,14 +180,14 @@ class EventRelationshipsRepository(
                 .events()
                 .withTrackedEntityDataValues()
                 .uid(eventUid)
-                .blockingGet()
+                .suspendGet()
         val tei =
             d2
                 .trackedEntityModule()
                 .trackedEntityInstances()
                 .withTrackedEntityAttributeValues()
                 .uid(relationshipOwnerUid)
-                .blockingGet()
+                .suspendGet()
 
         val eventDescription =
             event?.programStage()?.let { stage ->
@@ -275,7 +275,7 @@ class EventRelationshipsRepository(
         )
     }
 
-    private fun canBeOpened(
+    private suspend fun canBeOpened(
         direction: RelationshipDirection,
         tei: TrackedEntityInstance?,
         event: Event?,
@@ -318,7 +318,7 @@ class EventRelationshipsRepository(
         )
     }
 
-    private fun getDefaultPics(
+    private suspend fun getDefaultPics(
         direction: RelationshipDirection,
         tei: TrackedEntityInstance?,
         event: Event?,

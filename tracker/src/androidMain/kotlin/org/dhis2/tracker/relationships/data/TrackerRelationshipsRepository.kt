@@ -36,13 +36,13 @@ class TrackerRelationshipsRepository(
                 .trackedEntityModule()
                 .trackedEntityInstances()
                 .uid(teiUid)
-                .blockingGet() ?: return emptyList()
+                .suspendGet() ?: return emptyList()
         val programUid =
             d2
                 .enrollmentModule()
                 .enrollments()
                 .uid(enrollmentUid)
-                .blockingGet()
+                .suspendGet()
                 ?.program()
 
         return d2
@@ -89,13 +89,13 @@ class TrackerRelationshipsRepository(
                 .trackedEntityModule()
                 .trackedEntityInstances()
                 .uid(teiUid)
-                .blockingGet()
+                .suspendGet()
         val programUid =
             d2
                 .enrollmentModule()
                 .enrollments()
                 .uid(enrollmentUid)
-                .blockingGet()
+                .suspendGet()
                 ?.program()
         val constraintType =
             when (relationshipSection.side) {
@@ -108,7 +108,7 @@ class TrackerRelationshipsRepository(
                 .relationshipTypes()
                 .withConstraints()
                 .uid(relationshipSection.uid)
-                .blockingGet()
+                .suspendGet()
 
         val relationships =
             d2
@@ -129,7 +129,7 @@ class TrackerRelationshipsRepository(
                 .byDeleted()
                 .isFalse
                 .withItems()
-                .blockingGet()
+                .suspendGet()
                 .mapNotNull { relationship ->
                     mapToRelationshipModel(
                         relationship = relationship,
@@ -149,13 +149,13 @@ class TrackerRelationshipsRepository(
                 .trackedEntityModule()
                 .trackedEntityInstances()
                 .uid(teiUid)
-                .blockingGet()
+                .suspendGet()
         val programUid =
             d2
                 .enrollmentModule()
                 .enrollments()
                 .uid(enrollmentUid)
-                .blockingGet()
+                .suspendGet()
                 ?.program()
 
         return d2
@@ -250,7 +250,7 @@ class TrackerRelationshipsRepository(
                             .trackedEntityModule()
                             .trackedEntityInstances()
                             .uid(relationshipOwnerUid)
-                            .blockingGet()
+                            .suspendGet()
                     toGeometry = toTei?.geometry()
                     toValues =
                         getTeiAttributesForRelationship(
@@ -274,7 +274,7 @@ class TrackerRelationshipsRepository(
                             .eventModule()
                             .events()
                             .uid(relationshipOwnerUid)
-                            .blockingGet()
+                            .suspendGet()
                     toGeometry = toEvent?.geometry()
                     toValues =
                         getEventValuesForRelationship(
@@ -319,7 +319,7 @@ class TrackerRelationshipsRepository(
                             .trackedEntityModule()
                             .trackedEntityInstances()
                             .uid(relationshipOwnerUid)
-                            .blockingGet()
+                            .suspendGet()
                     fromGeometry = fromTei?.geometry()
                     fromValues =
                         getTeiAttributesForRelationship(
@@ -342,7 +342,7 @@ class TrackerRelationshipsRepository(
                             .eventModule()
                             .events()
                             .uid(relationshipOwnerUid)
-                            .blockingGet()
+                            .suspendGet()
                     fromGeometry = fromEvent?.geometry()
                     fromValues =
                         getEventValuesForRelationship(
