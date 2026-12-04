@@ -1,28 +1,36 @@
 package org.dhis2.tracker.events
 
+import kotlinx.coroutines.withContext
 import org.dhis2.commons.date.DateUtils
+import org.dhis2.mobile.commons.coroutine.Dispatcher
+import org.dhis2.mobile.commons.error.DomainErrorMapper
+import org.dhis2.mobile.commons.error.withDomainErrorsAsResult
 import org.hisp.dhis.android.core.D2
 import org.hisp.dhis.android.core.arch.repositories.scope.RepositoryScope
 import org.hisp.dhis.android.core.event.EventCreateProjection
-import org.hisp.dhis.android.core.maintenance.D2Error
 import org.hisp.dhis.android.core.program.ProgramStage
 import java.util.Date
 
 class CreateEventUseCaseRepositoryImpl(
     private val d2: D2,
     private val dateUtils: DateUtils,
+    private val domainErrorMapper: DomainErrorMapper,
+    private val dispatcher: Dispatcher,
 ) : CreateEventUseCaseRepository {
+    private suspend fun <T> execute(block: suspend () -> Result<T>): Result<T> =
+        withContext(dispatcher.io) { domainErrorMapper.withDomainErrorsAsResult(block) }
+
     override suspend fun createEvent(
         enrollmentUid: String?,
         programUid: String,
         programStageUid: String,
         orgUnitUid: String,
     ): Result<String> =
-        try {
+        execute {
             val stageLastDate = getStageLastDate(enrollmentUid, programStageUid)
             val programStage = getProgramStage(programStageUid)
             val eventUid =
-                d2.eventModule().events().blockingAdd(
+                d2.eventModule().events().suspendAdd(
                     EventCreateProjection
                         .builder()
                         .apply {
@@ -34,8 +42,6 @@ class CreateEventUseCaseRepositoryImpl(
                 )
             setEventDate(eventUid, programStage, stageLastDate)
             Result.success(eventUid)
-        } catch (error: D2Error) {
-            Result.failure(error)
         }
 
     private fun setEventDate(
@@ -64,7 +70,7 @@ class CreateEventUseCaseRepositoryImpl(
         }
     }
 
-    private fun getStageLastDate(
+    private suspend fun getStageLastDate(
         enrollmentUid: String?,
         programStageUid: String?,
     ): Date? {
@@ -79,7 +85,7 @@ class CreateEventUseCaseRepositoryImpl(
                 .byDeleted()
                 .isFalse
                 .orderByEventDate(RepositoryScope.OrderByDirection.DESC)
-                .blockingGet()
+                .suspendGet()
         val scheduleEvents =
             d2
                 .eventModule()
@@ -91,7 +97,7 @@ class CreateEventUseCaseRepositoryImpl(
                 .byDeleted()
                 .isFalse
                 .orderByDueDate(RepositoryScope.OrderByDirection.DESC)
-                .blockingGet()
+                .suspendGet()
 
         var activeDate: Date? = null
         var scheduleDate: Date? = null
@@ -108,10 +114,10 @@ class CreateEventUseCaseRepositoryImpl(
         }
     }
 
-    private fun getProgramStage(programStageUid: String?): ProgramStage? =
+    private suspend fun getProgramStage(programStageUid: String?): ProgramStage? =
         d2
             .programModule()
             .programStages()
             .uid(programStageUid)
-            .blockingGet()
+            .suspendGet()
 }
