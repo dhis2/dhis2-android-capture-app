@@ -113,6 +113,7 @@ class DomainErrorMapper(
             // Database errors
             D2ErrorCode.DATABASE_EXPORT_LOGIN_FIRST,
             D2ErrorCode.DATABASE_EXPORT_ENCRYPTED_NOT_SUPPORTED,
+            D2ErrorCode.DATABASE_EXPORT_FAILED,
             D2ErrorCode.DATABASE_IMPORT_ALREADY_EXISTS,
             D2ErrorCode.DATABASE_IMPORT_LOGOUT_FIRST,
             D2ErrorCode.DATABASE_IMPORT_VERSION_HIGHER_THAN_SUPPORTED,

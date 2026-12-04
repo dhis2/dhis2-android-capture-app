@@ -226,6 +226,9 @@ class D2ErrorMessageProviderImpl : D2ErrorMessageProvider {
                     getString(Res.string.error_no_internet_connection)
                 }
 
+            D2ErrorCode.DATABASE_EXPORT_FAILED ->
+                getString(Res.string.database_export_failed)
+
             D2ErrorCode.DATABASE_IMPORT_FAILED ->
                 getString(Res.string.database_import_failed)
 
