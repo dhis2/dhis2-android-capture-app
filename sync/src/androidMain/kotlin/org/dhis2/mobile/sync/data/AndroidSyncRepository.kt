@@ -1,6 +1,5 @@
 package org.dhis2.mobile.sync.data
 
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
@@ -205,8 +204,6 @@ internal class AndroidSyncRepository(
                 d2.systemInfoModule().ping().suspendGet()
                 true
             } catch (error: Exception) {
-                // The SDK turns a cancelled ping into a D2Error: do not report it as an unavailable server
-                ensureActive()
                 val domainError = error.asD2Error()?.let { domainErrorMapper.mapToDomainError(it) }
                 if (domainError is DomainError.SessionRenewalRequiredError) {
                     throw domainError
