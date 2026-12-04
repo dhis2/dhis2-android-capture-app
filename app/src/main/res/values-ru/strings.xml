@@ -187,15 +187,6 @@
     <string name="save">Сохранить</string>
     <string name="reserved_value">Зарезервированные значения</string>
 
-    <!--ABOUT-->
-    <string name="about_app">Версия приложения: %s</string>
-    <string name="about_sdk">Версия SDK: %s</string>
-    <string name="about_connected">Подключено к: %s</string>
-    <string name="about_user">Текущий пользователь: %s</string>
-    <string name="about_more">Подробнее об этом приложении: читайте <a href="https://drive.google.com/open?id=1YHRBk6LSp6uROfs19-wCfQGc-rgl2f5iDrhCDasTR8M">здесь</a> что поддерживается и что не поддерживается.</string>
-    <string name="about_git">Эта и предыдущие версии этого приложения, а также исходный код доступны на <a href="https://github.com/dhis2/dhis2-android-capture-app">GitHub</a>. DHIS2 Android Capture лицензируется на условиях GNU General Public License, опубликованной Free Software Foundation - см. <a href="http://www.gnu.org/licenses/gpl-3.0.html">http://www.gnu.org/licenses/gpl-3.0.html</a>.</string>
-    <string name="about_dev">Разработан и поддерживается проектом <a href="https://www.dhis2.org/">DHIS2</a>, входящим в состав Университета Осло, <a href="https://www.mn.uio.no/ifi/english/">департамент информатики</a>.</string>
-    <string name="about_contact">Для получения дополнительной информации или вопросов по данному приложению пишите по адресу <a href="mailto:android@dhis2.org">android@dhis2.org.</a></string>
 
     <string name="search_program_not_selected">Выберите программу для возможности регистрации</string>
     <string name="search_access_error">У Вас нет требуемого разрешения</string>
@@ -355,7 +346,6 @@
     <string name="download_tei_error">Не удалось загрузить выбранные %s.</string>
     <string name="filters_title_date">Дата</string>
     <string name="privacy_policy_title">Политика конфиденциальности</string>
-    <string name="open_privacy_policy">Нажмите здесь, чтобы ознакомиться с нашей политикой конфиденциальности <a href=""></a> . </string>
     <string name="break_glass_error_v2">Вы не можете зарегистрировать %s из других организационных подразделений в этой программе, потому что она защищена. Свяжитесь с Вашим администратором.</string>
     <string name="field_is_mandatory">Это поле обязательно для заполнения</string>
     <string name="security_debugger_message">По соображениям безопасности эта версия приложения не может быть использована с adb. Пожалуйста, используйте учебную версию.</string>

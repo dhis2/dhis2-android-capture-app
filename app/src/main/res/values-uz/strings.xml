@@ -175,15 +175,6 @@
     <string name="save">Сақлаш</string>
     <string name="reserved_value">Ҳимояланган қийматлар</string>
 
-    <!--ABOUT-->
-    <string name="about_app">Илова версияси: 1 %s</string>
-    <string name="about_sdk">SDK версияси: 1 %s</string>
-    <string name="about_connected">%s га уланган</string>
-    <string name="about_user">Амалдаги фойдаланувчи: %s</string>
-    <string name="about_more">Ушбу маълумот учун кўпроқ маълумот: Қўллаб-қувватланадиган ва қўллаб қувватланмайдиганларни бу ерда ўқинг</string>
-    <string name="about_git">Дастурнинг ушбу ва аввалги версиялари ҳамда манба кодлари GitHub да мажуд. DHIS2 Андроид Кузатув-назорат дастури GNU General Public License лицензиясига биноан Free Software Foundation томонидан эълон қилинган - http://www.gnu.org/licenses/gpl-3.0.html га қаранг.</string>
-    <string name="about_dev">Осло Университети томонидан ишлаб чиқилган ва қўллаб қувватланадиган DHIS2 лойиҳаси</string>
-    <string name="about_contact">Ушбу дастур ҳақида қўшимча маълумот ёки саволлар учун android@dhis2.org электрон манзилига ёзинг</string>
 
     <string name="search_program_not_selected">Рўйхатдан ўтишни ёқиш учун дастурни танланг</string>
     <string name="search_access_error">Сизда керакли рухсат йўқ</string>
@@ -350,7 +341,6 @@
     <string name="download_tei_error">Танланган %s  юкланмади.</string>
     <string name="filters_title_date">Сана</string>
     <string name="privacy_policy_title">Махфийлик сиёсати</string>
-    <string name="open_privacy_policy">Махфийлик сиёсатини текшириш учун шу ерни босинг</string>
     <string name="field_is_mandatory">Майдон тўлдирилиши мажбурий</string>
     <string name="security_debugger_message">Хавфсизлик сабабли ушбу версиядан adb форматидан фойдаланишга рухсат берилмаган.Илитмос, машқ версиясидан фойдаланинг.</string>
 
