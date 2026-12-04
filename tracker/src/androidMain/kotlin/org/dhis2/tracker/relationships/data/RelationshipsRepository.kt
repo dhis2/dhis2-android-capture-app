@@ -1,7 +1,11 @@
 package org.dhis2.tracker.relationships.data
 
+import kotlinx.coroutines.withContext
 import org.dhis2.commons.date.toUi
 import org.dhis2.commons.resources.ResourceManager
+import org.dhis2.mobile.commons.coroutine.Dispatcher
+import org.dhis2.mobile.commons.error.DomainErrorMapper
+import org.dhis2.mobile.commons.error.withDomainErrorsAsResult
 import org.dhis2.mobile.commons.extensions.userFriendlyValue
 import org.dhis2.mobile.commons.providers.CustomLabelProvider
 import org.dhis2.mobile.tracker.R
@@ -15,7 +19,6 @@ import org.dhis2.tracker.relationships.model.RelationshipSection
 import org.hisp.dhis.android.core.D2
 import org.hisp.dhis.android.core.common.ObjectStyle
 import org.hisp.dhis.android.core.event.Event
-import org.hisp.dhis.android.core.maintenance.D2Error
 import org.hisp.dhis.android.core.organisationunit.OrganisationUnit
 import org.hisp.dhis.android.core.program.ProgramStage
 import org.hisp.dhis.android.core.program.ProgramType
@@ -36,6 +39,8 @@ abstract class RelationshipsRepository(
     private val resources: ResourceManager,
     private val customLabelProvider: CustomLabelProvider,
     private val programUid: String,
+    private val domainErrorMapper: DomainErrorMapper,
+    protected val dispatcher: Dispatcher,
 ) : RelationshipsRepositoryActions {
     abstract override suspend fun getRelationshipTypes(): List<RelationshipSection>
 
@@ -338,12 +343,14 @@ abstract class RelationshipsRepository(
     private fun isServerVersionLessThan38(): Boolean = !d2.systemInfoModule().versionManager().isGreaterOrEqualThan(DHISVersion.V2_38)
 
     override suspend fun deleteRelationship(relationshipUid: String) {
-        d2
-            .relationshipModule()
-            .relationships()
-            .withItems()
-            .uid(relationshipUid)
-            .suspendDelete()
+        withContext(dispatcher.io) {
+            d2
+                .relationshipModule()
+                .relationships()
+                .withItems()
+                .uid(relationshipUid)
+                .suspendDelete()
+        }
     }
 
     override suspend fun addRelationship(
@@ -351,17 +358,17 @@ abstract class RelationshipsRepository(
         relationshipTypeUid: String,
         relationshipSide: RelationshipConstraintSide,
     ): Result<String> =
-        try {
-            val relationship =
-                createRelationship(
-                    selectedTeiUid,
-                    relationshipTypeUid,
-                    relationshipSide,
-                )
-            val relationshipUid = d2.relationshipModule().relationships().suspendAdd(relationship)
-            Result.success(relationshipUid)
-        } catch (error: D2Error) {
-            Result.failure(error)
+        withContext(dispatcher.io) {
+            domainErrorMapper.withDomainErrorsAsResult {
+                val relationship =
+                    createRelationship(
+                        selectedTeiUid,
+                        relationshipTypeUid,
+                        relationshipSide,
+                    )
+                val relationshipUid = d2.relationshipModule().relationships().suspendAdd(relationship)
+                Result.success(relationshipUid)
+            }
         }
 
     protected suspend fun getRelationshipTypeByUid(relationshipTypeUid: String?) =
@@ -388,14 +395,13 @@ abstract class RelationshipsRepository(
             }
         }
 
-    // app's RelationshipPresenter calls this synchronously, so it keeps its blocking read
     override fun hasWritePermission(relationshipTypeUid: String): Boolean =
         d2
             .relationshipModule()
             .relationshipTypes()
             .withConstraints()
             .uid(relationshipTypeUid)
-            .blockingGet() // conventions:allow no suspend: non-suspend signature used by app
+            .blockingGet() // conventions:allow sync caller: app's RelationshipPresenter
             ?.let { relationshipType ->
                 d2.relationshipModule().relationshipService().hasAccessPermission(relationshipType)
             } ?: false

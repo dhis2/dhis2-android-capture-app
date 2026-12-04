@@ -1,7 +1,11 @@
 package org.dhis2.usescases.programEventDetail.usecase
 
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.dhis2.commons.date.DateUtils
+import org.dhis2.mobile.commons.coroutine.Dispatcher
+import org.dhis2.mobile.commons.error.DomainError
+import org.dhis2.mobile.commons.error.DomainErrorMapper
 import org.dhis2.tracker.events.CreateEventUseCase
 import org.dhis2.tracker.events.CreateEventUseCaseRepositoryImpl
 import org.hisp.dhis.android.core.D2
@@ -42,13 +46,21 @@ class CreateEventUseCaseTest {
 
     private val dateUtils: DateUtils = DateUtils.getInstance()
 
+    private val domainErrorMapper: DomainErrorMapper = mock()
+
     private lateinit var repository: CreateEventUseCaseRepositoryImpl
 
     private lateinit var createEventUseCase: CreateEventUseCase
 
     @Before
     fun setUp() {
-        repository = CreateEventUseCaseRepositoryImpl(d2, dateUtils)
+        repository =
+            CreateEventUseCaseRepositoryImpl(
+                d2,
+                dateUtils,
+                domainErrorMapper,
+                Dispatcher(UnconfinedTestDispatcher(), UnconfinedTestDispatcher(), UnconfinedTestDispatcher()),
+            )
         createEventUseCase = CreateEventUseCase(repository)
         runBlocking { mockD2Resources() }
     }
@@ -89,9 +101,11 @@ class CreateEventUseCaseTest {
             whenever(
                 d2.eventModule().events().suspendAdd(any<EventCreateProjection>()),
             ).thenAnswer { throw error }
+            val domainError = DomainError.ServerError("Error creating the event")
+            whenever(domainErrorMapper.mapToDomainError(error)) doReturn domainError
 
             val result = createEventUseCase(PROGRAM_ID, ORG_UNIT_ID, PROGRAM_STAGE_ID, ENROLLMENT_ID)
-            assertEquals(error, result.exceptionOrNull())
+            assertEquals(domainError, result.exceptionOrNull())
         }
     }
 

@@ -20,6 +20,8 @@ import org.dhis2.data.forms.dataentry.SearchTEIRepository
 import org.dhis2.data.forms.dataentry.SearchTEIRepositoryImpl
 import org.dhis2.form.data.FormValueStore
 import org.dhis2.form.data.OptionsRepository
+import org.dhis2.mobile.commons.coroutine.Dispatcher
+import org.dhis2.mobile.commons.error.DomainErrorMapper
 import org.dhis2.mobile.commons.providers.CustomLabelProvider
 import org.dhis2.mobile.commons.reporting.CrashReportController
 import org.dhis2.mobileProgramRules.RuleEngineHelper
@@ -33,6 +35,7 @@ import org.dhis2.usescases.teiDashboard.ui.mapper.QuickActionsMapper
 import org.dhis2.usescases.teiDashboard.ui.mapper.TeiDashboardCardMapper
 import org.dhis2.utils.analytics.AnalyticsHelper
 import org.hisp.dhis.android.core.D2
+import org.koin.java.KoinJavaComponent.get
 
 @Module
 class TEIDataModule(
@@ -178,6 +181,8 @@ class TEIDataModule(
     ) = CreateEventUseCaseRepositoryImpl(
         d2 = d2,
         dateUtils = dateUtils,
+        domainErrorMapper = get(DomainErrorMapper::class.java),
+        dispatcher = get(Dispatcher::class.java),
     )
 
     @Provides
