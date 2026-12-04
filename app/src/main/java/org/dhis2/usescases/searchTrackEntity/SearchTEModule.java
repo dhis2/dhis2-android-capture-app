@@ -387,7 +387,8 @@ public class SearchTEModule {
         return new SearchParametersRepositoryImpl(
                 d2,
                 customIntentRepository,
-                domainErrorMapper
+                domainErrorMapper,
+                new Dispatcher()
         );
     }
 
@@ -430,7 +431,8 @@ public class SearchTEModule {
                 d2,
                 filterPresenter,
                 profilePictureProvider,
-                domainErrorMapper
+                domainErrorMapper,
+                new Dispatcher()
         );
     }
 

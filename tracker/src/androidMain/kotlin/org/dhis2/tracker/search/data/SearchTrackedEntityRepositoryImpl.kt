@@ -6,8 +6,12 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.withContext
 import org.dhis2.commons.filters.data.FilterPresenter
+import org.dhis2.mobile.commons.coroutine.Dispatcher
 import org.dhis2.mobile.commons.error.DomainErrorMapper
 import org.dhis2.mobile.commons.extensions.getTodayAsInstant
 import org.dhis2.mobile.commons.extensions.toKtxInstant
@@ -44,6 +48,7 @@ class SearchTrackedEntityRepositoryImpl(
     private val filterPresenter: FilterPresenter,
     private val profilePictureProvider: ProfilePictureProvider,
     private val domainErrorMapper: DomainErrorMapper,
+    private val dispatcher: Dispatcher,
 ) : SearchTrackedEntityRepository {
     private var trackedEntityInstanceQuery: TrackedEntitySearchCollectionRepository? = null
 
@@ -52,23 +57,27 @@ class SearchTrackedEntityRepositoryImpl(
         teType: String,
         dataId: String,
     ): Boolean =
-        d2
-            .trackedEntityModule()
-            .trackedEntityTypeAttributes()
-            .byTrackedEntityTypeUid()
-            .eq(teType)
-            .byTrackedEntityAttributeUid()
-            .eq(dataId)
-            .one()
-            .suspendExists()
+        withContext(dispatcher.io) {
+            d2
+                .trackedEntityModule()
+                .trackedEntityTypeAttributes()
+                .byTrackedEntityTypeUid()
+                .eq(teType)
+                .byTrackedEntityAttributeUid()
+                .eq(dataId)
+                .one()
+                .suspendExists()
+        }
 
     override suspend fun getTEAttribute(dataId: String): SearchTrackedEntityAttribute {
         val attribute =
-            d2
-                .trackedEntityModule()
-                .trackedEntityAttributes()
-                .uid(dataId)
-                .suspendGet()
+            withContext(dispatcher.io) {
+                d2
+                    .trackedEntityModule()
+                    .trackedEntityAttributes()
+                    .uid(dataId)
+                    .suspendGet()
+            }
         return SearchTrackedEntityAttribute(
             isUnique = attribute?.unique() == true,
             isOptionSet = (attribute?.optionSet() != null),
@@ -151,36 +160,46 @@ class SearchTrackedEntityRepositoryImpl(
                 override fun create() = query.resultDataSource
             }.asPagingSourceFactory()
 
-        return Pager(
-            config = PagingConfig(pageSize = 10),
-            pagingSourceFactory = pagingSourceFactory,
-        ).flow.map { pagingData ->
-            val displayOrgUnit = shouldDisplayOrgUnit(selectedProgram)
-            pagingData.map { result ->
-                when (result) {
-                    is SdkResult.Success ->
-                        TrackedEntitySearchPagingItem.Item(
-                            mapItemToDomainResult(
-                                result.value,
-                                selectedProgram,
-                                hasStateFilters,
-                                displayOrgUnit,
-                                isOnline,
-                            ),
-                        )
+        // Read once per collection: every row of the result list shares it
+        val orgUnitDisplay = flow { emit(shouldDisplayOrgUnit(selectedProgram)) }
+        val pages =
+            Pager(
+                config = PagingConfig(pageSize = 10),
+                pagingSourceFactory = pagingSourceFactory,
+            ).flow
+        return pages
+            .combine(orgUnitDisplay) { pagingData, displayOrgUnit ->
+                pagingData.map { result ->
+                    when (result) {
+                        is SdkResult.Success ->
+                            TrackedEntitySearchPagingItem.Item(
+                                mapItemToDomainResult(
+                                    result.value,
+                                    selectedProgram,
+                                    hasStateFilters,
+                                    displayOrgUnit,
+                                    isOnline,
+                                ),
+                            )
 
-                    is SdkResult.Failure ->
-                        TrackedEntitySearchPagingItem.Error(
-                            domainErrorMapper.mapToDomainError(
-                                result.failure,
-                            ),
-                        )
+                        is SdkResult.Failure ->
+                            TrackedEntitySearchPagingItem.Error(
+                                domainErrorMapper.mapToDomainError(
+                                    result.failure,
+                                ),
+                            )
+                    }
                 }
-            }
-        }
+            }.flowOn(dispatcher.io)
     }
 
     override suspend fun fetchImmediateResults(
+        isOnline: Boolean,
+        hasStateFilters: Boolean,
+        selectedProgram: String?,
+    ): List<TrackedEntitySearchItemResult> = withContext(dispatcher.io) { immediateResults(isOnline, hasStateFilters, selectedProgram) }
+
+    private suspend fun immediateResults(
         isOnline: Boolean,
         hasStateFilters: Boolean,
         selectedProgram: String?,

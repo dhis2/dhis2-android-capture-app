@@ -1,7 +1,9 @@
 package org.dhis2.tracker.search.data
 
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.dhis2.commons.filters.data.FilterPresenter
+import org.dhis2.mobile.commons.coroutine.Dispatcher
 import org.dhis2.mobile.commons.error.DomainErrorMapper
 import org.dhis2.tracker.data.ProfilePictureProvider
 import org.dhis2.tracker.search.model.SearchOperator
@@ -41,6 +43,7 @@ class SearchTrackedEntityRepositoryImplTest {
                 filterPresenter = filterPresenter,
                 profilePictureProvider = profilePictureProvider,
                 domainErrorMapper = domainErrorMapper,
+                dispatcher = Dispatcher(UnconfinedTestDispatcher(), UnconfinedTestDispatcher(), UnconfinedTestDispatcher()),
             )
     }
 
