@@ -173,13 +173,16 @@ class SearchTrackedEntityRepositoryImpl(
                     when (result) {
                         is SdkResult.Success ->
                             TrackedEntitySearchPagingItem.Item(
-                                mapItemToDomainResult(
-                                    result.value,
-                                    selectedProgram,
-                                    hasStateFilters,
-                                    displayOrgUnit,
-                                    isOnline,
-                                ),
+                                // Rows are mapped where the pages are collected, out of reach of flowOn
+                                withContext(dispatcher.io) {
+                                    mapItemToDomainResult(
+                                        result.value,
+                                        selectedProgram,
+                                        hasStateFilters,
+                                        displayOrgUnit,
+                                        isOnline,
+                                    )
+                                },
                             )
 
                         is SdkResult.Failure ->
