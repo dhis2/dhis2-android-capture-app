@@ -89,7 +89,7 @@ class AndroidSyncRepositoryTest {
     fun `Should configure secondary tracker if configuration exists`() =
         runTest {
             whenever(
-                d2.settingModule().generalSetting().blockingGet(),
+                d2.settingModule().generalSetting().suspendGet(),
             ) doReturn
                 GeneralSettings
                     .builder()
@@ -107,7 +107,7 @@ class AndroidSyncRepositoryTest {
     fun `Should not configure secondary tracker if matomo settings is missing`() =
         runTest {
             whenever(
-                d2.settingModule().generalSetting().blockingGet(),
+                d2.settingModule().generalSetting().suspendGet(),
             ) doReturn
                 GeneralSettings
                     .builder()
@@ -123,7 +123,7 @@ class AndroidSyncRepositoryTest {
     fun `Should not configure secondary tracker if no configuration exists`() =
         runTest {
             whenever(
-                d2.settingModule().generalSetting().blockingGet(),
+                d2.settingModule().generalSetting().suspendGet(),
             ) doReturn null
 
             repository.updateProjectAnalytics()
@@ -135,7 +135,7 @@ class AndroidSyncRepositoryTest {
     fun `Should clear secondary tracker`() =
         runTest {
             whenever(
-                d2.settingModule().generalSetting().blockingGet(),
+                d2.settingModule().generalSetting().suspendGet(),
             ) doReturn null
 
             repository.updateProjectAnalytics()
@@ -155,9 +155,8 @@ class AndroidSyncRepositoryTest {
                     .errorDescription("There is no access token")
                     .build()
             val renewalRequired = DomainError.SessionRenewalRequiredError("Your session has expired")
-            // RxJava rewraps the checked D2Error before it reaches the repository
-            whenever(d2.systemInfoModule().ping().blockingGet())
-                .thenAnswer { throw RuntimeException(d2Error) }
+            whenever(d2.systemInfoModule().ping().suspendGet())
+                .thenAnswer { throw d2Error }
             whenever(domainErrorMapper.mapToDomainError(d2Error)) doReturn renewalRequired
 
             // WHEN & THEN - swallowing it as unavailability would hide the one problem only the
@@ -176,7 +175,7 @@ class AndroidSyncRepositoryTest {
     fun `Should report an unreachable server as unavailable`() =
         runTest {
             // GIVEN - a plain connectivity failure, which a later sync can retry
-            whenever(d2.systemInfoModule().ping().blockingGet())
+            whenever(d2.systemInfoModule().ping().suspendGet())
                 .thenAnswer { throw RuntimeException("unreachable") }
 
             // WHEN & THEN
@@ -232,8 +231,8 @@ class AndroidSyncRepositoryTest {
             val eventPrograms: ProgramCollectionRepository = mock()
             whenever(d2.programModule().programs().byProgramType()) doReturn programTypeFilter
             whenever(programTypeFilter.eq(ProgramType.WITHOUT_REGISTRATION)) doReturn eventPrograms
-            whenever(eventPrograms.blockingGetUids()) doReturn listOf(EVENT_PROGRAM)
-            whenever(d2.settingModule().synchronizationSettings().blockingGet()) doReturn null
+            whenever(eventPrograms.suspendGetUids()) doReturn listOf(EVENT_PROGRAM)
+            whenever(d2.settingModule().synchronizationSettings().suspendGet()) doReturn null
             whenever(preferences.getInt(EVENT_MAX, EVENT_MAX_DEFAULT)) doReturn EVENT_LIMIT
             whenever(
                 d2
@@ -272,8 +271,8 @@ class AndroidSyncRepositoryTest {
             val trackerPrograms: ProgramCollectionRepository = mock()
             whenever(d2.programModule().programs().byProgramType()) doReturn programTypeFilter
             whenever(programTypeFilter.eq(ProgramType.WITH_REGISTRATION)) doReturn trackerPrograms
-            whenever(trackerPrograms.blockingGetUids()) doReturn listOf(TRACKER_PROGRAM)
-            whenever(d2.settingModule().synchronizationSettings().blockingGet()) doReturn null
+            whenever(trackerPrograms.suspendGetUids()) doReturn listOf(TRACKER_PROGRAM)
+            whenever(d2.settingModule().synchronizationSettings().suspendGet()) doReturn null
             whenever(preferences.getInt(TEI_MAX, TEI_MAX_DEFAULT)) doReturn TEI_LIMIT
             whenever(
                 d2
@@ -362,7 +361,7 @@ class AndroidSyncRepositoryTest {
     fun `Should fill the reserved values up to the server setting`() =
         runTest {
             // GIVEN
-            whenever(d2.settingModule().generalSetting().blockingGet()) doReturn
+            whenever(d2.settingModule().generalSetting().suspendGet()) doReturn
                 GeneralSettings
                     .builder()
                     .encryptDB(false)

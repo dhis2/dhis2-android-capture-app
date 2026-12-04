@@ -290,7 +290,7 @@ class LoginRepositoryImplTest {
     fun `GIVEN an active session WHEN checking if the user is logged in THEN it reports true`() =
         runTest {
             // GIVEN
-            whenever(d2.userModule().blockingIsLogged()) doReturn true
+            whenever(d2.userModule().suspendIsLogged()) doReturn true
             // WHEN
             val result = repository.isUserLoggedIn()
             // THEN
@@ -302,7 +302,7 @@ class LoginRepositoryImplTest {
     fun `GIVEN no active session WHEN checking if the user is logged in THEN it reports false`() =
         runTest {
             // GIVEN
-            whenever(d2.userModule().blockingIsLogged()) doReturn false
+            whenever(d2.userModule().suspendIsLogged()) doReturn false
             // WHEN
             val result = repository.isUserLoggedIn()
             // THEN
@@ -316,7 +316,7 @@ class LoginRepositoryImplTest {
             // GIVEN
             val exception = RuntimeException("boom")
             val errorMessage = "Could not check the session"
-            whenever(d2.userModule().blockingIsLogged()) doThrow exception
+            whenever(d2.userModule().suspendIsLogged()) doThrow exception
             whenever(
                 d2ErrorMessageProvider.getErrorMessage(exception, isNetworkAvailable = true),
             ) doReturn errorMessage
