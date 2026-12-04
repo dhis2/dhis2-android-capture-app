@@ -1,12 +1,10 @@
 package org.dhis2.form.ui.event
 
-import android.content.Intent
 import org.dhis2.form.model.FieldUiModel
 import org.dhis2.form.model.UiEventType
 import org.dhis2.form.model.UiEventType.OPEN_CUSTOM_INTENT
 import org.dhis2.form.model.UiEventType.OPEN_FILE
 import org.dhis2.form.model.UiEventType.REQUEST_LOCATION_BY_MAP
-import org.dhis2.form.model.UiEventType.SHARE_IMAGE
 import org.dhis2.form.model.UiRenderType
 import org.hisp.dhis.android.core.common.FeatureType
 import org.hisp.dhis.android.core.common.ValueType
@@ -37,13 +35,6 @@ class UiEventFactoryImpl(
                             value = value,
                         )
                     OPEN_FILE -> RecyclerViewUiEvents.OpenFile(fieldUiModel)
-                    SHARE_IMAGE ->
-                        RecyclerViewUiEvents.OpenChooserIntent(
-                            Intent.ACTION_SEND,
-                            fieldUiModel.value,
-                            uid,
-                        )
-
                     OPEN_CUSTOM_INTENT ->
                         RecyclerViewUiEvents.LaunchCustomIntent(
                             fieldUiModel.customIntent,

@@ -60,6 +60,8 @@ fun ProvideInputSignature(
                         BitmapPainter(image!!)
                     }
                 },
+            // The thumbnail button and both full-screen buttons open the same share sheet, which
+            // also offers saving a copy: nothing is downloaded silently.
             onDownloadButtonClick = {
                 fieldUiModel.invokeUiEvent(UiEventType.OPEN_FILE)
             },
@@ -67,7 +69,7 @@ fun ProvideInputSignature(
                 fieldUiModel.onClear()
             },
             onShareButtonClick = {
-                fieldUiModel.invokeUiEvent(UiEventType.SHARE_IMAGE)
+                fieldUiModel.invokeUiEvent(UiEventType.OPEN_FILE)
             },
             onSaveSignature = {
                 it.asAndroidBitmap().let {

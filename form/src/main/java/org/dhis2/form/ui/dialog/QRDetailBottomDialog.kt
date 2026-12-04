@@ -1,9 +1,7 @@
 package org.dhis2.form.ui.dialog
 
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
-import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -13,7 +11,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Share
@@ -26,18 +23,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.core.content.FileProvider
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import org.dhis2.commons.data.FileHandler
-import org.dhis2.commons.data.FormFileProvider
 import org.dhis2.commons.resources.ColorType
 import org.dhis2.commons.resources.ColorUtils
 import org.dhis2.form.R
 import org.dhis2.form.model.UiRenderType
+import org.dhis2.mobile.commons.files.FileShareSheet
+import org.dhis2.mobile.commons.resources.Res
+import org.dhis2.mobile.commons.resources.file_share_error
 import org.hisp.dhis.android.core.arch.helpers.FileResourceDirectoryHelper
 import org.hisp.dhis.lib.expression.math.GS1Elements
 import org.hisp.dhis.mobile.ui.designsystem.component.BarcodeBlock
@@ -48,6 +44,7 @@ import org.hisp.dhis.mobile.ui.designsystem.component.QrCodeBlock
 import org.hisp.dhis.mobile.ui.designsystem.component.state.BottomSheetShellDefaults
 import org.hisp.dhis.mobile.ui.designsystem.component.state.BottomSheetShellUIState
 import org.hisp.dhis.mobile.ui.designsystem.theme.SurfaceColor
+import org.jetbrains.compose.resources.getString
 import timber.log.Timber
 import java.io.File
 import java.io.FileOutputStream
@@ -67,14 +64,14 @@ QRDetailBottomDialog(
         const val TAG: String = "QR_DETAIL_DIALOG"
     }
 
-    private var qrContentUri: Uri? = null
+    private var qrFile: File? = null
     private var primaryColor: Int? = -1
     private val viewModel by viewModels<QRImageViewModel> {
         QRImageViewModelFactory()
     }
 
     private var showBottomSheet: Boolean = true
-    private val fileHandler by lazy { FileHandler(requireContext()) }
+    private val fileShareSheet by lazy { FileShareSheet(requireContext()) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -199,62 +196,9 @@ QRDetailBottomDialog(
                     },
                     enabled = true,
                     text = resources.getString(R.string.share),
-                    onClick = {
-                        qrContentUri?.let { uri ->
-                            Intent().apply {
-                                action = Intent.ACTION_SEND
-                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                setDataAndType(uri, context?.contentResolver?.getType(uri))
-                                putExtra(Intent.EXTRA_STREAM, uri)
-                                startActivity(
-                                    Intent.createChooser(
-                                        this,
-                                        context?.getString(R.string.share),
-                                    ),
-                                )
-                            }
-                        }
-                    },
+                    onClick = { qrFile?.let(::shareQrImage) },
                 ),
                 scanItem,
-                CarouselButtonData(
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Outlined.FileDownload,
-                            contentDescription = "QR download Button",
-                        )
-                    },
-                    enabled = true,
-                    text = resources.getString(R.string.download),
-                    onClick = {
-                        viewModel.qrBitmap.value?.onSuccess { bitmap ->
-                            viewLifecycleOwner.lifecycleScope.launch {
-                                try {
-                                    fileHandler.saveBitmapAndOpen(
-                                        bitmap,
-                                        "$label.png",
-                                    ) {
-                                        Toast
-                                            .makeText(
-                                                requireContext(),
-                                                getString(R.string.file_downloaded),
-                                                Toast.LENGTH_SHORT,
-                                            ).show()
-                                    }
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (_: Exception) {
-                                    Toast
-                                        .makeText(
-                                            requireContext(),
-                                            getString(R.string.file_download_error),
-                                            Toast.LENGTH_SHORT,
-                                        ).show()
-                                }
-                            }
-                        }
-                    },
-                ),
             )
         if (!editable) {
             buttonList.remove(scanItem)
@@ -276,14 +220,33 @@ QRDetailBottomDialog(
 
             qrBitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
             stream.close()
-            qrContentUri =
-                FileProvider.getUriForFile(
-                    requireContext(),
-                    FormFileProvider.fileProviderAuthority,
-                    File(cachePath, "qrImage.png"),
-                )
+            qrFile = File(cachePath, "qrImage.png")
         } catch (e: IOException) {
             Timber.e(e)
         }
     }
+
+    /** Shares the code image or saves a copy where the user chooses. */
+    private fun shareQrImage(file: File) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            if (!fileShareSheet.open(file, qrShareFileName(renderingType))) {
+                Toast
+                    .makeText(
+                        requireContext(),
+                        getString(Res.string.file_share_error),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+            }
+        }
+    }
 }
+
+/**
+ * Name offered when the user saves a copy of a code image. It is generic on purpose: the field
+ * label or value must not end up in a file name outside the app.
+ */
+internal fun qrShareFileName(renderingType: UiRenderType?): String =
+    when (renderingType) {
+        UiRenderType.BAR_CODE -> "barcode.png"
+        else -> "qr_code.png"
+    }
