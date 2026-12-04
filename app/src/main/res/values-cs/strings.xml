@@ -201,15 +201,6 @@
     <string name="save">Uložit</string>
     <string name="reserved_value">Rezervované hodnoty</string>
 
-    <!--ABOUT-->
-    <string name="about_app">Verze aplikace: %s</string>
-    <string name="about_sdk">Verze SDK: %s</string>
-    <string name="about_connected">Připojeno k: %s</string>
-    <string name="about_user">Současný uživatel: %s</string>
-    <string name="about_more">Více o této aplikaci: <a href="https://drive.google.com/open?id=1YHRBk6LSp6uROfs19-wCfQGc-rgl2f5iDrhCDasTR8M">zde</a> si přečtěte, co je podporováno a co není podporováno</string>
-    <string name="about_git">Tato a předchozí verze této aplikace, stejně jako zdrojový kód, jsou k dispozici na <a href="https://github.com/dhis2/dhis2-android-capture-app">GitHubu</a>. DHIS2 Android Capture je licencován v souladu s podmínkami GNU General Public License publikované Free Software Foundation - viz <a href="http://www.gnu.org/licenses/gpl-3.0.html">http://www.gnu.org/licenses/gpl-3.0.html</a>.</string>
-    <string name="about_dev">Vyvinuto a udržováno projektem <a href="https://www.dhis2.org/">DHIS2</a>, který je součástí University of Oslo, <a href="https://www.mn.uio.no/ifi/english/">oddělení informatiky</a>.</string>
-    <string name="about_contact">Další informace nebo dotazy týkající se této aplikace získáte na <a href="mailto:android@dhis2.org">android@dhis2.org</a></string>
 
     <string name="search_program_not_selected">Vyberte program, který umožní registraci</string>
     <string name="search_access_error">Nemáte požadované povolení</string>
@@ -381,7 +372,6 @@
     <string name="download_tei_error">Vybraný %s nelze stáhnout.</string>
     <string name="filters_title_date">Datum</string>
     <string name="privacy_policy_title">Zásady ochrany osobních údajů</string>
-    <string name="open_privacy_policy">Kliknutím sem zobrazíte naše <a href="">zásady ochrany osobních údajů</a></string>
     <string name="break_glass_error_v2">Do tohoto programu nemůžete zapsat %s z jiných organizačních jednotek, protože je chráněný.\nKontaktujte svého správce.</string>
     <string name="field_is_mandatory">Toto pole je povinné</string>
     <string name="security_debugger_message">Z bezpečnostních důvodů není možné tuto verzi aplikace používat s adb. Použijte tréninkovou verzi.</string>

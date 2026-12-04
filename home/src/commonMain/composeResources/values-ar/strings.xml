@@ -1,3 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-</resources>
+    <string name="menu_home">الرئيسية</string>
+    <string name="menu_import_shared_data">إستيراد بيانات من رمز QR</string>
+    <string name="menu_settings">الإعدادات</string>
+    <string name="menu_log_out">تسجيل الخروج</string>
+    <string name="menu_about">حول التطبيق</string>
+    </resources>

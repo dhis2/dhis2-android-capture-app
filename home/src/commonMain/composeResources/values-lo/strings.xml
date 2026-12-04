@@ -1,3 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-</resources>
+    <string name="menu_home">ໜ້າຫຼັກ</string>
+    <string name="menu_import_shared_data">ນໍາເອົາຂໍ້ມູນ QR ເຂົ້າ</string>
+    <string name="menu_settings">ຕັ້ງຄ່າ</string>
+    <string name="menu_log_out">ອອກຈາກລະບົບ</string>
+    <string name="menu_about">ກ່ຽວກັບ</string>
+    </resources>

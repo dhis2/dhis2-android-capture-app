@@ -1,3 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-</resources>
+    <string name="menu_home">ပင်မစာမျက်နှာ</string>
+    <string name="menu_settings">တည်ဆောက်ထားသည့်အနေအထား</string>
+    <string name="menu_log_out">စနစ်မှထွက်ခြင်း</string>
+    <string name="menu_about">အကြောင်းအရာ</string>
+    </resources>
