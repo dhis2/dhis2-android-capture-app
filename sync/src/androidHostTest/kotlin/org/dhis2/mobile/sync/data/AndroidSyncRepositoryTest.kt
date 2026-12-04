@@ -15,6 +15,8 @@ import org.dhis2.mobile.commons.error.DomainErrorMapper
 import org.dhis2.mobile.commons.providers.EVENT_MAX
 import org.dhis2.mobile.commons.providers.EVENT_MAX_DEFAULT
 import org.dhis2.mobile.commons.providers.PreferenceProvider
+import org.dhis2.mobile.commons.providers.TEI_MAX
+import org.dhis2.mobile.commons.providers.TEI_MAX_DEFAULT
 import org.dhis2.mobile.commons.reporting.AnalyticActions
 import org.dhis2.mobile.commons.resources.UserLanguageCache
 import org.dhis2.mobile.sync.model.DataSyncProgressStatus
@@ -263,6 +265,46 @@ class AndroidSyncRepositoryTest {
         }
 
     @Test
+    fun `Should report the tracked entity download progress of tracker programs only`() =
+        runTest {
+            // GIVEN - no synchronization settings, so the limits come from the preferences
+            val programTypeFilter: EnumFilterConnector<ProgramCollectionRepository, ProgramType> = mock()
+            val trackerPrograms: ProgramCollectionRepository = mock()
+            whenever(d2.programModule().programs().byProgramType()) doReturn programTypeFilter
+            whenever(programTypeFilter.eq(ProgramType.WITH_REGISTRATION)) doReturn trackerPrograms
+            whenever(trackerPrograms.blockingGetUids()) doReturn listOf(TRACKER_PROGRAM)
+            whenever(d2.settingModule().synchronizationSettings().blockingGet()) doReturn null
+            whenever(preferences.getInt(TEI_MAX, TEI_MAX_DEFAULT)) doReturn TEI_LIMIT
+            whenever(
+                d2
+                    .trackedEntityModule()
+                    .trackedEntityInstanceDownloader()
+                    .limit(TEI_LIMIT)
+                    .limitByOrgunit(false)
+                    .downloadFileResources(true)
+                    .limitByProgram(false)
+                    .flowDownload(),
+            ) doReturn
+                flowOf(
+                    TrackerD2Progress(
+                        programs =
+                            mapOf(
+                                EVENT_PROGRAM to D2ProgressStatus(true, D2ProgressSyncStatus.SUCCESS),
+                                TRACKER_PROGRAM to D2ProgressStatus(true, D2ProgressSyncStatus.ERROR),
+                            ),
+                    ),
+                )
+            val reported = mutableListOf<Map<String, DataSyncProgressStatus>>()
+
+            // WHEN
+            val result = repository.downloadTEIs { reported += it }
+
+            // THEN
+            assertTrue(result.isSuccess)
+            assertEquals(listOf(mapOf<String, DataSyncProgressStatus>(TRACKER_PROGRAM to DataSyncProgressStatus.Failed)), reported)
+        }
+
+    @Test
     fun `Should report the data value download progress of every data set`() =
         runTest {
             // GIVEN
@@ -364,6 +406,7 @@ class AndroidSyncRepositoryTest {
         const val EVENT_PROGRAM = "eventProgram"
         const val TRACKER_PROGRAM = "trackerProgram"
         const val EVENT_LIMIT = 50
+        const val TEI_LIMIT = 30
         const val RESERVED_VALUES = 20
     }
 }

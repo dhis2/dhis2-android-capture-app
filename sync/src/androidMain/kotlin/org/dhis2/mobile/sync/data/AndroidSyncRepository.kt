@@ -280,6 +280,9 @@ internal class AndroidSyncRepository(
 
     override suspend fun downloadMapMetadata(): Result<Unit> =
         execute {
+            // MapModule declares the downloader as UntypedModuleDownloader, which only has the Rx
+            // form. Its implementation always returns the MapLayerDownloader, which has the
+            // suspend one: the cast holds for every SDK version that keeps that implementation.
             (d2.mapsModule().mapLayersDownloader() as MapLayerDownloader).suspendDownloadMetadata()
             Result.success(Unit)
         }
