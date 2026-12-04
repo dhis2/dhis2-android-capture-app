@@ -1,9 +1,11 @@
 package org.dhis2.maps.usecases
 
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import org.apache.commons.text.similarity.JaroWinklerDistance
 import org.dhis2.commons.bindings.addIf
+import org.dhis2.maps.model.StoredLocationDto
+import org.dhis2.maps.model.toStoredLocationDto
+import org.dhis2.maps.model.toStoredResult
+import org.dhis2.mobile.commons.serialization.appJson
 import org.hisp.dhis.android.core.D2
 import org.hisp.dhis.mobile.ui.designsystem.component.model.LocationItemModel
 
@@ -15,7 +17,6 @@ class SearchLocationManager(
 ) {
     private var cachedResults = emptyList<LocationItemModel.StoredResult>()
 
-    private val gson = Gson()
     private val jaroWinklerDistance = JaroWinklerDistance()
     private val jaroWinklerThreshold = 0.8
 
@@ -29,10 +30,9 @@ class SearchLocationManager(
                     .blockingGet()
                     ?.value()
                     ?.let { storedValue ->
-                        gson.fromJson(
-                            storedValue,
-                            object : TypeToken<List<LocationItemModel.StoredResult>>() {}.type,
-                        )
+                        appJson
+                            .decodeFromString<List<StoredLocationDto>>(storedValue)
+                            .map { it.toStoredResult() }
                     } ?: emptyList()
         }
 
@@ -62,7 +62,7 @@ class SearchLocationManager(
             currentList.removeAt(0)
         }
         d2.dataStoreModule().localDataStore().value(STORED_LOCATION).blockingSet(
-            gson.toJson(currentList),
+            appJson.encodeToString(currentList.map { it.toStoredLocationDto() }),
         )
     }
 }
