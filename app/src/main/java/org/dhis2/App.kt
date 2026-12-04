@@ -48,7 +48,6 @@ import org.dhis2.data.server.ServerModule
 import org.dhis2.data.server.ServerModule.Companion.getD2Configuration
 import org.dhis2.data.service.workManager.WorkManagerModule
 import org.dhis2.data.user.UserComponent
-import org.dhis2.data.user.UserModule
 import org.dhis2.di.KoinInitialization.invoke
 import org.dhis2.maps.MapController
 import org.dhis2.mobile.commons.domain.invoke
@@ -195,7 +194,7 @@ open class App :
 
     protected open fun setUpUserComponent() {
         serverComponent?.userManager()?.takeIf { it.isUserLoggedIn().blockingFirst() }?.let {
-            userComponent = serverComponent!!.plus(UserModule())
+            userComponent = serverComponent!!.userComponent()
         }
     }
 
@@ -225,7 +224,7 @@ open class App :
         serverComponent = null
     }
 
-    override fun createUserComponent(): UserComponent = (serverComponent!!.plus(UserModule()).also { userComponent = it })
+    override fun createUserComponent(): UserComponent = (serverComponent!!.userComponent().also { userComponent = it })
 
     override fun userComponent(): UserComponent? = userComponent
 

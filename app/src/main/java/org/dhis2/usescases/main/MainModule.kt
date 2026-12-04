@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.fragment.app.FragmentManager
 import androidx.work.WorkManager
 import kotlinx.coroutines.Dispatchers
+import org.dhis2.BuildConfig
 import org.dhis2.commons.filters.FilterManager
 import org.dhis2.commons.resources.LocaleSelector
 import org.dhis2.commons.resources.MetadataIconProvider
@@ -15,6 +16,7 @@ import org.dhis2.data.service.ApkUpdateRepository
 import org.dhis2.data.service.VersionRepository
 import org.dhis2.data.service.workManager.WorkManagerController
 import org.dhis2.data.service.workManager.WorkManagerControllerImpl
+import org.dhis2.mobile.about.domain.model.AppBuildInfo
 import org.dhis2.mobile.home.data.HomeRepository
 import org.dhis2.mobile.home.domain.CheckSingleNavigation
 import org.dhis2.mobile.home.domain.GetLockAction
@@ -50,6 +52,20 @@ val mainModule =
 
                 override fun ui() = Dispatchers.Main
             }
+
+        single {
+            AppBuildInfo(
+                versionName = BuildConfig.VERSION_NAME,
+                commitHash = BuildConfig.GIT_SHA,
+                sdkVersion = BuildConfig.SDK_VERSION,
+                build =
+                    when (BuildConfig.FLAVOR) {
+                        "dhis2Training" -> "Training"
+                        "dhis2PlayServices" -> "Play Services"
+                        else -> "Standard"
+                    },
+            )
+        }
 
         factory<WorkManagerController> {
             WorkManagerControllerImpl(WorkManager.getInstance(androidContext()))
