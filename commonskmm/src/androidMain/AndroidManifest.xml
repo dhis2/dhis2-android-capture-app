@@ -13,5 +13,11 @@
             android:exported="false"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
+        <provider
+            android:name="org.dhis2.mobile.commons.files.ShareFileProvider"
+            android:authorities="${applicationId}.commons.files.ShareFileProvider"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
     </application>
 </manifest>
