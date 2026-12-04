@@ -185,6 +185,7 @@
     <string name="error_invalid_characters">There are invalid characters in the query. Please ask the administrator to verify the server configuration (relaxedQueryChars,...).</string>
     <string name="error_server_unavailable">The server is currently unavailable. Try again later.</string>
     <string name="error_no_internet_connection">You are offline. Connect to the internet and try again.</string>
+    <string name="database_export_failed">Database export failed</string>
     <string name="database_import_failed">Database import failed</string>
     <string name="invalid_file">Invalid file</string>
     <string name="not_in_totp_2fa_enrollment_mode">Not in TOTP 2FA enrollment mode</string>
