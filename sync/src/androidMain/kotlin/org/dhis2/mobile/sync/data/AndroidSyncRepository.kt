@@ -1,5 +1,6 @@
 package org.dhis2.mobile.sync.data
 
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.format
@@ -63,7 +64,7 @@ internal class AndroidSyncRepository(
             d2
                 .settingModule()
                 .synchronizationSettings()
-                .blockingGet()
+                .suspendGet()
                 ?.metadataSync()
                 ?.toSyncPeriod()
                 ?: preferences
@@ -77,7 +78,7 @@ internal class AndroidSyncRepository(
             d2
                 .settingModule()
                 .synchronizationSettings()
-                .blockingGet()
+                .suspendGet()
                 ?.dataSync()
                 ?.toSyncPeriod()
                 ?: preferences
@@ -93,7 +94,8 @@ internal class AndroidSyncRepository(
                 .fileResourceDownloader()
                 .byDomainType()
                 .eq(FileResourceDomainType.ICON)
-                .blockingDownload()
+                .flowDownload()
+                .collect()
             Result.success(Unit)
         }
 
@@ -137,12 +139,12 @@ internal class AndroidSyncRepository(
                 d2
                     .programModule()
                     .programs()
-                    .blockingGetUids()
+                    .suspendGetUids()
                     .associateWith {
                         DataSyncProgressStatus.None
                     }
             val aggregateMap =
-                d2.dataSetModule().dataSets().blockingGetUids().associateWith {
+                d2.dataSetModule().dataSets().suspendGetUids().associateWith {
                     DataSyncProgressStatus.None
                 }
 
@@ -157,7 +159,7 @@ internal class AndroidSyncRepository(
                     .programs()
                     .byProgramType()
                     .eq(ProgramType.WITHOUT_REGISTRATION)
-                    .blockingGetUids()
+                    .suspendGetUids()
             Result.success(uids)
         }
 
@@ -169,7 +171,7 @@ internal class AndroidSyncRepository(
                     .programs()
                     .byProgramType()
                     .eq(ProgramType.WITH_REGISTRATION)
-                    .blockingGetUids()
+                    .suspendGetUids()
             Result.success(uids)
         }
 
@@ -179,7 +181,7 @@ internal class AndroidSyncRepository(
                 d2
                     .dataSetModule()
                     .dataSets()
-                    .blockingGetUids()
+                    .suspendGetUids()
             Result.success(uids)
         }
 
@@ -188,14 +190,17 @@ internal class AndroidSyncRepository(
             .dataStoreModule()
             .localDataStore()
             .value("DATASYNCERROR")
-            .blockingSet(stackTrace)
+            .suspendSet(stackTrace)
     }
 
-    override suspend fun isLoggedIn() = D2Manager.isD2Instantiated() && d2.userModule().blockingIsLogged()
+    override suspend fun isLoggedIn() =
+        withContext(dispatcher.io) {
+            D2Manager.isD2Instantiated() && d2.userModule().suspendIsLogged()
+        }
 
     override suspend fun isServerAvailable(syncJobName: String): Boolean =
         try {
-            d2.systemInfoModule().ping().blockingGet()
+            d2.systemInfoModule().ping().suspendGet()
             true
         } catch (error: Exception) {
             val domainError = error.asD2Error()?.let { domainErrorMapper.mapToDomainError(it) }
@@ -210,7 +215,7 @@ internal class AndroidSyncRepository(
             .dataStoreModule()
             .localDataStore()
             .value(syncJobName)
-            .blockingSet("unavailable")
+            .suspendSet("unavailable")
     }
 
     override suspend fun removeUnnavailableFlag(syncJobName: String) {
@@ -218,7 +223,7 @@ internal class AndroidSyncRepository(
             .dataStoreModule()
             .localDataStore()
             .value(syncJobName)
-            .blockingDeleteIfExist()
+            .suspendDeleteIfExist()
     }
 
     override suspend fun isPeriodicJobFlagged(syncJobName: String): Boolean =
@@ -226,7 +231,7 @@ internal class AndroidSyncRepository(
             .dataStoreModule()
             .localDataStore()
             .value(syncJobName)
-            .blockingExists()
+            .suspendExists()
 
     private suspend fun syncResult(): SyncResult {
         val eventsOk =
@@ -235,7 +240,7 @@ internal class AndroidSyncRepository(
                 .events()
                 .byAggregatedSyncState()
                 .notIn(State.SYNCED)
-                .blockingGet()
+                .suspendGet()
                 .isEmpty()
         val teiOk =
             d2
@@ -245,7 +250,7 @@ internal class AndroidSyncRepository(
                 .notIn(
                     State.SYNCED,
                     State.RELATIONSHIP,
-                ).blockingGet()
+                ).suspendGet()
                 .isEmpty()
 
         if (eventsOk && teiOk) {
@@ -260,7 +265,7 @@ internal class AndroidSyncRepository(
                 .`in`(
                     State.TO_POST,
                     State.TO_UPDATE,
-                ).blockingGet()
+                ).suspendGet()
                 .isNotEmpty()
         val anyTeiToPostOrToUpdate =
             d2
@@ -268,7 +273,7 @@ internal class AndroidSyncRepository(
                 .trackedEntityInstances()
                 .byAggregatedSyncState()
                 .`in`(State.TO_POST, State.TO_UPDATE)
-                .blockingGet()
+                .suspendGet()
                 .isNotEmpty()
 
         if (anyEventsToPostOrToUpdate || anyTeiToPostOrToUpdate) {
@@ -289,7 +294,7 @@ internal class AndroidSyncRepository(
 
     override suspend fun refreshSyncSettings() =
         execute {
-            d2.settingModule().synchronizationSettings().blockingDownload()
+            d2.settingModule().synchronizationSettings().suspendDownload()
             Result.success(Unit)
         }
 
@@ -304,7 +309,7 @@ internal class AndroidSyncRepository(
 
     override suspend fun updateProjectAnalytics(): Result<Unit> =
         execute {
-            d2.settingModule().generalSetting().blockingGet()?.let { globalSettings ->
+            d2.settingModule().generalSetting().suspendGet()?.let { globalSettings ->
                 if (globalSettings.matomoID() != null && globalSettings.matomoURL() != null) {
                     analyticsHelper.updateMatomoSecondaryTracker(
                         globalSettings.matomoURL()!!,
@@ -326,7 +331,7 @@ internal class AndroidSyncRepository(
             val isEnabled = smsConfig.isModuleEnabled
 
             var result: SMSConfigResult = SMSConfigResult.DoNothing
-            d2.settingModule().generalSetting().blockingGet()?.let { globalSettings ->
+            d2.settingModule().generalSetting().suspendGet()?.let { globalSettings ->
                 val gateway = globalSettings.smsGateway()
 
                 if (gateway.isNullOrEmpty().not()) {
@@ -388,20 +393,36 @@ internal class AndroidSyncRepository(
 
     override suspend fun uploadEvents(): Result<Unit> =
         run {
-            d2.eventModule().events().blockingUpload()
+            d2
+                .eventModule()
+                .events()
+                .flowUpload()
+                .collect()
             Result.success(Unit)
         }
 
     override suspend fun uploadTEIs(): Result<Unit> =
         run {
-            d2.trackedEntityModule().trackedEntityInstances().blockingUpload()
+            d2
+                .trackedEntityModule()
+                .trackedEntityInstances()
+                .flowUpload()
+                .collect()
             Result.success(Unit)
         }
 
     override suspend fun uploadDataValues(): Result<Unit> =
         run {
-            d2.dataValueModule().dataValues().blockingUpload()
-            d2.dataSetModule().dataSetCompleteRegistrations().blockingUpload()
+            d2
+                .dataValueModule()
+                .dataValues()
+                .flowUpload()
+                .collect()
+            d2
+                .dataSetModule()
+                .dataSetCompleteRegistrations()
+                .flowUpload()
+                .collect()
             Result.success(Unit)
         }
 
@@ -415,13 +436,13 @@ internal class AndroidSyncRepository(
                     .programs()
                     .byProgramType()
                     .eq(ProgramType.WITHOUT_REGISTRATION)
-                    .blockingGetUids()
+                    .suspendGetUids()
 
             val globalSettings =
                 d2
                     .settingModule()
                     .synchronizationSettings()
-                    .blockingGet()
+                    .suspendGet()
                     ?.programSettings()
                     ?.globalSettings()
 
@@ -478,13 +499,13 @@ internal class AndroidSyncRepository(
                     .programs()
                     .byProgramType()
                     .eq(ProgramType.WITH_REGISTRATION)
-                    .blockingGetUids()
+                    .suspendGetUids()
 
             val globalSettings =
                 d2
                     .settingModule()
                     .synchronizationSettings()
-                    .blockingGet()
+                    .suspendGet()
                     ?.programSettings()
                     ?.globalSettings()
 
@@ -568,7 +589,7 @@ internal class AndroidSyncRepository(
                 d2
                     .settingModule()
                     .generalSetting()
-                    .blockingGet()
+                    .suspendGet()
                     ?.reservedValues() ?: MAX_RESERVED_VALUES
 
             d2
