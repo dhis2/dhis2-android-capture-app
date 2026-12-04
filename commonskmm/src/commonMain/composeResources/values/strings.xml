@@ -270,4 +270,6 @@
     <string name="http_error_service_unavailable">Service unavailable</string>
     <string name="http_error_gateway_timeout">Gateway timeout</string>
     <string name="http_error_unknown">Unknown error</string>
+    <string name="file_saved">File saved</string>
+    <string name="file_save_error">Could not save the file</string>
 </resources>
