@@ -1,5 +1,6 @@
 package org.dhis2.uicomponents.map.geometry.point
 
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.maplibre.geojson.Point
@@ -24,6 +25,12 @@ class PointViewModelTest {
     fun `Should get point as string where point is defined`() {
         pointViewModel.setPoint(Point.fromLngLat(0.1, 0.0))
         assert(pointViewModel.getPointAsString() == "[0.1,0.0]")
+    }
+
+    @Test
+    fun `Should get negative and tiny point coordinates as string`() {
+        pointViewModel.setPoint(Point.fromLngLat(-0.00001, 51.5))
+        assertEquals("[-1.0E-5,51.5]", pointViewModel.getPointAsString())
     }
 
     @Test
