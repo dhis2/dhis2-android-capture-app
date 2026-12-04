@@ -15,8 +15,9 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 /**
- * The stored locations are JSON kept in the SDK local data store, so these tests pin the format
- * already written on devices.
+ * The stored locations are JSON kept in the SDK local data store. These tests pin the format with
+ * readable keys, which unit tests and debug builds write, and check that the obfuscated format
+ * release builds wrote with Gson is dropped instead of crashing.
  *
  * They also pin a current quirk: [SearchLocationManager.storeLocation] starts from
  * [SearchLocationManager.getAvailableLocations], which returns the list reversed, so every store
@@ -83,6 +84,26 @@ class SearchLocationManagerTest {
         }
 
     @Test
+    fun `starts with an empty history when the stored value was written by an obfuscated release build`() =
+        runTest {
+            givenStoredValue(STORED_BY_RELEASE_BUILD)
+
+            val locations = SearchLocationManager(d2).getAvailableLocations()
+
+            assertEquals(emptyList<LocationItemModel.StoredResult>(), locations)
+        }
+
+    @Test
+    fun `replaces an unreadable stored value with the new location`() =
+        runTest {
+            givenStoredValue(STORED_BY_RELEASE_BUILD)
+
+            SearchLocationManager(d2).storeLocation(LocationItemModel.SearchResult("Third", "C", 3.0, 3.0))
+
+            assertJsonEquals("[$THIRD]", writtenValue())
+        }
+
+    @Test
     fun `appends a new location after the stored ones written in reverse order`() =
         runTest {
             givenStoredValue(STORED_TWO_LOCATIONS)
@@ -127,5 +148,12 @@ class SearchLocationManagerTest {
 
         /** Two locations as the current version writes them. */
         const val STORED_TWO_LOCATIONS = "[$FIRST,$SECOND]"
+
+        /**
+         * A location as a release build wrote it with Gson: R8 renames the design system fields,
+         * so the keys come from the release mapping instead of the property names.
+         */
+        const val STORED_BY_RELEASE_BUILD =
+            """[{"e":"First","f":"A","g":1.0,"h":1.0,"a":"First","b":"A","c":1.0,"d":1.0}]"""
     }
 }
