@@ -21,6 +21,7 @@ internal actual val trackerSearchRepositoryModule: Module =
                 filterPresenter = get(),
                 profilePictureProvider = get(),
                 domainErrorMapper = get(),
+                dispatcher = get(),
             )
         }
 
@@ -30,6 +31,7 @@ internal actual val trackerSearchRepositoryModule: Module =
                 d2 = get(),
                 customIntentRepository = get(),
                 domainErrorMapper = get(),
+                dispatcher = get(),
             )
         }
 
