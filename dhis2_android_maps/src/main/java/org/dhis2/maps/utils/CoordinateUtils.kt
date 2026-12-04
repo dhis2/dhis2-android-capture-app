@@ -1,8 +1,8 @@
 package org.dhis2.maps.utils
 
-import com.google.gson.Gson
 import org.dhis2.commons.extensions.truncate
 import org.dhis2.maps.extensions.toLatLng
+import org.dhis2.mobile.commons.serialization.appJson
 import org.hisp.dhis.android.core.arch.helpers.GeometryHelper
 import org.hisp.dhis.android.core.common.FeatureType
 import org.maplibre.geojson.Geometry
@@ -34,7 +34,7 @@ object CoordinateUtils {
     fun geometryCoordinates(geometry: Geometry?): GeometryCoordinate? =
         when (geometry) {
             is Point -> {
-                Gson().toJson(
+                appJson.encodeToString(
                     geometry.coordinates().map { coordinate -> coordinate.truncate() },
                 )
             }
@@ -52,7 +52,7 @@ object CoordinateUtils {
                         }
                         polygonCoordinates
                     }
-                Gson().toJson(value)
+                appJson.encodeToString(value)
             }
 
             else -> null
