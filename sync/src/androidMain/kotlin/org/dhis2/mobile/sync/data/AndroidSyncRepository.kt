@@ -1,5 +1,6 @@
 package org.dhis2.mobile.sync.data
 
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
@@ -54,10 +55,8 @@ internal class AndroidSyncRepository(
 ) : SyncRepository {
     private suspend fun <T> execute(block: suspend () -> Result<T>): Result<T> =
         withContext(dispatcher.io) {
-            run(block)
+            domainErrorMapper.withDomainErrorsAsResult(block)
         }
-
-    private suspend fun <T> run(block: suspend () -> Result<T>): Result<T> = domainErrorMapper.withDomainErrorsAsResult(block)
 
     override suspend fun currentMetadataSyncPeriod() =
         withContext(dispatcher.io) {
@@ -113,7 +112,7 @@ internal class AndroidSyncRepository(
 
     @OptIn(ExperimentalTime::class)
     override suspend fun saveDataSyncState(isSuccess: Boolean) =
-        run {
+        execute {
             preferences.setValue(
                 LAST_DATA_SYNC,
                 Clock.System
@@ -134,7 +133,7 @@ internal class AndroidSyncRepository(
         }
 
     override suspend fun getAllProgramsInitialStatus() =
-        run {
+        execute {
             val programMap =
                 d2
                     .programModule()
@@ -152,7 +151,7 @@ internal class AndroidSyncRepository(
         }
 
     override suspend fun getAllEventPrograms() =
-        run {
+        execute {
             val uids =
                 d2
                     .programModule()
@@ -164,7 +163,7 @@ internal class AndroidSyncRepository(
         }
 
     override suspend fun getAllTrackerPrograms() =
-        run {
+        execute {
             val uids =
                 d2
                     .programModule()
@@ -176,7 +175,7 @@ internal class AndroidSyncRepository(
         }
 
     override suspend fun getAllDataSets() =
-        run {
+        execute {
             val uids =
                 d2
                     .dataSetModule()
@@ -186,11 +185,13 @@ internal class AndroidSyncRepository(
         }
 
     override suspend fun saveDataSyncError(stackTrace: String) {
-        d2
-            .dataStoreModule()
-            .localDataStore()
-            .value("DATASYNCERROR")
-            .suspendSet(stackTrace)
+        withContext(dispatcher.io) {
+            d2
+                .dataStoreModule()
+                .localDataStore()
+                .value("DATASYNCERROR")
+                .suspendSet(stackTrace)
+        }
     }
 
     override suspend fun isLoggedIn() =
@@ -199,39 +200,49 @@ internal class AndroidSyncRepository(
         }
 
     override suspend fun isServerAvailable(syncJobName: String): Boolean =
-        try {
-            d2.systemInfoModule().ping().suspendGet()
-            true
-        } catch (error: Exception) {
-            val domainError = error.asD2Error()?.let { domainErrorMapper.mapToDomainError(it) }
-            if (domainError is DomainError.SessionRenewalRequiredError) {
-                throw domainError
+        withContext(dispatcher.io) {
+            try {
+                d2.systemInfoModule().ping().suspendGet()
+                true
+            } catch (error: Exception) {
+                // The SDK turns a cancelled ping into a D2Error: do not report it as an unavailable server
+                ensureActive()
+                val domainError = error.asD2Error()?.let { domainErrorMapper.mapToDomainError(it) }
+                if (domainError is DomainError.SessionRenewalRequiredError) {
+                    throw domainError
+                }
+                false
             }
-            false
         }
 
     override suspend fun setUnnavailableFlag(syncJobName: String) {
-        d2
-            .dataStoreModule()
-            .localDataStore()
-            .value(syncJobName)
-            .suspendSet("unavailable")
+        withContext(dispatcher.io) {
+            d2
+                .dataStoreModule()
+                .localDataStore()
+                .value(syncJobName)
+                .suspendSet("unavailable")
+        }
     }
 
     override suspend fun removeUnnavailableFlag(syncJobName: String) {
-        d2
-            .dataStoreModule()
-            .localDataStore()
-            .value(syncJobName)
-            .suspendDeleteIfExist()
+        withContext(dispatcher.io) {
+            d2
+                .dataStoreModule()
+                .localDataStore()
+                .value(syncJobName)
+                .suspendDeleteIfExist()
+        }
     }
 
     override suspend fun isPeriodicJobFlagged(syncJobName: String): Boolean =
-        d2
-            .dataStoreModule()
-            .localDataStore()
-            .value(syncJobName)
-            .suspendExists()
+        withContext(dispatcher.io) {
+            d2
+                .dataStoreModule()
+                .localDataStore()
+                .value(syncJobName)
+                .suspendExists()
+        }
 
     private suspend fun syncResult(): SyncResult {
         val eventsOk =
@@ -392,7 +403,7 @@ internal class AndroidSyncRepository(
         }
 
     override suspend fun uploadEvents(): Result<Unit> =
-        run {
+        execute {
             d2
                 .eventModule()
                 .events()
@@ -402,7 +413,7 @@ internal class AndroidSyncRepository(
         }
 
     override suspend fun uploadTEIs(): Result<Unit> =
-        run {
+        execute {
             d2
                 .trackedEntityModule()
                 .trackedEntityInstances()
@@ -412,7 +423,7 @@ internal class AndroidSyncRepository(
         }
 
     override suspend fun uploadDataValues(): Result<Unit> =
-        run {
+        execute {
             d2
                 .dataValueModule()
                 .dataValues()
