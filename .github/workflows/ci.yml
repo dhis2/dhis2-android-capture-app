@@ -7,8 +7,6 @@ on:
       - main
       - develop
       - 'release/**'
-  schedule:
-    - cron: '0 0 * * *'
   # Merge queue groups on develop. They run the full test suite, UI tests included,
   # against the merged result. Only code-quality is skipped (a skipped job satisfies a
   # required check): the quality gate already passed on the PR, and the push build on
