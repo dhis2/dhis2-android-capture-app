@@ -143,7 +143,8 @@ class LoginRepositoryImpl(
     override suspend fun getAuthorizationUrl(serverUrl: String): String =
         withContext(dispatcher.io) {
             try {
-                d2.userModule().oauth2Handler().blockingLogIn(OAuth2Config(serverUrl = serverUrl)) // conventions:allow no suspend in the SDK
+                val config = OAuth2Config(serverUrl = serverUrl)
+                d2.userModule().oauth2Handler().blockingLogIn(config) // conventions:allow no suspend in the SDK
             } catch (d2Error: D2Error) {
                 throw domainErrorMapper.mapToDomainError(d2Error)
             } catch (e: CancellationException) {
