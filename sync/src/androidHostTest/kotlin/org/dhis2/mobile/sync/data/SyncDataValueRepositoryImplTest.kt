@@ -29,8 +29,16 @@ class SyncDataValueRepositoryImplTest {
 
             repository.uploadDataValues(DATA_SET_UID, ORG_UNIT_UID, PERIOD_ID, AOC_UID, categoryOptionCombos)
 
-            assertEquals(listOf<Any?>(AOC_UID, ORG_UNIT_UID, PERIOD_ID, categoryOptionCombos), dataValues.filters)
-            assertEquals(1, sdkFlow.collections)
+            assertEquals(
+                listOf<Pair<String, Any?>>(
+                    "byAttributeOptionComboUid.eq" to AOC_UID,
+                    "byOrganisationUnitUid.eq" to ORG_UNIT_UID,
+                    "byPeriod.eq" to PERIOD_ID,
+                    "byCategoryOptionComboUid.in" to categoryOptionCombos,
+                ),
+                dataValues.filters,
+            )
+            assertEquals(listOf(1), sdkFlow.collections)
         }
 
     @Test
@@ -42,8 +50,16 @@ class SyncDataValueRepositoryImplTest {
 
             repository.uploadCompleteRegistrations(DATA_SET_UID, ORG_UNIT_UID, PERIOD_ID, AOC_UID)
 
-            assertEquals(listOf<Any?>(DATA_SET_UID, AOC_UID, ORG_UNIT_UID, PERIOD_ID), registrations.filters)
-            assertEquals(1, sdkFlow.collections)
+            assertEquals(
+                listOf<Pair<String, Any?>>(
+                    "byDataSetUid.eq" to DATA_SET_UID,
+                    "byAttributeOptionComboUid.eq" to AOC_UID,
+                    "byOrganisationUnitUid.eq" to ORG_UNIT_UID,
+                    "byPeriod.eq" to PERIOD_ID,
+                ),
+                registrations.filters,
+            )
+            assertEquals(listOf(1), sdkFlow.collections)
         }
 
     private companion object {

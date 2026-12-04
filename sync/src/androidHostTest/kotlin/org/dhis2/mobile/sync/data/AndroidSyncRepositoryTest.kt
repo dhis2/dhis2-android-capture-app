@@ -1,13 +1,12 @@
 package org.dhis2.mobile.sync.data
 
 import io.reactivex.Observable
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.async
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -49,7 +48,6 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -420,7 +418,7 @@ class AndroidSyncRepositoryTest {
 
             // THEN
             assertTrue(results.all { it.isSuccess })
-            assertEquals(4, sdkFlow.collections)
+            assertEquals(listOf(1, 1, 1, 1), sdkFlow.collections)
         }
 
     @Test
@@ -438,19 +436,22 @@ class AndroidSyncRepositoryTest {
 
     @Test
     fun `Should not report a cancelled ping as an unavailable server`() =
-        runTest {
+        runTest(testDispatcher) {
             // GIVEN - the worker is stopped during the ping, which the SDK turns into a D2Error
-            lateinit var availability: Deferred<Boolean>
+            lateinit var sync: Job
+            var availability: Boolean? = null
             whenever(d2.systemInfoModule().ping().suspendGet()).thenAnswer {
-                availability.cancel()
+                sync.cancel()
                 throw d2Error(D2ErrorCode.API_UNSUCCESSFUL_RESPONSE)
             }
 
             // WHEN
-            availability = async { repository.isServerAvailable("SYNC_DATA") }
+            sync = launch { availability = repository.isServerAvailable("SYNC_DATA") }
+            sync.join()
 
-            // THEN - the cancellation reaches the caller instead of a false availability
-            assertFailsWith<CancellationException> { availability.await() }
+            // THEN - the cancellation ends the sync instead of reporting the server as unavailable
+            assertTrue(sync.isCancelled)
+            assertEquals(null, availability)
         }
 
     @Test
