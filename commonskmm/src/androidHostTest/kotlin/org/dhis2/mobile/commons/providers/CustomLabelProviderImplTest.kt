@@ -132,7 +132,7 @@ class CustomLabelProviderImplTest {
                     .programModule()
                     .programStages()
                     .uid(STAGE_UID)
-                    .blockingGet(),
+                    .suspendGet(),
             ) doReturn null
 
             val result =
@@ -249,7 +249,7 @@ class CustomLabelProviderImplTest {
 
     // endregion
 
-    private fun mockProgram(
+    private suspend fun mockProgram(
         eventLabel: String? = null,
         eventsLabel: String? = null,
         enrollmentLabel: String? = null,
@@ -269,11 +269,11 @@ class CustomLabelProviderImplTest {
                 .programModule()
                 .programs()
                 .uid(PROGRAM_UID)
-                .blockingGet(),
+                .suspendGet(),
         ) doReturn program
     }
 
-    private fun mockProgramStage(
+    private suspend fun mockProgramStage(
         eventLabel: String?,
         eventsLabel: String?,
     ) {
@@ -287,7 +287,7 @@ class CustomLabelProviderImplTest {
                 .programModule()
                 .programStages()
                 .uid(STAGE_UID)
-                .blockingGet(),
+                .suspendGet(),
         ) doReturn programStage
     }
 
