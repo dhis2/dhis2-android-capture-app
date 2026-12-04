@@ -1,5 +1,6 @@
 package org.dhis2.mobile.aggregates.data
 
+import kotlinx.coroutines.CancellationException
 import okio.Path.Companion.toPath
 import org.dhis2.bindings.FILE_NOT_FOUND
 import org.dhis2.commons.bindings.dataElement
@@ -1090,6 +1091,8 @@ internal class DataSetInstanceRepositoryImpl(
                 valueRepository.suspendSet(validValue)
             }
             Result.success(Unit)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (t: Throwable) {
             Result.failure(t)
         }
@@ -1338,6 +1341,8 @@ internal class DataSetInstanceRepositoryImpl(
                 )
             deleteStagedFile(path)
             Result.success(fileResourceUid)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (e: Exception) {
             Result.failure(e)
         }

@@ -1,8 +1,11 @@
 package org.dhis2.mobile.aggregates.data
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
+import okio.Path
 import org.dhis2.commons.periods.data.PeriodLabelProvider
 import org.hisp.dhis.android.core.D2
+import org.hisp.dhis.android.core.arch.helpers.ResourceContext
 import org.hisp.dhis.android.core.category.CategoryCombo
 import org.hisp.dhis.android.core.category.CategoryOption
 import org.hisp.dhis.android.core.category.CategoryOptionCombo
@@ -23,6 +26,7 @@ import org.mockito.kotlin.whenever
 import java.util.Date
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -437,4 +441,37 @@ class DataSetInstanceRepositoryImplTest {
                 .suspendIsEmpty(),
         ) doReturn true
     }
+
+    @Test
+    fun `Should not report a cancelled value save as a failure`() =
+        runTest {
+            whenever(
+                d2
+                    .dataValueModule()
+                    .dataValues()
+                    .value(
+                        period = periodId,
+                        organisationUnit = orgUnitUid,
+                        dataElement = "dataElementUid",
+                        categoryOptionCombo = categoryOptionComboUid,
+                        attributeOptionCombo = attrOptionComboUid,
+                        sourceDataSet = dataSetUid,
+                    ).suspendDeleteIfExist(),
+            ).thenAnswer { throw CancellationException("The screen was closed") }
+
+            assertFailsWith<CancellationException> {
+                repository.updateValue(periodId, orgUnitUid, attrOptionComboUid, "dataElementUid", categoryOptionComboUid, null, dataSetUid)
+            }
+        }
+
+    @Test
+    fun `Should not report a cancelled file upload as a failure`() =
+        runTest {
+            whenever(d2.fileResourceModule().fileResources().suspendProcessAndAdd(any<Path>(), any<ResourceContext>()))
+                .thenAnswer { throw CancellationException("The screen was closed") }
+
+            assertFailsWith<CancellationException> {
+                repository.uploadFile("/staged/file.png", "dataElementUid", dataSetUid, isImage = true)
+            }
+        }
 }
