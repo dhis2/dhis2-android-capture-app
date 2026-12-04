@@ -34,9 +34,19 @@ class SyncDataSetRepositoryImplTest {
 
             repository.uploadDataSet(DATA_SET_UID)
 
-            assertEquals(listOf<Any?>(DATA_SET_UID), instances.filters)
-            assertEquals(listOf<Any?>("ou1", "202401", "aoc1", "ou2", "202402", "aoc2"), dataValues.filters)
-            assertEquals(2, sdkFlow.collections)
+            assertEquals(listOf<Pair<String, Any?>>("byDataSetUid.eq" to DATA_SET_UID), instances.filters)
+            assertEquals(
+                listOf<Pair<String, Any?>>(
+                    "byOrganisationUnitUid.eq" to "ou1",
+                    "byPeriod.eq" to "202401",
+                    "byAttributeOptionComboUid.eq" to "aoc1",
+                    "byOrganisationUnitUid.eq" to "ou2",
+                    "byPeriod.eq" to "202402",
+                    "byAttributeOptionComboUid.eq" to "aoc2",
+                ),
+                dataValues.filters,
+            )
+            assertEquals(listOf(2), sdkFlow.collections)
         }
 
     @Test
@@ -48,8 +58,8 @@ class SyncDataSetRepositoryImplTest {
 
             repository.uploadCompleteRegistration(DATA_SET_UID)
 
-            assertEquals(listOf<Any?>(DATA_SET_UID), registrations.filters)
-            assertEquals(1, sdkFlow.collections)
+            assertEquals(listOf<Pair<String, Any?>>("byDataSetUid.eq" to DATA_SET_UID), registrations.filters)
+            assertEquals(listOf(1), sdkFlow.collections)
         }
 
     private fun instance(

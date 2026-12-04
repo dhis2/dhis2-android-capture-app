@@ -27,6 +27,8 @@ import org.hisp.dhis.android.core.server.LoginConfig
 import org.hisp.dhis.android.core.systeminfo.SystemInfo
 import org.hisp.dhis.android.core.user.oauth2.OAuth2Config
 import org.mockito.Mockito
+import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
@@ -395,6 +397,7 @@ class LoginRepositoryImplTest {
             // THEN
             verify(d2.dataStoreModule().localDataStore().value("analytics_permission")).suspendSet("true")
             verify(analyticActions).trackMatomoEvent(eq(USER_PROPERTY_SERVER), eq("version"), eq("2.42"))
+            verify(crashReportController).init()
             verify(crashReportController).trackServer("2.42")
         }
 
@@ -406,7 +409,9 @@ class LoginRepositoryImplTest {
 
             // THEN
             verify(d2.dataStoreModule().localDataStore().value("analytics_permission")).suspendSet("false")
+            verify(analyticActions, never()).trackMatomoEvent(any(), any(), any())
             verify(crashReportController, never()).init()
+            verify(crashReportController, never()).trackServer(anyOrNull())
         }
 
     private fun givenActiveAccountWith(authorizationType: AuthorizationType) {
