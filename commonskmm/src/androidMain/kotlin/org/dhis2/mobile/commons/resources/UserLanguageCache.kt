@@ -44,12 +44,12 @@ class UserLanguageCache(
             .dataStoreModule()
             .localDataStore()
             .value(OVERRIDE_LANGUAGE_KEY)
-            .blockingGet()
+            .blockingGet() // conventions:allow no suspend: commons calls this synchronously
             ?.value()
             ?: d2
                 .settingModule()
                 .userSettings()
-                .blockingGet()
+                .blockingGet() // conventions:allow no suspend: commons calls this synchronously
                 ?.keyUiLocale()
 
     private fun store(

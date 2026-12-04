@@ -121,7 +121,7 @@ class DataSetInstanceRepositoryImplTest {
                     .dataElementModule()
                     .dataElements()
                     .uid(any())
-                    .blockingGet(),
+                    .suspendGet(),
             ) doReturn mockedDataElement
 
             whenever(
@@ -130,7 +130,7 @@ class DataSetInstanceRepositoryImplTest {
                     .categoryOptionCombos()
                     .withCategoryOptions()
                     .uid(any())
-                    .blockingGet(),
+                    .suspendGet(),
             ) doReturn mockedCategoryOptionCombo
 
             whenever(
@@ -139,7 +139,7 @@ class DataSetInstanceRepositoryImplTest {
                     .dataSets()
                     .withCompulsoryDataElementOperands()
                     .uid(any())
-                    .blockingGet(),
+                    .suspendGet(),
             ) doReturn null
 
             val mockedCategoryCombo: CategoryCombo =
@@ -151,7 +151,7 @@ class DataSetInstanceRepositoryImplTest {
                     .categoryModule()
                     .categoryCombos()
                     .uid(any())
-                    .blockingGet(),
+                    .suspendGet(),
             ) doReturn mockedCategoryCombo
 
             val result = repository.dataElementInfo("dataSetUid", "dataElementUid", "catOptComboUid")
@@ -187,7 +187,7 @@ class DataSetInstanceRepositoryImplTest {
                     .dataElementModule()
                     .dataElements()
                     .uid(any())
-                    .blockingGet(),
+                    .suspendGet(),
             ) doReturn mockedDataElement
 
             whenever(
@@ -196,7 +196,7 @@ class DataSetInstanceRepositoryImplTest {
                     .categoryOptionCombos()
                     .withCategoryOptions()
                     .uid(any())
-                    .blockingGet(),
+                    .suspendGet(),
             ) doReturn mockedCategoryOptionCombo
 
             whenever(
@@ -205,7 +205,7 @@ class DataSetInstanceRepositoryImplTest {
                     .dataSets()
                     .withCompulsoryDataElementOperands()
                     .uid(any())
-                    .blockingGet(),
+                    .suspendGet(),
             ) doReturn null
 
             val mockedCategoryCombo: CategoryCombo =
@@ -217,7 +217,7 @@ class DataSetInstanceRepositoryImplTest {
                     .categoryModule()
                     .categoryCombos()
                     .uid(any())
-                    .blockingGet(),
+                    .suspendGet(),
             ) doReturn mockedCategoryCombo
 
             val result = repository.dataElementInfo("dataSetUid", "dataElementUid", "catOptComboUid")
@@ -237,16 +237,16 @@ class DataSetInstanceRepositoryImplTest {
                 attrOptionComboUid = attrOptionComboUid,
             )
 
-            verify(d2.periodModule().periodHelper()).blockingGetPeriodForPeriodId(any())
+            verify(d2.periodModule().periodHelper()).suspendGetPeriodForPeriodId(any())
         }
 
-    private fun mockGetDataSetInstanceMethodInnerCalls() {
+    private suspend fun mockGetDataSetInstanceMethodInnerCalls() {
         whenever(
             d2
                 .dataSetModule()
                 .dataSets()
                 .uid(any())
-                .blockingGet(),
+                .suspendGet(),
         ) doReturn mockedDataSet
 
         whenever(
@@ -254,7 +254,7 @@ class DataSetInstanceRepositoryImplTest {
                 .categoryModule()
                 .categoryCombos()
                 .uid(any())
-                .blockingGet(),
+                .suspendGet(),
         ) doReturn mockedCategoryCombo
 
         whenever(
@@ -285,11 +285,11 @@ class DataSetInstanceRepositoryImplTest {
                 .byPeriodId()
                 .eq(periodId)
                 .one()
-                .blockingGet(),
+                .suspendGet(),
         ) doReturn null
 
         whenever(
-            d2.periodModule().periodHelper().blockingGetPeriodForPeriodId(periodId),
+            d2.periodModule().periodHelper().suspendGetPeriodForPeriodId(periodId),
         ) doReturn mockedPeriod
 
         whenever(
@@ -297,7 +297,7 @@ class DataSetInstanceRepositoryImplTest {
         ) doReturn mock()
 
         whenever(
-            d2.dataSetModule().dataSetInstanceService().blockingGetEditableStatus(
+            d2.dataSetModule().dataSetInstanceService().suspendGetEditableStatus(
                 dataSetUid,
                 periodId,
                 orgUnitUid,
@@ -434,7 +434,7 @@ class DataSetInstanceRepositoryImplTest {
                 .eq(attrOptionComboUid)
                 .byDeleted()
                 .isFalse
-                .blockingIsEmpty(),
+                .suspendIsEmpty(),
         ) doReturn true
     }
 }

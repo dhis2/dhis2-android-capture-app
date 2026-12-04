@@ -66,7 +66,7 @@ internal class DataSetInstanceRepositoryImpl(
                 .dataSetModule()
                 .dataSets()
                 .uid(dataSetUid)
-                .blockingGet()
+                .suspendGet()
 
         val catComboUid = dataSet?.categoryCombo()?.uid()
         val isDefaultCatCombo =
@@ -74,7 +74,7 @@ internal class DataSetInstanceRepositoryImpl(
                 .categoryModule()
                 .categoryCombos()
                 .uid(catComboUid)
-                .blockingGet()
+                .suspendGet()
                 ?.isDefault
 
         val dataSetDTOCustomTitle = dataSet?.displayOptions()?.customText()
@@ -86,10 +86,10 @@ internal class DataSetInstanceRepositoryImpl(
                 .byPeriodId()
                 .eq(periodId)
                 .one()
-                .blockingGet() ?: d2
+                .suspendGet() ?: d2
                 .periodModule()
                 .periodHelper()
-                .blockingGetPeriodForPeriodId(periodId)
+                .suspendGetPeriodForPeriodId(periodId)
 
         val periodLabel =
             periodLabelProvider(
@@ -105,7 +105,7 @@ internal class DataSetInstanceRepositoryImpl(
             d2
                 .dataSetModule()
                 .dataSetInstanceService()
-                .blockingGetEditableStatus(
+                .suspendGetEditableStatus(
                     dataSetUid,
                     periodId,
                     orgUnitUid,
@@ -125,7 +125,7 @@ internal class DataSetInstanceRepositoryImpl(
                                                 .categoryModule()
                                                 .categoryOptionCombos()
                                                 .uid(attrOptionComboUid)
-                                                .blockingGet()
+                                                .suspendGet()
                                                 ?.displayName() ?: attrOptionComboUid,
                                         )
 
@@ -135,7 +135,7 @@ internal class DataSetInstanceRepositoryImpl(
                                                 .organisationUnitModule()
                                                 .organisationUnits()
                                                 .uid(orgUnitUid)
-                                                .blockingGet()
+                                                .suspendGet()
                                                 ?.displayName() ?: orgUnitUid,
                                         )
 
@@ -145,13 +145,13 @@ internal class DataSetInstanceRepositoryImpl(
                                                 .categoryModule()
                                                 .categoryOptionCombos()
                                                 .uid(attrOptionComboUid)
-                                                .blockingGet()
+                                                .suspendGet()
                                                 ?.displayName() ?: attrOptionComboUid,
                                             d2
                                                 .organisationUnitModule()
                                                 .organisationUnits()
                                                 .uid(orgUnitUid)
-                                                .blockingGet()
+                                                .suspendGet()
                                                 ?.displayName() ?: orgUnitUid,
                                         )
 
@@ -162,7 +162,7 @@ internal class DataSetInstanceRepositoryImpl(
                                                 .organisationUnitModule()
                                                 .organisationUnits()
                                                 .uid(orgUnitUid)
-                                                .blockingGet()
+                                                .suspendGet()
                                                 ?.displayName() ?: orgUnitUid,
                                         )
 
@@ -173,7 +173,7 @@ internal class DataSetInstanceRepositoryImpl(
                                                 .categoryModule()
                                                 .categoryOptionCombos()
                                                 .uid(attrOptionComboUid)
-                                                .blockingGet()
+                                                .suspendGet()
                                                 ?.displayName() ?: attrOptionComboUid,
                                         )
 
@@ -198,7 +198,7 @@ internal class DataSetInstanceRepositoryImpl(
                 period = periodId,
                 organisationUnit = orgUnitUid,
                 attributeOptionCombo = attrOptionComboUid,
-            ).blockingGet()
+            ).suspendGet()
             ?.toDataSetDetails(
                 dataSetUid = dataSetUid,
                 periodLabel = periodLabel,
@@ -216,14 +216,14 @@ internal class DataSetInstanceRepositoryImpl(
                     .organisationUnitModule()
                     .organisationUnits()
                     .uid(orgUnitUid)
-                    .blockingGet()
+                    .suspendGet()
                     ?.displayName() ?: orgUnitUid,
             catOptionComboLabel =
                 d2
                     .categoryModule()
                     .categoryOptionCombos()
                     .uid(attrOptionComboUid)
-                    .blockingGet()
+                    .suspendGet()
                     ?.displayName()
                     ?.takeIf { isDefaultCatCombo != true },
             isCompleted = isComplete(dataSetUid, periodId, orgUnitUid, attrOptionComboUid),
@@ -237,14 +237,14 @@ internal class DataSetInstanceRepositoryImpl(
             .sections()
             .byDataSetUid()
             .eq(dataSetUid)
-            .blockingGet()
+            .suspendGet()
             .map { section ->
                 section.toDataSetSection(
                     misconfiguredRows(dataSetUid, section.uid()),
                 )
             }
 
-    private fun misconfiguredRows(
+    private suspend fun misconfiguredRows(
         dataSetUid: String,
         sectionUid: String,
     ): List<String> {
@@ -254,7 +254,7 @@ internal class DataSetInstanceRepositoryImpl(
                 .dataSets()
                 .withDataSetElements()
                 .uid(dataSetUid)
-                .blockingGet()
+                .suspendGet()
                 ?.dataSetElements()
                 ?.associate {
                     it.dataElement().uid() to it.categoryCombo()?.uid()
@@ -265,7 +265,7 @@ internal class DataSetInstanceRepositoryImpl(
             .sections()
             .withDataElements()
             .uid(sectionUid)
-            .blockingGet()
+            .suspendGet()
             ?.dataElements()
             ?.mapNotNull {
                 val catComboUid = dataSetElements[it.uid()] ?: it.categoryCombo().uid()
@@ -275,7 +275,7 @@ internal class DataSetInstanceRepositoryImpl(
                         .categoryCombos()
                         .withCategories()
                         .uid(catComboUid)
-                        .blockingGet()
+                        .suspendGet()
                         ?.categories()
                         .isNullOrEmpty()
                 if (emptyCategory) {
@@ -305,7 +305,7 @@ internal class DataSetInstanceRepositoryImpl(
             .eq(attrOptionComboUid)
             .byDeleted()
             .isFalse
-            .blockingIsEmpty()
+            .suspendIsEmpty()
 
     override suspend fun isEditable(
         dataSetUid: String,
@@ -332,7 +332,7 @@ internal class DataSetInstanceRepositoryImpl(
             .dataSetModule()
             .dataSets()
             .uid(dataSetUid)
-            .blockingGet()
+            .suspendGet()
             ?.let {
                 DataSetRenderingConfig(
                     useVerticalTabs =
@@ -358,7 +358,7 @@ internal class DataSetInstanceRepositoryImpl(
                         .categories()
                         .withCategoryOptions()
                         .uid(categoryUid)
-                        .blockingGet()
+                        .suspendGet()
                         ?.categoryOptions()
                 catOptions?.mapNotNull { it.uid() }
             }.fold(listOf(listOf<String>())) { acc, list ->
@@ -376,7 +376,7 @@ internal class DataSetInstanceRepositoryImpl(
                         .eq(categoryCombinationUid)
                         .byCategoryOptions(categoryOptions)
                         .one()
-                        .blockingGet()
+                        .suspendGet()
                         ?.uid()
                 } else {
                     categoryOptions.joinToString("_")
@@ -407,7 +407,7 @@ internal class DataSetInstanceRepositoryImpl(
                 .eq(dataElementUid)
                 .byCategoryOptionCombo()
                 .eq(categoryOptionComboUid)
-                .blockingGet()
+                .suspendGet()
                 .mapNotNull {
                     it.conflict()
                 }
@@ -423,7 +423,7 @@ internal class DataSetInstanceRepositoryImpl(
                     categoryOptionCombo = categoryOptionComboUid,
                     attributeOptionCombo = attrOptionComboUid,
                     sourceDataSet = dataSetUid,
-                ).blockingGet()
+                ).suspendGet()
                 ?.syncState()
 
         return when (syncState) {
@@ -447,7 +447,7 @@ internal class DataSetInstanceRepositoryImpl(
                 .withDataSetElements()
                 .withCompulsoryDataElementOperands()
                 .uid(dataSetUid)
-                .blockingGet()
+                .suspendGet()
 
         val compulsoryDataElements =
             dataSet
@@ -467,7 +467,7 @@ internal class DataSetInstanceRepositoryImpl(
                         .dataElementModule()
                         .dataElements()
                         .uid(dataSetElement.dataElement().uid())
-                        .blockingGet()
+                        .suspendGet()
                         ?.let { dataElement ->
                             CellElement(
                                 uid = dataElement.uid(),
@@ -494,7 +494,7 @@ internal class DataSetInstanceRepositoryImpl(
                 .withDataElements()
                 .withIndicators()
                 .uid(sectionUid)
-                .blockingGet()
+                .suspendGet()
                 ?.greyedFields()
                 ?.mapNotNull {
                     val dataElementUid = it.dataElement()?.uid() ?: return@mapNotNull null
@@ -506,7 +506,7 @@ internal class DataSetInstanceRepositoryImpl(
                             .categoryOptionCombos()
                             .withCategoryOptions()
                             .uid(categoryOptionComboUid)
-                            .blockingGet()
+                            .suspendGet()
                             ?.categoryOptions()
                             ?.map { it.uid() } ?: emptyList()
 
@@ -521,7 +521,7 @@ internal class DataSetInstanceRepositoryImpl(
             d2
                 .dataSetModule()
                 .dataSetInstanceService()
-                .blockingGetEditableStatus(
+                .suspendGetEditableStatus(
                     dataSetUid,
                     periodId,
                     orgUnitUid,
@@ -540,7 +540,7 @@ internal class DataSetInstanceRepositoryImpl(
                             .withCategoryOptions()
                             .byCategoryComboUid()
                             .eq(it.categoryComboUid)
-                            .blockingGet()
+                            .suspendGet()
 
                     val categoryOptionCombosWithNoAccess =
                         categoryOptionCombos.mapNotNull { categoryOptionCombo ->
@@ -550,7 +550,7 @@ internal class DataSetInstanceRepositoryImpl(
                                     .categoryOptions()
                                     .byUid()
                                     .`in`(categoryOptionCombo.categoryOptions?.map { categoryOption -> categoryOption.uid })
-                                    .blockingGet()
+                                    .suspendGet()
 
                             if (options.any { option -> !option.access.data.write }) {
                                 categoryOptionCombo.uid
@@ -576,7 +576,7 @@ internal class DataSetInstanceRepositoryImpl(
             .dataSetModule()
             .sections()
             .uid(sectionUid)
-            .blockingGet()
+            .suspendGet()
             ?.let { section ->
                 DataSetInstanceSectionConfiguration(
                     showRowTotals = section.showRowTotals() == true,
@@ -612,7 +612,7 @@ internal class DataSetInstanceRepositoryImpl(
                             .byDataSetUid()
                             .eq(dataSetUid)
                             .uid(sectionUid)
-                            .blockingGet()
+                            .suspendGet()
                             ?.dataElements()
                             ?.mapNotNull { it.uid() }
 
@@ -636,7 +636,7 @@ internal class DataSetInstanceRepositoryImpl(
                 .dataSetModule()
                 .sections()
                 .uid(sectionUid)
-                .blockingGet()
+                .suspendGet()
 
         val pivotedCategoryUid = sectionData?.displayOptions()?.pivotedCategory()
         val disableGrouping = sectionData?.disableDataElementAutoGroup() == true
@@ -663,7 +663,7 @@ internal class DataSetInstanceRepositoryImpl(
                         .categoryCombos()
                         .withCategories()
                         .uid(catComboUid)
-                        .blockingGet()!!
+                        .suspendGet()!!
 
                 if (catCombo.categories()?.isEmpty() == true) return@mapIndexedNotNull null
 
@@ -715,7 +715,7 @@ internal class DataSetInstanceRepositoryImpl(
                 .`in`(catComboUids)
                 .withCategories()
                 .orderByDisplayName(RepositoryScope.OrderByDirection.ASC)
-                .blockingGet()
+                .suspendGet()
                 .mapNotNull { catCombo ->
                     if (catCombo.categories()?.isEmpty() == true) return@mapNotNull null
                     val subGroups =
@@ -804,7 +804,7 @@ internal class DataSetInstanceRepositoryImpl(
                     .byDataSetUid()
                     .eq(dataSetUid)
                     .withDataElements()
-                    .blockingGet()
+                    .suspendGet()
                     .associate {
                         it.uid() to it.dataElements()?.map { dataElement -> dataElement.uid() }
                     }
@@ -820,7 +820,7 @@ internal class DataSetInstanceRepositoryImpl(
                     .eq(orgUnitUid)
                     .byAttributeOptionCombo()
                     .eq(catOptCombo)
-                    .blockingGet()
+                    .suspendGet()
                     .mapNotNull { dataValueConflict ->
                         dataValueConflict.dataElement()?.let { dataElementUid ->
                             sections.filter { it.value?.contains(dataElementUid) == true }.keys
@@ -835,14 +835,14 @@ internal class DataSetInstanceRepositoryImpl(
         }
     }
 
-    private fun pivotedHeaders(pivotedCategoryUid: String?) =
+    private suspend fun pivotedHeaders(pivotedCategoryUid: String?) =
         pivotedCategoryUid?.let {
             d2
                 .categoryModule()
                 .categories()
                 .withCategoryOptions()
                 .uid(it)
-                .blockingGet()
+                .suspendGet()
                 ?.categoryOptions()
                 ?.map { catOption ->
                     CellElement(
@@ -868,7 +868,7 @@ internal class DataSetInstanceRepositoryImpl(
                 .dataElementModule()
                 .dataElements()
                 .uid(dataElementUid)
-                .blockingGet()
+                .suspendGet()
         if (dataElement?.valueType()?.isNumeric != true) return null
 
         val legendsSet =
@@ -877,7 +877,7 @@ internal class DataSetInstanceRepositoryImpl(
                 .dataElements()
                 .withLegendSets()
                 .uid(dataElementUid)
-                .blockingGet()
+                .suspendGet()
                 ?.legendSets()
 
         if (legendsSet.isNullOrEmpty()) return null
@@ -893,7 +893,7 @@ internal class DataSetInstanceRepositoryImpl(
                     categoryOptionCombo = categoryOptionComboUid,
                     attributeOptionCombo = attrOptionComboUid,
                     sourceDataSet = sourceDataSetUid,
-                ).blockingGet()
+                ).suspendGet()
                 ?.value()
                 ?.toDoubleOrNull()
 
@@ -910,12 +910,12 @@ internal class DataSetInstanceRepositoryImpl(
                 .byEndValue()
                 .biggerOrEqualTo(value)
                 .one()
-                .blockingGet()
+                .suspendGet()
 
         return Pair(valueLegend?.color(), valueLegend?.displayName())
     }
 
-    private fun getTableGroupHeaders(
+    private suspend fun getTableGroupHeaders(
         catComboUid: String,
         categoryUids: List<String>,
         pivotedCategoryUid: String?,
@@ -928,7 +928,7 @@ internal class DataSetInstanceRepositoryImpl(
                     .categories()
                     .withCategoryOptions()
                     .uid(categoryUid)
-                    .blockingGet()
+                    .suspendGet()
                     ?.categoryOptions() ?: emptyList()
 
             if (categoryOptions.isNotEmpty()) {
@@ -947,7 +947,7 @@ internal class DataSetInstanceRepositoryImpl(
                     .categoryOptionCombos()
                     .byCategoryComboUid()
                     .eq(categoryUid)
-                    .blockingGet()
+                    .suspendGet()
                     .map {
                         CellElement(
                             uid = it.uid(),
@@ -975,7 +975,7 @@ internal class DataSetInstanceRepositoryImpl(
                     .categories()
                     .withCategoryOptions()
                     .uid(pivotedCategoryUid)
-                    .blockingGet()
+                    .suspendGet()
                     ?.categoryOptions()
                     ?.map { it.uid() }
             } ?: emptyList()
@@ -993,7 +993,7 @@ internal class DataSetInstanceRepositoryImpl(
             .eq(attrOptionComboUid)
             .byDataElementUid()
             .`in`(dataElementUids)
-            .blockingGet()
+            .suspendGet()
             .map {
                 val key =
                     if (pivotedCategoryUid.isNullOrEmpty()) {
@@ -1005,7 +1005,7 @@ internal class DataSetInstanceRepositoryImpl(
                                 .categoryOptionCombos()
                                 .withCategoryOptions()
                                 .uid(it.categoryOptionCombo())
-                                .blockingGet()
+                                .suspendGet()
                                 ?.categoryOptions()
                                 ?.map { categoryOption -> categoryOption.uid() }
                                 ?: emptyList()
@@ -1041,7 +1041,7 @@ internal class DataSetInstanceRepositoryImpl(
             categoryOptionComboUid,
             attrOptionComboUid,
             sourceDataSetUid,
-        ).blockingGet()
+        ).suspendGet()
         ?.value()
 
     override suspend fun updateValue(
@@ -1071,14 +1071,14 @@ internal class DataSetInstanceRepositoryImpl(
                 .dataElementModule()
                 .dataElements()
                 .uid(dataElementUid)
-                .blockingGet()
+                .suspendGet()
 
         val validator = dataElement?.valueType()?.validator
         val fieldMask = dataElement?.fieldMask()
 
         return try {
             if (value.isNullOrEmpty()) {
-                valueRepository.blockingDeleteIfExist()
+                valueRepository.suspendDeleteIfExist()
             } else {
                 val validValue = validator?.validate(value)?.getOrThrow()
                 fieldMask?.let { mask ->
@@ -1087,7 +1087,7 @@ internal class DataSetInstanceRepositoryImpl(
                         return Result.failure(fieldMaskValidation.failure)
                     }
                 }
-                valueRepository.blockingSet(validValue)
+                valueRepository.suspendSet(validValue)
             }
             Result.success(Unit)
         } catch (t: Throwable) {
@@ -1105,21 +1105,21 @@ internal class DataSetInstanceRepositoryImpl(
                 .dataElementModule()
                 .dataElements()
                 .uid(dataElementUid)
-                .blockingGet()
+                .suspendGet()
         val categoryOptionCombo =
             d2
                 .categoryModule()
                 .categoryOptionCombos()
                 .withCategoryOptions()
                 .uid(categoryOptionComboUid)
-                .blockingGet()
+                .suspendGet()
         val isMandatory =
             d2
                 .dataSetModule()
                 .dataSets()
                 .withCompulsoryDataElementOperands()
                 .uid(dataSetUid)
-                .blockingGet()
+                .suspendGet()
                 ?.compulsoryDataElementOperands()
                 ?.any {
                     it.dataElement()?.uid() == dataElementUid &&
@@ -1163,7 +1163,7 @@ internal class DataSetInstanceRepositoryImpl(
                 .dataSets()
                 .withDataSetElements()
                 .uid(dataSetUid)
-                .blockingGet()
+                .suspendGet()
                 ?.dataSetElements()
                 ?.find { it.dataElement().uid() == dataElementUid }
         val categoryComboUid =
@@ -1178,7 +1178,7 @@ internal class DataSetInstanceRepositoryImpl(
                 .byCategoryComboUid()
                 .eq(categoryComboUid)
                 .byCategoryOptions(categoryOptions)
-                .blockingGet()
+                .suspendGet()
 
         check(categoryOptionCombos.isNotEmpty()) { "No category option combo found" }
         check(categoryOptionCombos.size <= 1) { "More than one category option combo found" }
@@ -1186,13 +1186,13 @@ internal class DataSetInstanceRepositoryImpl(
         return categoryOptionCombos.first().uid()
     }
 
-    private fun dataElementCategoryComboUid(dataElementUid: String?) =
+    private suspend fun dataElementCategoryComboUid(dataElementUid: String?) =
         dataElementUid?.let {
             d2
                 .dataElementModule()
                 .dataElements()
                 .uid(dataElementUid)
-                .blockingGet()
+                .suspendGet()
                 ?.categoryCombo()
                 ?.uid()
         }
@@ -1208,7 +1208,7 @@ internal class DataSetInstanceRepositoryImpl(
         .indicators()
         .byDataSetUid(dataSetUid)
         .bySectionUid(sectionUid)
-        .blockingGet()
+        .suspendGet()
         .associate { indicator ->
             (indicator.displayName() ?: indicator.uid()) to
                 d2
@@ -1233,7 +1233,7 @@ internal class DataSetInstanceRepositoryImpl(
         d2
             .dataSetModule()
             .dataSetInstanceService()
-            .blockingGetMissingMandatoryDataElementOperands(
+            .suspendGetMissingMandatoryDataElementOperands(
                 dataSetUid = dataSetUid,
                 periodId = periodId,
                 organisationUnitUid = orgUnitUid,
@@ -1249,7 +1249,7 @@ internal class DataSetInstanceRepositoryImpl(
         d2
             .dataSetModule()
             .dataSetInstanceService()
-            .blockingGetMissingMandatoryFieldsCombination(
+            .suspendGetMissingMandatoryFieldsCombination(
                 dataSetUid = dataSetUid,
                 periodId = periodId,
                 organisationUnitUid = orgUnitUid,
@@ -1267,7 +1267,7 @@ internal class DataSetInstanceRepositoryImpl(
                 .dataSetModule()
                 .dataSetCompleteRegistrations()
                 .value(periodId, orgUnitUid, dataSetUid, attributeOptionComboUid)
-                .blockingSet()
+                .suspendSet()
             Result.success(Unit)
         } catch (error: D2Error) {
             Result.failure(error)
@@ -1283,7 +1283,7 @@ internal class DataSetInstanceRepositoryImpl(
             .dataSetModule()
             .dataSetCompleteRegistrations()
             .value(periodId, orgUnitUid, dataSetUid, attributeOptionComboUid)
-            .blockingDeleteIfExist()
+            .suspendDeleteIfExist()
     }
 
     override suspend fun runValidationRules(
@@ -1332,7 +1332,7 @@ internal class DataSetInstanceRepositoryImpl(
             }
         return try {
             val fileResourceUid =
-                d2.fileResourceModule().fileResources().blockingProcessAndAdd(
+                d2.fileResourceModule().fileResources().suspendProcessAndAdd(
                     path.toPath(),
                     fileContext,
                 )
@@ -1348,10 +1348,10 @@ internal class DataSetInstanceRepositoryImpl(
             .fileResourceModule()
             .fileResources()
             .uid(fileUid)
-            .blockingGet()
+            .suspendGet()
             ?.path() ?: FILE_NOT_FOUND
 
-    private fun mapViolations(
+    private suspend fun mapViolations(
         violations: List<ValidationResultViolation>,
         dataSetUid: String,
         periodId: String,
@@ -1372,7 +1372,7 @@ internal class DataSetInstanceRepositoryImpl(
             )
         }
 
-    private fun mapDataElements(
+    private suspend fun mapDataElements(
         dataElementUids: Set<DataElementOperand>,
         dataSetUid: String,
         periodId: String,
@@ -1386,7 +1386,7 @@ internal class DataSetInstanceRepositoryImpl(
                     .dataElementModule()
                     .dataElements()
                     .uid(deOperand.dataElement()?.uid())
-                    .blockingGet()
+                    .suspendGet()
                     ?.let {
                         Pair(deOperand, it)
                     }
@@ -1398,14 +1398,14 @@ internal class DataSetInstanceRepositoryImpl(
                             .categoryOptionCombos()
                             .byUid()
                             .like(deOperand.categoryOptionCombo()?.uid())
-                            .blockingGet()
+                            .suspendGet()
                     } else {
                         d2
                             .categoryModule()
                             .categoryOptionCombos()
                             .byCategoryComboUid()
                             .like(de.categoryCombo().uid())
-                            .blockingGet()
+                            .suspendGet()
                     }
                 catOptCombos.forEach { catOptCombo ->
                     val value =
@@ -1419,7 +1419,7 @@ internal class DataSetInstanceRepositoryImpl(
                                     categoryOptionCombo = catOptCombo.uid(),
                                     attributeOptionCombo = attrOptionComboUid,
                                     sourceDataSet = dataSetUid,
-                                ).blockingExists() &&
+                                ).suspendExists() &&
                             d2
                                 .dataValueModule()
                                 .dataValues()
@@ -1430,7 +1430,7 @@ internal class DataSetInstanceRepositoryImpl(
                                     categoryOptionCombo = catOptCombo.uid(),
                                     attributeOptionCombo = attrOptionComboUid,
                                     sourceDataSet = dataSetUid,
-                                ).blockingGet()
+                                ).suspendGet()
                                 ?.deleted() != true
                         ) {
                             d2
@@ -1443,7 +1443,7 @@ internal class DataSetInstanceRepositoryImpl(
                                     categoryOptionCombo = catOptCombo.uid(),
                                     attributeOptionCombo = attrOptionComboUid,
                                     sourceDataSet = dataSetUid,
-                                ).blockingGet()
+                                ).suspendGet()
                                 ?.value() ?: "-"
                         } else {
                             "-"
@@ -1453,7 +1453,7 @@ internal class DataSetInstanceRepositoryImpl(
                             .categoryModule()
                             .categoryCombos()
                             .uid(catOptCombo.categoryCombo()?.uid())
-                            .blockingGet()
+                            .suspendGet()
                             ?.isDefault == true
                     dataToReview.add(
                         DataToReview(
@@ -1470,7 +1470,7 @@ internal class DataSetInstanceRepositoryImpl(
         return dataToReview
     }
 
-    private fun getDataElementInfoLabel(
+    private suspend fun getDataElementInfoLabel(
         dataElement: DataElement,
         coc: CategoryOptionCombo?,
     ): String {
@@ -1479,7 +1479,7 @@ internal class DataSetInstanceRepositoryImpl(
                 .categoryModule()
                 .categoryCombos()
                 .uid(coc?.categoryCombo()?.uid())
-                .blockingGet()
+                .suspendGet()
                 ?.isDefault == true
 
         val categoryOptionNames =
@@ -1488,7 +1488,7 @@ internal class DataSetInstanceRepositoryImpl(
                     .categoryModule()
                     .categories()
                     .uid(it.uid())
-                    .blockingGet()
+                    .suspendGet()
                     ?.displayName()
             } ?: emptyList()
 

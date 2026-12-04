@@ -116,14 +116,14 @@ class CustomLabelProviderImpl(
                     .programModule()
                     .programs()
                     .uid(programUid)
-                    .blockingGet()
+                    .suspendGet()
                     ?.displayEnrollmentsLabel()
             } else {
                 d2
                     .programModule()
                     .programs()
                     .uid(programUid)
-                    .blockingGet()
+                    .suspendGet()
                     ?.displayEnrollmentLabel()
             }
         }
@@ -143,7 +143,7 @@ class CustomLabelProviderImpl(
                     .trackedEntityModule()
                     .trackedEntityTypes()
                     .uid(teTypeUid)
-                    .blockingGet()
+                    .suspendGet()
             if (isPlural) {
                 teType?.displayTrackedEntityTypesLabel ?: teType?.displayName
             } else {
@@ -165,7 +165,7 @@ class CustomLabelProviderImpl(
                 .programModule()
                 .programs()
                 .uid(programUid)
-                .blockingGet()
+                .suspendGet()
                 ?.displayOrgUnitLabel()
         }
 
@@ -181,7 +181,7 @@ class CustomLabelProviderImpl(
                 .programModule()
                 .programs()
                 .uid(programUid)
-                .blockingGet()
+                .suspendGet()
                 ?.displayFollowUpLabel
         }
 
@@ -201,24 +201,24 @@ class CustomLabelProviderImpl(
         plural: String?,
     ) = if (quantity.isPlural) plural else singular
 
-    private fun programEventLabel(
+    private suspend fun programEventLabel(
         programUid: String,
         quantity: Int?,
     ) = d2
         .programModule()
         .programs()
         .uid(programUid)
-        .blockingGet()
+        .suspendGet()
         ?.let { eventLabel(quantity, it.displayEventLabel, it.displayEventsLabel) }
 
-    private fun programStageEventLabel(
+    private suspend fun programStageEventLabel(
         programStageUid: String,
         quantity: Int?,
     ) = d2
         .programModule()
         .programStages()
         .uid(programStageUid)
-        .blockingGet()
+        .suspendGet()
         ?.let { eventLabel(quantity, it.displayEventLabel, it.displayEventsLabel) }
 
     override suspend fun getCustomEventLabel(
@@ -255,7 +255,7 @@ class CustomLabelProviderImpl(
                 .programModule()
                 .programs()
                 .uid(programUid)
-                .blockingGet()
+                .suspendGet()
                 ?.displayProgramStageLabel
         }
 
@@ -283,7 +283,7 @@ class CustomLabelProviderImpl(
                 .programModule()
                 .programs()
                 .uid(programUid)
-                .blockingGet()
+                .suspendGet()
                 ?.displayRelationshipLabel
         }
 
