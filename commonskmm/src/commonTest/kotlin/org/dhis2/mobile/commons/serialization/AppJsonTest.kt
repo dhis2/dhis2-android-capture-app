@@ -107,4 +107,10 @@ class AppJsonTest {
         assertEquals("\"SELECTION\"", appJson.encodeToString(FilterType.SELECTION))
         assertEquals(FilterType.ALL, appJson.decodeFromString<FilterType>("\"ALL\""))
     }
+
+    /** The analytics org unit filter type is stored as the bare enum name, with no quotes. */
+    @Test
+    fun decodesAnUnquotedTopLevelEnumName() {
+        assertEquals(FilterType.ALL, appJson.decodeFromString<FilterType>("ALL"))
+    }
 }
