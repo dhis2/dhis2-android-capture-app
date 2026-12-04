@@ -13,6 +13,7 @@ import org.dhis2.form.R
 import org.dhis2.form.data.EnrollmentRepository.Companion.ENROLLMENT_DATE_UID
 import org.dhis2.form.model.ActionType
 import org.dhis2.form.model.FieldUiModel
+import org.dhis2.form.model.InvalidCategorySelection
 import org.dhis2.form.model.OptionSetConfiguration
 import org.dhis2.form.model.RowAction
 import org.dhis2.form.model.SectionUiModelImpl
@@ -42,7 +43,7 @@ class FormRepositoryImpl(
 ) : FormRepository {
     private var completionPercentage: Float = 0f
     private val itemsWithError: MutableList<RowAction> = mutableListOf()
-    private val invalidatedFieldErrors: MutableMap<String, String> = mutableMapOf()
+    private val invalidCategorySelections: MutableMap<String, InvalidCategorySelection> = mutableMapOf()
     private val mandatoryItemsWithoutValue: MutableMap<String, String> = mutableMapOf()
     private var mandatoryFieldUids: Set<String> = emptySet()
     private var openedSectionUid: String? = null
@@ -58,8 +59,9 @@ class FormRepositoryImpl(
         dataEntryRepository.disableCollapsableSections()
 
     override suspend fun fetchFormItems(shouldOpenErrorLocation: Boolean): List<FieldUiModel> {
-        invalidatedFieldErrors.putAll(formValueStore.recoverInvalidAttributeOptionCombo())
+        invalidCategorySelections.putAll(formValueStore.recoverInvalidAttributeOptionCombo())
         itemList = dataEntryRepository.list().blockingFirst() ?: emptyList()
+        itemList = itemList.withInvalidCategorySelections()
         openedSectionUid = getInitialOpenedSection(shouldOpenErrorLocation)
         backupList = itemList
         return composeList()
@@ -81,7 +83,6 @@ class FormRepositoryImpl(
     override suspend fun composeList(skipProgramRules: Boolean): List<FieldUiModel> =
         itemList
             .applyRuleEffects(skipProgramRules)
-            .withInvalidatedFieldErrors()
             .mergeListWithErrorFields(itemsWithError)
             .also {
                 calculateCompletionPercentage(it)
@@ -662,14 +663,19 @@ class FormRepositoryImpl(
         )
     }
 
+    /**
+     * A category combo whose attribute option combo was cleared stays incomplete until the user
+     * selects a new one, even if every category looks selected.
+     */
     private fun hasMandatoryWarnings(fieldUiModel: FieldUiModel): Boolean =
-        fieldUiModel.eventCategories?.let { categories ->
-            val selectedOptionUids = fieldUiModel.value?.split(",").orEmpty()
-            fieldUiModel.mandatory &&
-                categories.any { category ->
-                    category.options.none { option -> option.uid in selectedOptionUids }
-                }
-        } ?: (fieldUiModel.mandatory && fieldUiModel.value.isNullOrEmpty())
+        fieldUiModel.uid in invalidCategorySelections ||
+            fieldUiModel.eventCategories?.let { categories ->
+                val selectedOptionUids = fieldUiModel.value?.split(",").orEmpty()
+                fieldUiModel.mandatory &&
+                    categories.any { category ->
+                        category.options.none { option -> option.uid in selectedOptionUids }
+                    }
+            } ?: (fieldUiModel.mandatory && fieldUiModel.value.isNullOrEmpty())
 
     private fun getNextItem(currentItemUid: String): String? {
         itemList.let { fields ->
@@ -842,27 +848,49 @@ class FormRepositoryImpl(
         value: String?,
         extraData: String?,
     ): StoreResult {
+        invalidCategorySelections[id]?.let { selection ->
+            // The options the user picks, even if they don't complete the combo yet, replace
+            // the ones kept selected.
+            invalidCategorySelections[id] =
+                selection.copy(validOptionUids = value.orEmpty().split(",").filter { it.isNotBlank() })
+        }
         if (keepsEmptyMandatoryValueInMemory(id, value)) {
             return StoreResult(id, ValueStoreResult.VALUE_HAS_NOT_CHANGED)
         }
         val result = formValueStore.save(id, value, extraData)
         if (result.valueStoreResult == ValueStoreResult.VALUE_CHANGED) {
-            invalidatedFieldErrors.remove(id)
+            invalidCategorySelections.remove(id)
             if (id == EventRepository.EVENT_REPORT_DATE_UID || id == EventRepository.EVENT_ORG_UNIT_UID) {
-                invalidatedFieldErrors.keys.removeAll { it.startsWith(EventRepository.EVENT_CATEGORY_COMBO_UID) }
+                invalidCategorySelections.keys.removeAll { it.startsWith(EventRepository.EVENT_CATEGORY_COMBO_UID) }
             }
         }
-        invalidatedFieldErrors.putAll(result.invalidatedFieldErrors)
+        invalidCategorySelections.putAll(result.invalidCategorySelections)
         if (result.contextDataChanged()) ruleEngineRepository?.refreshContext()
         return result
     }
 
-    private fun List<FieldUiModel>.withInvalidatedFieldErrors(): List<FieldUiModel> =
+    /**
+     * Keeps selected the options of a cleared category combo that are still valid or that the
+     * user picked, and shows the error only on the categories that have no option selected.
+     */
+    private fun List<FieldUiModel>.withInvalidCategorySelections(): List<FieldUiModel> =
         map { item ->
-            invalidatedFieldErrors[item.uid]
+            invalidCategorySelections[item.uid]
                 ?.takeIf { item.value.isNullOrEmpty() }
-                ?.let { error -> item.setError(error) }
-                ?: item
+                ?.let { selection ->
+                    val selectedOptionUids = selection.validOptionUids
+                    item
+                        .setValue(selectedOptionUids.joinToString(",").ifEmpty { null })
+                        .setEventCategories(
+                            item.eventCategories?.map { category ->
+                                category.copy(
+                                    error =
+                                        selection.categoryErrors[category.uid]
+                                            .takeIf { category.options.none { it.uid in selectedOptionUids } },
+                                )
+                            },
+                        ).let { field -> selection.fieldError?.let { field.setError(it) } ?: field }
+                } ?: item
         }
 
     override fun storeFile(
