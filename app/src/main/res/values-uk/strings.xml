@@ -187,15 +187,6 @@
     <string name="save">Зберегти</string>
     <string name="reserved_value">Зарезервовані значення</string>
 
-    <!--ABOUT-->
-    <string name="about_app">Версія додатку: %s</string>
-    <string name="about_sdk">Версія SDK: %s</string>
-    <string name="about_connected">Підключено до: %s</string>
-    <string name="about_user">Поточний користувач: %s</string>
-    <string name="about_more">Докладніше про цей додаток: читайте <a href="https://drive.google.com/open?id=1YHRBk6LSp6uROfs19-wCfQGc-rgl2f5iDrhCDasTR8M"> тут </a> що підтримується, а що не підтримується</string>
-    <string name="about_git">Ця та попередні версії цього додатку, а також вихідний код доступні на <a href="https://github.com/dhis2/dhis2-android-capture-app"> GitHub </a> . DHIS2 Android додаток ліцензується згідно з умовами GNU General Public License, опублікованої Free Software Foundation - див. <a href="http://www.gnu.org/licenses/gpl-3.0.html">http://www.gnu.org/licenses/gpl-3.0.html</a>.</string>
-    <string name="about_dev">Розроблено та підтримується  <a href="https://www.dhis2.org/"> DHIS2 </a>проєктом, який є частиною Університету Осло, <a href="https://www.mn.uio.no/ifi/english/"> факультету інформатики </a> .</string>
-    <string name="about_contact">Щоб отримати додаткову інформацію або отримати відповіді на запитання щодо цієї програми, напишіть на <a href="mailto:android@dhis2.org"> android@dhis2.org </a></string>
 
     <string name="search_program_not_selected">Оберіть програму, щоб розпочати реєстрацію</string>
     <string name="search_access_error">Ви не маєте необхідного дозволу</string>
@@ -363,7 +354,6 @@
     <string name="download_tei_error">Не вдалося завантажити вибраний %s.</string>
     <string name="filters_title_date">Дата</string>
     <string name="privacy_policy_title">Політика конфіденційності</string>
-    <string name="open_privacy_policy">Натисніть тут, щоб ознайомитися з нашою <a href=""> політикою конфіденційності </a></string>
     <string name="break_glass_error_v2">Ви не можете зареєструвати %s з інших організаційних підрозділів у цій програмі, оскільки вона закрита для Вас. Зверніться до свого адміністратора.</string>
     <string name="field_is_mandatory">Це поле обов\'язкове для заповнення</string>
     <string name="security_debugger_message">З міркувань безпеки цю версію додатку не можна використовувати з adb. Будь ласка, використовуйте навчальну версію.</string>

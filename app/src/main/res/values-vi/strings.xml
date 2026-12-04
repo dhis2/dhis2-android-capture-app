@@ -194,15 +194,6 @@
     <string name="save">Lưu</string>
     <string name="reserved_value">Giá trị dành riêng</string>
 
-    <!--ABOUT-->
-    <string name="about_app">Phiên bản Ứng dụng: %s</string>
-    <string name="about_sdk">Phiên bản SDK: %s</string>
-    <string name="about_connected">Đã kết nối đến: %s</string>
-    <string name="about_user">Người dùng hiện tại: %s</string>
-    <string name="about_more">Để tìm hiểu thêm về ứng dụng này: đọc <a href="https://drive.google.com/open?id=1YHRBk6LSp6uROfs19-wCfQGc-rgl2f5iDrhCDasTR8M">tại đây</a> để biết ứng dụng hỗ trợ và không hỗ trợ gì</string>
-    <string name="about_git">Phiên bản này và các phiên bản trước cùng với mã nguồn của ứng dụng có thể tìm được tại <a href="https://github.com/dhis2/dhis2-android-capture-app">GitHub</a>. DHIS2 Nhập với Android được cấp giấy phép theo Giấy phép Công cộng GNU được xuất bản bởi Tổ chức Phần mềm tự do - xem <a href="http://www.gnu.org/licenses/gpl-3.0.html">http://www.gnu.org/licenses/gpl-3.0.html</a>.</string>
-    <string name="about_dev">Phát triển và duy trì bởi dự án <a href="https://www.dhis2.org/">DHIS2</a>, thuộc trường Đại học Oslo, <a href="https://www.mn.uio.no/ifi/english/">Khoa Tin học</a>.</string>
-    <string name="about_contact">Để biết thêm thông tin hoặc hỏi về ứng dụng này, vui lòng gửi thư đến <a href="mailto:android@dhis2.org">android@dhis2.org</a></string>
 
     <string name="search_program_not_selected">Chọn một chương trình để đăng ký</string>
     <string name="search_access_error">Bạn không có quyền cần thiết</string>
@@ -371,7 +362,6 @@
     <string name="download_tei_error">%s đã chọn không thể tải xuống</string>
     <string name="filters_title_date">Ngày</string>
     <string name="privacy_policy_title">Chính Sách Bảo Mật</string>
-    <string name="open_privacy_policy">Bấm vào đây để kiểm tra<a href="">chính sách bảo mật</a></string>
     <string name="break_glass_error_v2">Bạn không thể đăng ký %stừ đơn vị khác vào chương trình này bởi vì nó được bảo vệ.\n Hãy liên hệ quản lý của bạn.</string>
     <string name="field_is_mandatory">Trường dữ liệu này bắt buộc</string>
     <string name="security_debugger_message">Vì lí do bảo mật, phiên bản ứng dụng này không cho phép sử dụng với adb. Vui lòng sử dụng phiên bản đào tạo.</string>

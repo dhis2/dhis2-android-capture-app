@@ -187,15 +187,6 @@
     <string name="save">حفظ</string>
     <string name="reserved_value">القيم المحجوزة</string>
 
-    <!--ABOUT-->
-    <string name="about_app">إصدار التطبيق: %s</string>
-    <string name="about_sdk">إصدار SDK: %s</string>
-    <string name="about_connected">مرتبط بـ: %s</string>
-    <string name="about_user">المستخدم الحالي: %s</string>
-    <string name="about_more">للمزيد حول هذا التطبيق: اقرأ <a href="https://drive.google.com/open?id=1YHRBk6LSp6uROfs19-wCfQGc-rgl2f5iDrhCDasTR8M">هنا</a> ما هو مدعوم وما هو غير مدعوم</string>
-    <string name="about_git">يتوفر هذا الإصدار والإصدارات السابقة من هذا التطبيق، بالإضافة إلى الكود على <a href="https://github.com/dhis2/dhis2-android-capture-app">GitHub</a>. تم ترخيص DHIS2 Android Capture بموجب شروط رخصة GNU General Public License كما نشرتها مؤسسة البرمجيات الحرة - انظر <a href="http://www.gnu.org/licenses/gpl-3.0.html">http://www.gnu.org/licenses/gpl-3.0.html</a></string>
-    <string name="about_dev">يتم تطويره وصيانته عبر مشروع <a href="https://www.dhis2.org/">DHIS2</a>، وهو جزء من جامعة أوسلو ، <a href="https://www.mn.uio.no/ifi/english/">قسم المعلوماتية</a>.</string>
-    <string name="about_contact">لمزيد من المعلومات أو الأسئلة حول هذا التطبيق ، يرجى الكتابة إلى <a href="mailto:android@dhis2.org">android@dhis2.org</a></string>
 
     <string name="search_program_not_selected">حدد برنامجاً لتمكين التسجيل</string>
     <string name="search_access_error">ليس لديك الإذن المطلوب</string>
@@ -364,7 +355,6 @@
     <string name="download_tei_error">تعذر تنزيل %s المحددة</string>
     <string name="filters_title_date">التاريخ</string>
     <string name="privacy_policy_title">سياسة الخصوصية</string>
-    <string name="open_privacy_policy">إنقر هنا للإطلاع على <a href=""> سياسة الخصوصية الخاصة بنا</a></string>
     <string name="field_is_mandatory">هذا الحقل إلزامي</string>
     <string name="security_debugger_message">لأسباب أمنية ، لا يُسمح باستخدام هذه النسخة من التطبيق مع adb. الرجاء استخدام نسخة هذا التطبيق المخصصة للتدريب.</string>
 
