@@ -89,7 +89,7 @@ class SearchTrackedEntityRepositoryImplTest {
                     .one(),
             ) doReturn mockOneRepository
 
-            whenever(mockOneRepository.blockingExists()) doReturn true
+            whenever(mockOneRepository.suspendExists()) doReturn true
 
             // When
             val result = repository.isTETypeAttribute(teType, attributeUid)
@@ -143,7 +143,7 @@ class SearchTrackedEntityRepositoryImplTest {
                     .one(),
             ) doReturn mockOneRepository
 
-            whenever(mockOneRepository.blockingExists()) doReturn false
+            whenever(mockOneRepository.suspendExists()) doReturn false
 
             // When
             val result = repository.isTETypeAttribute(teType, attributeUid)
@@ -170,7 +170,7 @@ class SearchTrackedEntityRepositoryImplTest {
                     .trackedEntityModule()
                     .trackedEntityAttributes()
                     .uid(attributeUid)
-                    .blockingGet(),
+                    .suspendGet(),
             ) doReturn attribute
 
             // When
@@ -202,7 +202,7 @@ class SearchTrackedEntityRepositoryImplTest {
                     .trackedEntityModule()
                     .trackedEntityAttributes()
                     .uid(attributeUid)
-                    .blockingGet(),
+                    .suspendGet(),
             ) doReturn attribute
 
             // When

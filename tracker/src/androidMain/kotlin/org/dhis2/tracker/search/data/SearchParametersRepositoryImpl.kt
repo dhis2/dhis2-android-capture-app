@@ -91,7 +91,7 @@ class SearchParametersRepositoryImpl(
             throw domainErrorMapper.mapToDomainError(d2Error)
         }
 
-    private fun getTrackedEntityAttributeByTrackedEntityType(
+    private suspend fun getTrackedEntityAttributeByTrackedEntityType(
         trackedEntityTypeAttribute: TrackedEntityTypeAttribute,
     ): TrackedEntityAttribute? =
         trackedEntityTypeAttribute.trackedEntityAttribute()?.uid()?.let { uid ->
@@ -99,10 +99,10 @@ class SearchParametersRepositoryImpl(
                 .trackedEntityModule()
                 .trackedEntityAttributes()
                 .uid(uid)
-                .blockingGet()
+                .suspendGet()
         }
 
-    private fun getTrackedEntityAttributesByTrackedEntityType(trackedEntityTypeUid: String): List<TrackedEntityTypeAttribute> =
+    private suspend fun getTrackedEntityAttributesByTrackedEntityType(trackedEntityTypeUid: String): List<TrackedEntityTypeAttribute> =
         d2
             .trackedEntityModule()
             .trackedEntityTypeAttributes()
@@ -110,18 +110,20 @@ class SearchParametersRepositoryImpl(
             .eq(trackedEntityTypeUid)
             .bySearchable()
             .isTrue
-            .blockingGet()
+            .suspendGet()
 
-    private fun getTrackedEntityAttributeByProgram(programTrackedEntityAttribute: ProgramTrackedEntityAttribute): TrackedEntityAttribute? =
+    private suspend fun getTrackedEntityAttributeByProgram(
+        programTrackedEntityAttribute: ProgramTrackedEntityAttribute,
+    ): TrackedEntityAttribute? =
         programTrackedEntityAttribute.trackedEntityAttribute()?.uid()?.let { uid ->
             d2
                 .trackedEntityModule()
                 .trackedEntityAttributes()
                 .uid(uid)
-                .blockingGet()
+                .suspendGet()
         }
 
-    private fun getSearchableProgramTrackedEntityAttributes(programUid: String): List<ProgramTrackedEntityAttribute> =
+    private suspend fun getSearchableProgramTrackedEntityAttributes(programUid: String): List<ProgramTrackedEntityAttribute> =
         d2
             .programModule()
             .programTrackedEntityAttributes()
@@ -129,7 +131,7 @@ class SearchParametersRepositoryImpl(
             .byProgram()
             .eq(programUid)
             .orderBySortOrder(RepositoryScope.OrderByDirection.ASC)
-            .blockingGet()
+            .suspendGet()
             .filter { programAttribute ->
                 val isSearchable = programAttribute.searchable()!!
                 val isUnique =
@@ -137,7 +139,7 @@ class SearchParametersRepositoryImpl(
                         .trackedEntityModule()
                         .trackedEntityAttributes()
                         .uid(programAttribute.trackedEntityAttribute()!!.uid())
-                        .blockingGet()
+                        .suspendGet()
                         ?.unique() == true
                 isSearchable || isUnique
             }
