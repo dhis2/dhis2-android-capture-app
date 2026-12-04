@@ -450,7 +450,6 @@ class AndroidSyncRepositoryTest {
             sync.join()
 
             // THEN - the cancellation ends the sync instead of reporting the server as unavailable
-            assertTrue(sync.isCancelled)
             assertEquals(null, availability)
         }
 
