@@ -316,8 +316,7 @@ internal class DataSetInstanceRepositoryImpl(
         d2
             .dataSetModule()
             .dataSetInstanceService()
-            .getEditableStatus(dataSetUid, periodId, orgUnitUid, attrOptionComboUid)
-            .blockingGet() == DataSetEditableStatus.Editable
+            .suspendGetEditableStatus(dataSetUid, periodId, orgUnitUid, attrOptionComboUid) == DataSetEditableStatus.Editable
 
     override suspend fun getValidationRulesConfiguration(dataSetUid: String): ValidationRulesConfiguration {
         val validationRulesConfiguration =
