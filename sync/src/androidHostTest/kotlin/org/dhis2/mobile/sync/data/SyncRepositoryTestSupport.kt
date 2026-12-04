@@ -21,36 +21,48 @@ internal fun d2Error(code: D2ErrorCode = D2ErrorCode.API_RESPONSE_PROCESS_ERROR)
 /**
  * A mocked SDK collection repository whose filters return the repository itself, as the SDK's
  * do. Deep stubs cannot stand in for it: they lose the generic type of `eq()` and fail with a
- * ClassCastException. [filters] keeps the values passed to every filter, in call order.
+ * ClassCastException. [filters] keeps every filter in call order, as the filter and operator
+ * names ("byUid.eq", "byProgramUids") paired with the value passed to them.
  */
 internal class FilterableRepository<R : Any>(
     type: Class<R>,
 ) {
-    val filters = mutableListOf<Any?>()
+    val filters = mutableListOf<Pair<String, Any?>>()
 
     val mock: R =
         Mockito.mock(type) { invocation ->
-            val returnType = invocation.method.returnType
+            val method = invocation.method
             when {
-                returnType != Any::class.java && returnType.isAssignableFrom(type) -> record(invocation.arguments)
-                returnType.simpleName.endsWith("FilterConnector") ->
-                    Mockito.mock(returnType) { filter -> record(filter.arguments) }
+                method.returnType != Any::class.java && method.returnType.isAssignableFrom(type) ->
+                    record(method.name, invocation.arguments)
+                method.returnType.simpleName.endsWith("FilterConnector") ->
+                    Mockito.mock(method.returnType) { filter -> record("${method.name}.${filter.method.name}", filter.arguments) }
                 else -> Mockito.RETURNS_DEFAULTS.answer(invocation)
             }
         }
 
-    private fun record(arguments: Array<Any?>): R {
-        arguments.forEach { argument ->
-            if (argument is Array<*>) filters.addAll(argument) else filters.add(argument)
-        }
+    private fun record(
+        filter: String,
+        arguments: Array<Any?>,
+    ): R {
+        val values = arguments.map { if (it is Array<*>) it.toList() else it }
+        filters += filter to (values.singleOrNull() ?: values)
         return mock
     }
 }
 
-/** Stands for an SDK upload or download flow and counts how many times it was collected. */
+/**
+ * Stands for SDK upload or download flows. [collections] holds, for each flow handed out and in
+ * the order they were handed out, how many times it was collected.
+ */
 internal class TrackedFlow {
-    var collections = 0
-        private set
+    private val counts = mutableListOf<Int>()
 
-    fun <T> flow(): Flow<T> = flow { collections++ }
+    val collections: List<Int> get() = counts.toList()
+
+    fun <T> flow(): Flow<T> {
+        val index = counts.size
+        counts += 0
+        return flow { counts[index]++ }
+    }
 }
