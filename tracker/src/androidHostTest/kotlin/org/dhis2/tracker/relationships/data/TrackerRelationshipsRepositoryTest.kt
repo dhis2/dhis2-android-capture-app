@@ -1,7 +1,9 @@
 package org.dhis2.tracker.relationships.data
 
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.dhis2.commons.resources.ResourceManager
+import org.dhis2.mobile.commons.coroutine.Dispatcher
 import org.dhis2.mobile.commons.providers.CustomLabelProvider
 import org.dhis2.tracker.data.ProfilePictureProvider
 import org.dhis2.tracker.relationships.relationshipSection1
@@ -68,6 +70,8 @@ class TrackerRelationshipsRepositoryTest {
                 profilePictureProvider = profilePictureProvider,
                 programUid = programUid,
                 customLabelProvider = customLabelProvider,
+                domainErrorMapper = mock(),
+                dispatcher = Dispatcher(UnconfinedTestDispatcher(), UnconfinedTestDispatcher(), UnconfinedTestDispatcher()),
             )
     }
 

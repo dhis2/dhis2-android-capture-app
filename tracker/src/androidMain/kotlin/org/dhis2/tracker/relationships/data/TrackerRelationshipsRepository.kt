@@ -1,6 +1,9 @@
 package org.dhis2.tracker.relationships.data
 
+import kotlinx.coroutines.withContext
 import org.dhis2.commons.resources.ResourceManager
+import org.dhis2.mobile.commons.coroutine.Dispatcher
+import org.dhis2.mobile.commons.error.DomainErrorMapper
 import org.dhis2.mobile.commons.providers.CustomLabelProvider
 import org.dhis2.tracker.data.ProfilePictureProvider
 import org.dhis2.tracker.relationships.model.RelationshipConstraintSide
@@ -29,8 +32,12 @@ class TrackerRelationshipsRepository(
     private val profilePictureProvider: ProfilePictureProvider,
     customLabelProvider: CustomLabelProvider,
     programUid: String,
-) : RelationshipsRepository(d2, resources, customLabelProvider, programUid) {
-    override suspend fun getRelationshipTypes(): List<RelationshipSection> {
+    domainErrorMapper: DomainErrorMapper,
+    dispatcher: Dispatcher,
+) : RelationshipsRepository(d2, resources, customLabelProvider, programUid, domainErrorMapper, dispatcher) {
+    override suspend fun getRelationshipTypes(): List<RelationshipSection> = withContext(dispatcher.io) { loadRelationshipTypes() }
+
+    private suspend fun loadRelationshipTypes(): List<RelationshipSection> {
         val tei =
             d2
                 .trackedEntityModule()
@@ -83,7 +90,10 @@ class TrackerRelationshipsRepository(
             }
     }
 
-    override suspend fun getRelationshipsGroupedByTypeAndSide(relationshipSection: RelationshipSection): RelationshipSection {
+    override suspend fun getRelationshipsGroupedByTypeAndSide(relationshipSection: RelationshipSection): RelationshipSection =
+        withContext(dispatcher.io) { loadRelationshipsGroupedByTypeAndSide(relationshipSection) }
+
+    private suspend fun loadRelationshipsGroupedByTypeAndSide(relationshipSection: RelationshipSection): RelationshipSection {
         val tei =
             d2
                 .trackedEntityModule()
@@ -143,7 +153,9 @@ class TrackerRelationshipsRepository(
         )
     }
 
-    override suspend fun getRelationships(): List<RelationshipModel> {
+    override suspend fun getRelationships(): List<RelationshipModel> = withContext(dispatcher.io) { loadRelationships() }
+
+    private suspend fun loadRelationships(): List<RelationshipModel> {
         val tei =
             d2
                 .trackedEntityModule()
