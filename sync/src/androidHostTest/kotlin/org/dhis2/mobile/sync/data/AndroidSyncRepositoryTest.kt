@@ -1,8 +1,11 @@
 package org.dhis2.mobile.sync.data
 
 import io.reactivex.Observable
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -46,6 +49,7 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -399,6 +403,72 @@ class AndroidSyncRepositoryTest {
 
             // THEN
             assertEquals(domainError, result.exceptionOrNull())
+        }
+
+    @Test
+    fun `Should upload events, tracked entities, data values and complete registrations`() =
+        runTest {
+            // GIVEN
+            val sdkFlow = TrackedFlow()
+            whenever(d2.eventModule().events().flowUpload()) doReturn sdkFlow.flow()
+            whenever(d2.trackedEntityModule().trackedEntityInstances().flowUpload()) doReturn sdkFlow.flow()
+            whenever(d2.dataValueModule().dataValues().flowUpload()) doReturn sdkFlow.flow()
+            whenever(d2.dataSetModule().dataSetCompleteRegistrations().flowUpload()) doReturn sdkFlow.flow()
+
+            // WHEN
+            val results = listOf(repository.uploadEvents(), repository.uploadTEIs(), repository.uploadDataValues())
+
+            // THEN
+            assertTrue(results.all { it.isSuccess })
+            assertEquals(4, sdkFlow.collections)
+        }
+
+    @Test
+    fun `Should map an SDK error thrown while uploading to a domain error`() =
+        runTest {
+            // GIVEN
+            val d2Error = d2Error()
+            val domainError = DomainError.ServerError("Upload failed")
+            whenever(d2.eventModule().events().flowUpload()) doReturn flow { throw d2Error }
+            whenever(domainErrorMapper.mapToDomainError(d2Error)) doReturn domainError
+
+            // WHEN & THEN
+            assertEquals(domainError, repository.uploadEvents().exceptionOrNull())
+        }
+
+    @Test
+    fun `Should not report a cancelled ping as an unavailable server`() =
+        runTest {
+            // GIVEN - the worker is stopped during the ping, which the SDK turns into a D2Error
+            lateinit var availability: Deferred<Boolean>
+            whenever(d2.systemInfoModule().ping().suspendGet()).thenAnswer {
+                availability.cancel()
+                throw d2Error(D2ErrorCode.API_UNSUCCESSFUL_RESPONSE)
+            }
+
+            // WHEN
+            availability = async { repository.isServerAvailable("SYNC_DATA") }
+
+            // THEN - the cancellation reaches the caller instead of a false availability
+            assertFailsWith<CancellationException> { availability.await() }
+        }
+
+    @Test
+    fun `Should flag, check and clear an unavailable periodic job`() =
+        runTest {
+            // GIVEN
+            val value = d2.dataStoreModule().localDataStore().value("SYNC_DATA")
+            whenever(value.suspendExists()) doReturn true
+
+            // WHEN
+            repository.setUnnavailableFlag("SYNC_DATA")
+            val flagged = repository.isPeriodicJobFlagged("SYNC_DATA")
+            repository.removeUnnavailableFlag("SYNC_DATA")
+
+            // THEN
+            assertTrue(flagged)
+            verify(value).suspendSet("unavailable")
+            verify(value).suspendDeleteIfExist()
         }
 
     private companion object {

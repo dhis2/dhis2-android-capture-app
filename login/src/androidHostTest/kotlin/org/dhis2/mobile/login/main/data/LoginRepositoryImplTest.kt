@@ -23,10 +23,13 @@ import org.hisp.dhis.android.core.common.AuthorizationType
 import org.hisp.dhis.android.core.configuration.internal.DatabaseAccount
 import org.hisp.dhis.android.core.maintenance.D2Error
 import org.hisp.dhis.android.core.maintenance.D2ErrorCode
+import org.hisp.dhis.android.core.server.LoginConfig
+import org.hisp.dhis.android.core.systeminfo.SystemInfo
 import org.hisp.dhis.android.core.user.oauth2.OAuth2Config
 import org.mockito.Mockito
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doThrow
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -50,6 +53,8 @@ class LoginRepositoryImplTest {
     private val loginErrorMessageProvider: LoginErrorMessageProvider = mock()
     private val d2ErrorMessageProvider: D2ErrorMessageProvider = mock()
     private val biometrics: BiometricActions = mock()
+    private val analyticActions: AnalyticActions = mock()
+    private val crashReportController: CrashReportController = mock()
     private val testDispatcher = StandardTestDispatcher()
 
     private val serverUrl = "https://test.server.org"
@@ -66,8 +71,8 @@ class LoginRepositoryImplTest {
             biometrics = biometrics,
             preferences = mock<PreferenceProvider>(),
             d2ErrorMessageProvider = d2ErrorMessageProvider,
-            crashReportController = mock<CrashReportController>(),
-            analyticActions = mock<AnalyticActions>(),
+            crashReportController = crashReportController,
+            analyticActions = analyticActions,
             openIdController = mock<OpenIdController>(),
             dispatcher = Dispatcher(testDispatcher, testDispatcher, testDispatcher),
             domainErrorMapper = domainErrorMapper,
@@ -326,6 +331,82 @@ class LoginRepositoryImplTest {
             // THEN
             assertTrue(result.isFailure)
             assertEquals(errorMessage, result.exceptionOrNull()?.message)
+        }
+
+    @Test
+    fun `GIVEN valid credentials WHEN logging in THEN the login succeeds`() =
+        runTest {
+            // GIVEN
+            whenever(d2.userModule().suspendLogIn("user", "pass", serverUrl)) doReturn mock()
+
+            // WHEN & THEN
+            assertTrue(repository.loginUser(serverUrl, "user", "pass").isSuccess)
+        }
+
+    @Test
+    fun `GIVEN the SDK rejects the credentials WHEN logging in THEN the mapped error is returned`() =
+        runTest {
+            // GIVEN
+            val d2Error = d2Error(D2ErrorCode.BAD_CREDENTIALS)
+            val mappedError = DomainError.AuthenticationError("Wrong credentials")
+            whenever(d2.userModule().suspendLogIn("user", "pass", serverUrl)).thenAnswer { throw d2Error }
+            whenever(domainErrorMapper.mapToDomainError(d2Error)) doReturn mappedError
+
+            // WHEN
+            val result = repository.loginUser(serverUrl, "user", "pass")
+
+            // THEN
+            assertEquals(mappedError, result.exceptionOrNull())
+        }
+
+    @Test
+    fun `GIVEN a reachable server WHEN its api version is requested THEN the version is returned`() =
+        runTest {
+            // GIVEN
+            whenever(d2.serverModule().suspendCheckServerUrl(serverUrl)) doReturn
+                Result.Success(LoginConfig(apiVersion = "2.42"))
+
+            // WHEN & THEN
+            assertEquals("2.42", repository.getServerApiVersion(serverUrl))
+        }
+
+    @Test
+    fun `GIVEN an unreachable server WHEN its api version is requested THEN no version is returned`() =
+        runTest {
+            // GIVEN
+            whenever(d2.serverModule().suspendCheckServerUrl(serverUrl)) doReturn
+                Result.Failure(d2Error(D2ErrorCode.SERVER_CONNECTION_ERROR))
+
+            // WHEN & THEN
+            assertEquals(null, repository.getServerApiVersion(serverUrl))
+        }
+
+    @Test
+    fun `GIVEN tracking is granted WHEN the permission is updated THEN it is stored and the server is tracked`() =
+        runTest {
+            // GIVEN
+            val systemInfo: SystemInfo = mock()
+            whenever(systemInfo.version()) doReturn "2.42"
+            whenever(d2.systemInfoModule().systemInfo().suspendGet()) doReturn systemInfo
+
+            // WHEN
+            repository.updateTrackingPermissions(granted = true)
+
+            // THEN
+            verify(d2.dataStoreModule().localDataStore().value("analytics_permission")).suspendSet("true")
+            verify(analyticActions).trackMatomoEvent(eq(USER_PROPERTY_SERVER), eq("version"), eq("2.42"))
+            verify(crashReportController).trackServer("2.42")
+        }
+
+    @Test
+    fun `GIVEN tracking is denied WHEN the permission is updated THEN it is stored and the server is not tracked`() =
+        runTest {
+            // WHEN
+            repository.updateTrackingPermissions(granted = false)
+
+            // THEN
+            verify(d2.dataStoreModule().localDataStore().value("analytics_permission")).suspendSet("false")
+            verify(crashReportController, never()).init()
         }
 
     private fun givenActiveAccountWith(authorizationType: AuthorizationType) {
