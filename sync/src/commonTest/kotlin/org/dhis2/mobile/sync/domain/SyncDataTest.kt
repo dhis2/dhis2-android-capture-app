@@ -10,8 +10,10 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class SyncDataTest {
@@ -40,6 +42,22 @@ class SyncDataTest {
             // nothing else in the app can recover from this on its own
             assertEquals(error, result.exceptionOrNull())
             verify(sessionRenewalNotifier).notifyRenewalRequired()
+        }
+
+    @Test
+    fun `GIVEN the sync is cancelled WHEN data is synced THEN no sync error is recorded`() =
+        runTest {
+            // GIVEN - WorkManager stops the worker while the sync is running
+            val cancellation = CancellationException("Worker stopped")
+            whenever(repository.isServerAvailable(any())).thenAnswer { throw cancellation }
+
+            // WHEN
+            val thrown = assertFailsWith<CancellationException> { syncData { } }
+
+            // THEN - the cancellation reaches the worker and is not stored as a failed sync
+            assertEquals(cancellation, thrown)
+            verify(repository, never()).saveDataSyncError(any())
+            verify(syncStatusController).finishSync()
         }
 
     @Test

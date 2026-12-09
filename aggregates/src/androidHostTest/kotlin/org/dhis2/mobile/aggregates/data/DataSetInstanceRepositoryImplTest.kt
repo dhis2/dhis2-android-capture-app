@@ -11,6 +11,7 @@ import org.hisp.dhis.android.core.common.ValueType
 import org.hisp.dhis.android.core.dataelement.DataElement
 import org.hisp.dhis.android.core.dataset.DataSet
 import org.hisp.dhis.android.core.dataset.DataSetEditableStatus
+import org.hisp.dhis.android.core.dataset.DataSetNonEditableReason
 import org.hisp.dhis.android.core.period.Period
 import org.hisp.dhis.android.core.period.PeriodType
 import org.mockito.Mockito
@@ -22,6 +23,8 @@ import org.mockito.kotlin.whenever
 import java.util.Date
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class DataSetInstanceRepositoryImplTest {
     private val d2: D2 = Mockito.mock(D2::class.java, Mockito.RETURNS_DEEP_STUBS)
@@ -55,6 +58,36 @@ class DataSetInstanceRepositoryImplTest {
             on { periodId() } doReturn periodId
             on { startDate() } doReturn Date()
             on { endDate() } doReturn Date()
+        }
+
+    @Test
+    fun shouldBeEditableWhenTheSdkReportsTheInstanceAsEditable() =
+        runTest {
+            whenever(
+                d2.dataSetModule().dataSetInstanceService().suspendGetEditableStatus(
+                    dataSetUid,
+                    periodId,
+                    orgUnitUid,
+                    attrOptionComboUid,
+                ),
+            ) doReturn DataSetEditableStatus.Editable
+
+            assertTrue(repository.isEditable(dataSetUid, periodId, orgUnitUid, attrOptionComboUid))
+        }
+
+    @Test
+    fun shouldNotBeEditableWhenTheSdkReportsAReason() =
+        runTest {
+            whenever(
+                d2.dataSetModule().dataSetInstanceService().suspendGetEditableStatus(
+                    dataSetUid,
+                    periodId,
+                    orgUnitUid,
+                    attrOptionComboUid,
+                ),
+            ) doReturn DataSetEditableStatus.NonEditable(DataSetNonEditableReason.CLOSED)
+
+            assertFalse(repository.isEditable(dataSetUid, periodId, orgUnitUid, attrOptionComboUid))
         }
 
     @Test
