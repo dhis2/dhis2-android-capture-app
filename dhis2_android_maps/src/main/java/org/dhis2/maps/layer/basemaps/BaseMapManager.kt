@@ -3,8 +3,8 @@ package org.dhis2.maps.layer.basemaps
 import android.content.Context
 import android.graphics.drawable.Drawable
 import androidx.appcompat.content.res.AppCompatResources
-import com.google.gson.Gson
 import org.dhis2.maps.R
+import org.dhis2.mobile.commons.serialization.appJson
 import org.maplibre.android.maps.Style
 
 const val OSM_LIGHT = "OSM Light"
@@ -87,5 +87,5 @@ class BaseMapManager(
             Style.Builder().fromUri(styleUrl)
         } ?: Style
             .Builder()
-            .fromJson(Gson().toJson(baseMapStyle.copy(glyphs = DEFAULT_GLYPH_URL)))
+            .fromJson(appJson.encodeToString(baseMapStyle.copy(glyphs = DEFAULT_GLYPH_URL)))
 }
