@@ -1,5 +1,7 @@
 package org.dhis2.maps.layer.basemaps
 
+import kotlinx.serialization.Serializable
+
 object BaseMapStyleBuilder {
     fun build(
         id: String,
@@ -85,6 +87,7 @@ object BaseMapStyleBuilder {
             }
 }
 
+@Serializable
 data class BaseMapStyle(
     val version: Int,
     val sources: Map<String, RasterTiles>,
@@ -102,12 +105,14 @@ data class Overlay(
     val attribution: String,
 )
 
+@Serializable
 data class RasterTiles(
     val type: String,
     val tiles: List<String>,
     val tileSize: Int,
 )
 
+@Serializable
 data class StyleLayers(
     val id: String,
     val type: String,
