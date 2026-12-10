@@ -1,9 +1,9 @@
 package org.dhis2.mobile.commons.featureconfig.data
 
-import com.google.gson.Gson
 import org.dhis2.mobile.commons.featureconfig.model.Feature
 import org.dhis2.mobile.commons.featureconfig.model.FeatureOptions
 import org.dhis2.mobile.commons.featureconfig.model.FeatureState
+import org.dhis2.mobile.commons.serialization.appJson
 import org.hisp.dhis.android.core.D2
 import timber.log.Timber
 
@@ -38,7 +38,7 @@ class FeatureConfigRepositoryImpl(
             .value(
                 "${featureState.feature.name}_extras",
             ).blockingSet(
-                Gson().toJson(featureState.extras),
+                featureState.extras.toStoredExtras(),
             )
     }
 
@@ -77,11 +77,17 @@ class FeatureConfigRepositoryImpl(
                 .blockingGet()
                 ?.value()
         return value?.let {
-            Gson()
-                .fromJson(
-                    value,
-                    FeatureOptions.ResponsiveHome::class.java,
-                ).totalItems
+            appJson.decodeFromString<FeatureOptions.ResponsiveHome>(it).totalItems
         }
     }
+
+    /**
+     * Each option is encoded with its own serializer, so the JSON has no `"type"` discriminator,
+     * and missing options are stored as the JSON literal `null`, as Gson wrote them.
+     */
+    private fun FeatureOptions?.toStoredExtras(): String =
+        when (this) {
+            is FeatureOptions.ResponsiveHome -> appJson.encodeToString(FeatureOptions.ResponsiveHome.serializer(), this)
+            null -> "null"
+        }
 }
