@@ -173,15 +173,6 @@
     <string name="save">Simpan</string>
     <string name="reserved_value">Nilai Cadangan</string>
 
-    <!--ABOUT-->
-    <string name="about_app">Versi Aplikasi: %s</string>
-    <string name="about_sdk">Versi SDK: %s</string>
-    <string name="about_connected">Terhubung ke: %s</string>
-    <string name="about_user">Pengguna saat ini: %s</string>
-    <string name="about_more">Lebih lanjut tentang aplikasi ini: baca <a href="https://drive.google.com/open?id=1YHRBk6LSp6uROfs19-wCfQGc-rgl2f5iDrhCDasTR8M"> di sini </a> apa yang didukung dan apa yang tidak didukung</string>
-    <string name="about_git">Versi aplikasi ini dan sebelumnya, serta kode sumber tersedia di <a href="https://github.com/dhis2/dhis2-android-capture-app"> GitHub </a> . DHIS2 Android Capture dilisensikan di bawah persyaratan Lisensi Publik Umum GNU yang diterbitkan oleh Free Software Foundation - lihat <a href="http://www.gnu.org/licenses/gpl-3.0.html"> http://www.gnu.org/licenses/gpl-3.0.html </a> .</string>
-    <string name="about_dev">Dikembangkan dan dikelola oleh proyek <a href="https://www.dhis2.org/"> DHIS2 </a>, bagian dari Universitas Oslo, <a href="https://www.mn.uio.no/ifi/english/"> departemen informatika </a> .</string>
-    <string name="about_contact">Untuk informasi lebih lanjut atau pertanyaan tentang aplikasi ini, silakan menulis ke <a href="mailto:android@dhis2.org"> android@dhis2.org </a></string>
 
     <string name="search_program_not_selected">Pilih program untuk mengaktifkan pendaftaran</string>
     <string name="search_access_error">Anda tidak memiliki izin yang diperlukan</string>
@@ -348,7 +339,6 @@
     <string name="download_tei_error">%s yang dipilih tidak dapat diunduh.</string>
     <string name="filters_title_date">Tanggal</string>
     <string name="privacy_policy_title">Kebijakan pribadi</string>
-    <string name="open_privacy_policy">Klik di sini untuk memeriksa kebijakan privasi <a href=""> kami </a></string>
     <string name="field_is_mandatory">Bidang ini wajib</string>
     <string name="security_debugger_message">Untuk alasan keamanan, versi aplikasi ini tidak diizinkan untuk digunakan dengan adb. Silakan gunakan versi pelatihan.</string>
 

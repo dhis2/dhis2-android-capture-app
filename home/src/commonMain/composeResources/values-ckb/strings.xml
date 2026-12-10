@@ -1,3 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-</resources>
+    <string name="menu_home">ماڵةوة</string>
+    <string name="menu_settings">ريكخستن</string>
+    <string name="menu_log_out">جونةدةرةوة</string>
+    <string name="menu_about">دةربارةي</string>
+    </resources>

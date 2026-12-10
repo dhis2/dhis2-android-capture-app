@@ -172,15 +172,6 @@
     <string name="save">Saqlash</string>
     <string name="reserved_value">Himoyalangan qiymatlar</string>
 
-    <!--ABOUT-->
-    <string name="about_app">Ilova versiyasi: 1 %s</string>
-    <string name="about_sdk">SDK versiyasi: 1 %s</string>
-    <string name="about_connected">%s ga ulangan</string>
-    <string name="about_user">Аmaldagi foydalanuvchi: %s</string>
-    <string name="about_more">Ushbu maʼlumot uchun koʼproq maʼlumot: Qoʼllab-quvvatlanadigan va qoʼllab quvvatlanmaydiganlarni bu yerda oʼqing</string>
-    <string name="about_git">Dasturning ushbu va avvalgi versiyalari hamda manba kodlari GitHub da majud. DHIS2 Аndroid Kuzatuv-nazorat dasturi GNU General Public License litsenziyasiga binoan Free Software Foundation tomonidan eʼlon qilingan - http://www.gnu.org/licenses/gpl-3.0.html ga qarang.</string>
-    <string name="about_dev">Oslo Universiteti tomonidan ishlab chiqilgan va qoʼllab quvvatlanadigan DHIS2 loyihasi</string>
-    <string name="about_contact">Ushbu dastur haqida qoʼshimcha maʼlumot yoki savollar uchun android@dhis2.org elektron manziliga yozing</string>
 
     <string name="search_program_not_selected">Roʼyxatdan oʼtishni yoqish uchun dasturni tanlang</string>
     <string name="search_access_error">Sizda kerakli ruxsat yoʼq</string>

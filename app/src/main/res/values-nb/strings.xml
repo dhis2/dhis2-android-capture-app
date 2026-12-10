@@ -175,15 +175,6 @@
     <string name="save">Lagre</string>
     <string name="reserved_value">Reserverte verdier</string>
 
-    <!--ABOUT-->
-    <string name="about_app">App versjon: %s</string>
-    <string name="about_sdk">SDK versjon: %s</string>
-    <string name="about_connected">Koblet til: %s</string>
-    <string name="about_user">Gjeldende bruker: %s</string>
-    <string name="about_more">Mer om denne appen: les <a href="https://drive.google.com/open?id=1YHRBk6LSp6uROfs19-wCfQGc-rgl2f5iDrhCDasTR8M">her </a>hva som er støttet og hva som ikke er støttet</string>
-    <string name="about_git">Denne og tidligere versjoner av denne applikasjonen, samt kildekoden er tilgjengelig på <a href="https://github.com/dhis2/dhis2-android-capture-app">GitHub</a>. DHIS2 Android Capture er lisensiert under betingelsene i GNU General Public License som utgitt av Free Software Foundation - se <a href="http://www.gnu.org/licenses/gpl-3.0.html">http://www.gnu.org/licenses/gpl-3.0.html</a>.</string>
-    <string name="about_dev">Utviklet og vedlikeholdt av <a href="https://www.dhis2.org/">DHIS2</a>-prosjektet, del av Universitetet i Oslo, <a href="https://www.mn.uio.no/ifi/english/">Institutt for informatikk</a>.</string>
-    <string name="about_contact">For mer informasjon eller spørsmål om denne applikasjonen, vennligst skriv til<a href="mailto:android@dhis2.org">android@dhis2.org</a></string>
 
     <string name="search_program_not_selected">Velg et program for å aktivere registrering</string>
     <string name="search_access_error">Du har ikke tilstrekkelig tillatelse</string>
@@ -348,7 +339,6 @@
     <string name="download_tei_error">Den valgte %s kunne ikke lastes ned</string>
     <string name="filters_title_date">Dato</string>
     <string name="privacy_policy_title">Personvernregler</string>
-    <string name="open_privacy_policy">Klikk her for å sjekke<a href="">personvernreglene</a> våre</string>
     <string name="field_is_mandatory">Dette feltet er obligatorisk</string>
     <string name="security_debugger_message">Av sikkerhetsgrunner, så er denne versjonen av appen ikke tillatt til å bli brukt med adb. Vennligst bruk treningsversjonen.</string>
 

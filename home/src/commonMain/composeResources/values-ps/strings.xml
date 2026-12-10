@@ -1,3 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-</resources>
+    <string name="menu_home">کور پاڼه</string>
+    <string name="menu_settings">تنظیمات</string>
+    <string name="menu_log_out">له سیسټم څخه ووځئ</string>
+    <string name="menu_about">په هکله</string>
+    </resources>
