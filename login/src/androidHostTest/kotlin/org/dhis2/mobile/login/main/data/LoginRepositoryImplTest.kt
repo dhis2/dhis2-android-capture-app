@@ -111,7 +111,7 @@ class LoginRepositoryImplTest {
         runTest {
             // GIVEN
             whenever(
-                oauth2Handler.blockingLogIn(OAuth2Config(serverUrl = serverUrl)),
+                oauth2Handler.suspendLogIn(OAuth2Config(serverUrl = serverUrl)),
             ) doReturn authorizationUrl
 
             // WHEN
@@ -120,7 +120,7 @@ class LoginRepositoryImplTest {
             // THEN - the config carries the server being renewed, with the SDK defaults for the
             // redirect uri and scope
             assertEquals(authorizationUrl, url)
-            verify(oauth2Handler).blockingLogIn(OAuth2Config(serverUrl = serverUrl))
+            verify(oauth2Handler).suspendLogIn(OAuth2Config(serverUrl = serverUrl))
         }
 
     @Test
@@ -130,7 +130,7 @@ class LoginRepositoryImplTest {
             val d2Error = d2Error(D2ErrorCode.OAUTH2_DEVICE_NOT_REGISTERED)
             val mappedError = DomainError.AuthenticationError("Device not registered")
             whenever(
-                oauth2Handler.blockingLogIn(OAuth2Config(serverUrl = serverUrl)),
+                oauth2Handler.suspendLogIn(OAuth2Config(serverUrl = serverUrl)),
             ).thenAnswer { throw d2Error }
             whenever(domainErrorMapper.mapToDomainError(d2Error)) doReturn mappedError
 
@@ -147,7 +147,7 @@ class LoginRepositoryImplTest {
             // GIVEN - the SDK reports this outside D2Error, which would otherwise reach the UI as
             // a crash instead of a message
             whenever(
-                oauth2Handler.blockingLogIn(OAuth2Config(serverUrl = serverUrl)),
+                oauth2Handler.suspendLogIn(OAuth2Config(serverUrl = serverUrl)),
             ).thenAnswer { throw IllegalStateException("No authorization endpoint stored") }
             whenever(loginErrorMessageProvider.oauthUrlError()) doReturn urlErrorMessage
 
@@ -164,7 +164,7 @@ class LoginRepositoryImplTest {
             // GIVEN
             val cancellation = CancellationException("cancelled")
             whenever(
-                oauth2Handler.blockingLogIn(OAuth2Config(serverUrl = serverUrl)),
+                oauth2Handler.suspendLogIn(OAuth2Config(serverUrl = serverUrl)),
             ).thenAnswer { throw cancellation }
 
             // WHEN & THEN - reporting it as a configuration error would turn a cancelled coroutine
@@ -181,7 +181,7 @@ class LoginRepositoryImplTest {
     fun `GIVEN a server with OAuth2 WHEN the enrollment url is requested THEN it is built for that server`() =
         runTest {
             // GIVEN
-            whenever(oauth2Handler.blockingBuildEnrollmentUrl(serverUrl)) doReturn enrollmentUrl
+            whenever(oauth2Handler.suspendBuildEnrollmentUrl(serverUrl)) doReturn enrollmentUrl
 
             // WHEN & THEN
             assertEquals(enrollmentUrl, repository.getDeviceEnrollmentUrl(serverUrl))
@@ -193,7 +193,7 @@ class LoginRepositoryImplTest {
             // GIVEN
             val d2Error = d2Error(D2ErrorCode.OAUTH2_INCOMPLETE_REGISTRATION)
             val mappedError = DomainError.AuthenticationError("OAuth2 error")
-            whenever(oauth2Handler.blockingBuildEnrollmentUrl(serverUrl))
+            whenever(oauth2Handler.suspendBuildEnrollmentUrl(serverUrl))
                 .thenAnswer { throw d2Error }
             whenever(domainErrorMapper.mapToDomainError(d2Error)) doReturn mappedError
 
@@ -208,7 +208,7 @@ class LoginRepositoryImplTest {
     fun `GIVEN an unusable OAuth2 configuration WHEN the enrollment url is requested THEN a configuration error is thrown`() =
         runTest {
             // GIVEN - as with the authorization url, the SDK reports this outside D2Error
-            whenever(oauth2Handler.blockingBuildEnrollmentUrl(serverUrl))
+            whenever(oauth2Handler.suspendBuildEnrollmentUrl(serverUrl))
                 .thenAnswer { throw IllegalStateException("No enrollment endpoint stored") }
             whenever(loginErrorMessageProvider.oauthUrlError()) doReturn urlErrorMessage
 
@@ -224,7 +224,7 @@ class LoginRepositoryImplTest {
         runTest {
             // GIVEN
             val cancellation = CancellationException("cancelled")
-            whenever(oauth2Handler.blockingBuildEnrollmentUrl(serverUrl))
+            whenever(oauth2Handler.suspendBuildEnrollmentUrl(serverUrl))
                 .thenAnswer { throw cancellation }
 
             // WHEN & THEN

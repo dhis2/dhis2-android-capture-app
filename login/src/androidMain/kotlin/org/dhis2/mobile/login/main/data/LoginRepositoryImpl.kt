@@ -125,7 +125,7 @@ class LoginRepositoryImpl(
     override suspend fun getDeviceEnrollmentUrl(serverUrl: String) =
         withContext(dispatcher.io) {
             try {
-                d2.userModule().oauth2Handler().blockingBuildEnrollmentUrl(serverUrl) // conventions:allow no suspend in the SDK
+                d2.userModule().oauth2Handler().suspendBuildEnrollmentUrl(serverUrl)
             } catch (d2Error: D2Error) {
                 throw domainErrorMapper.mapToDomainError(d2Error)
             } catch (e: CancellationException) {
@@ -144,7 +144,7 @@ class LoginRepositoryImpl(
         withContext(dispatcher.io) {
             try {
                 val config = OAuth2Config(serverUrl = serverUrl)
-                d2.userModule().oauth2Handler().blockingLogIn(config) // conventions:allow no suspend in the SDK
+                d2.userModule().oauth2Handler().suspendLogIn(config)
             } catch (d2Error: D2Error) {
                 throw domainErrorMapper.mapToDomainError(d2Error)
             } catch (e: CancellationException) {
@@ -160,7 +160,7 @@ class LoginRepositoryImpl(
         state: String,
     ) = withContext(dispatcher.io) {
         try {
-            d2.userModule().oauth2Handler().blockingHandleEnrollmentResponse( // conventions:allow no suspend in the SDK
+            d2.userModule().oauth2Handler().suspendHandleEnrollmentResponse(
                 serverUrl = serverURL,
                 iat = iat,
                 state = state,
@@ -172,7 +172,7 @@ class LoginRepositoryImpl(
 
             val config = OAuth2Config(serverUrl = serverURL)
             // Return the authorization URL
-            d2.userModule().oauth2Handler().blockingLogIn(config) // conventions:allow no suspend in the SDK
+            d2.userModule().oauth2Handler().suspendLogIn(config)
         } catch (d2Error: D2Error) {
             throw domainErrorMapper.mapToDomainError(d2Error)
         }
@@ -186,7 +186,7 @@ class LoginRepositoryImpl(
     ) = withContext(dispatcher.io) {
         try {
             val user =
-                d2.userModule().oauth2Handler().blockingHandleLogInResponse( // conventions:allow no suspend in the SDK
+                d2.userModule().oauth2Handler().suspendHandleLogInResponse(
                     existingUsername = expectedUsername,
                     serverUrl = serverUrl,
                     authorizationCode = code,
@@ -203,7 +203,7 @@ class LoginRepositoryImpl(
         withContext(dispatcher.io) {
             try {
                 val config = OAuth2Config(serverUrl = serverUrl)
-                d2.userModule().oauth2Handler().blockingBuildLogoutUrl(config) // conventions:allow no suspend in the SDK
+                d2.userModule().oauth2Handler().suspendBuildLogoutUrl(config)
             } catch (d2Error: D2Error) {
                 throw domainErrorMapper.mapToDomainError(d2Error)
             }
@@ -389,21 +389,21 @@ class LoginRepositoryImpl(
 
     override suspend fun loginWithOpenId(openIdLoginConfiguration: OpenIdLoginConfiguration): kotlin.Result<Unit> =
         withContext(dispatcher.io) {
+            val intent =
+                d2
+                    .userModule()
+                    .openIdHandler()
+                    .suspendLogIn(
+                        OpenIDConnectConfig(
+                            clientId = openIdLoginConfiguration.clientId,
+                            redirectUri = openIdLoginConfiguration.redirectUri.toUri(),
+                            discoveryUri = openIdLoginConfiguration.discoveryUri?.toUri(),
+                            authorizationUri = openIdLoginConfiguration.authorizationUri,
+                            tokenUrl = openIdLoginConfiguration.tokenUrl,
+                            prompt = openIdLoginConfiguration.prompt,
+                        ),
+                    )
             suspendCancellableCoroutine { continuation ->
-                val intent =
-                    d2
-                        .userModule()
-                        .openIdHandler()
-                        .blockingLogIn( // conventions:allow no suspend in the SDK
-                            OpenIDConnectConfig(
-                                clientId = openIdLoginConfiguration.clientId,
-                                redirectUri = openIdLoginConfiguration.redirectUri.toUri(),
-                                discoveryUri = openIdLoginConfiguration.discoveryUri?.toUri(),
-                                authorizationUri = openIdLoginConfiguration.authorizationUri,
-                                tokenUrl = openIdLoginConfiguration.tokenUrl,
-                                prompt = openIdLoginConfiguration.prompt,
-                            ),
-                        )
                 openIdController.handleIntent(intent) { resultIntent ->
                     manageIntentResult(resultIntent, openIdLoginConfiguration, continuation)
                 }
@@ -440,7 +440,7 @@ class LoginRepositoryImpl(
                             d2
                                 .userModule()
                                 .openIdHandler()
-                                .blockingHandleLogInResponse( // conventions:allow no suspend in the SDK
+                                .suspendHandleLogInResponse(
                                     serverUrl = openIdLoginConfiguration.serverUrl,
                                     intent = intent.intent,
                                     requestCode = intent.requestCode,
