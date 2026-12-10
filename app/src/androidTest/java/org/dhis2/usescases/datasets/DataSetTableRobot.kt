@@ -127,7 +127,6 @@ internal class DataSetTableRobot(
         composeTestRule.waitUntilDisplayed(hasText("Refresh"))
         composeTestRule.waitUntilDisplayed(hasText("Not now"))
         composeTestRule.onNodeWithText("Not now")
-            .assertIsDisplayed()
             .performClick()
     }
 

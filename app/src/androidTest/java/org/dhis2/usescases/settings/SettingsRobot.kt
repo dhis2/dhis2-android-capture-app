@@ -50,9 +50,18 @@ class SettingsRobot(val composeTestRule: ComposeTestRule) : BaseRobot() {
         composeTestRule.onNodeWithTag(SettingItem.META_SYNC.name).performClick()
     }
 
+    @OptIn(ExperimentalTestApi::class)
     fun checkEditPeriodIsDisableForConfiguration() {
         composeTestRule.onNodeWithTag(SettingItem.META_SYNC.name)
             .assertIsDisplayed()
+        // The opened section changes on an IO coroutine Compose does not wait for, and the Data
+        // section shows the same text: wait until only the Configuration section is open.
+        composeTestRule.waitUntilDoesNotExist(
+            hasText(getString(R.string.SYNC_DATA), ignoreCase = true),
+            TIMEOUT,
+        )
+        composeTestRule.waitUntilDisplayed(hasText(getString(R.string.SYNC_META), ignoreCase = true))
+        composeTestRule.waitUntilExactlyOneExists(hasText(NOT_EDIT_TEXT), TIMEOUT)
         composeTestRule.waitUntilDisplayed(hasText(NOT_EDIT_TEXT))
         composeTestRule.onNodeWithTag(TEST_TAG_META_PERIOD).assertIsNotDisplayed()
     }

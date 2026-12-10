@@ -95,15 +95,16 @@ open class BaseRobot {
 
     /**
      * Waits until at least one node matching [matcher] is displayed on screen, not only present
-     * in the semantics tree. Use it for content that slides or expands in through an animation
-     * Compose idling does not track, such as a View-based bottom sheet: the node exists before
-     * it is on screen, so `waitUntilAtLeastOneExists` + `assertIsDisplayed()` races it.
+     * in the semantics tree. Use it for content that Compose idling does not wait for, such as a
+     * View-based bottom sheet sliding in or state set on an untracked coroutine: the node can
+     * exist before it is on screen, so `waitUntilAtLeastOneExists` + `assertIsDisplayed()` races
+     * it. Any matching node is accepted: make [matcher] specific enough to identify one node.
      */
     fun ComposeTestRule.waitUntilDisplayed(
         matcher: SemanticsMatcher,
         timeoutMillis: Long = TIMEOUT,
     ) {
-        waitUntil(timeoutMillis) {
+        waitUntil("a node ${matcher.description} is displayed", timeoutMillis) {
             val nodes = onAllNodes(matcher)
             nodes.fetchSemanticsNodes().indices.any { index ->
                 try {
