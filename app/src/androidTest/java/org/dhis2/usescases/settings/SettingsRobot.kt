@@ -42,9 +42,7 @@ class SettingsRobot(val composeTestRule: ComposeTestRule) : BaseRobot() {
     fun checkEditPeriodIsDisableForData() {
         composeTestRule.onNodeWithTag(SettingItem.DATA_SYNC.name)
             .assertIsDisplayed()
-        composeTestRule.onNode(
-            hasText(NOT_EDIT_TEXT)
-        ).assertIsDisplayed()
+        composeTestRule.waitUntilDisplayed(hasText(NOT_EDIT_TEXT))
         composeTestRule.onNodeWithTag(TEST_TAG_DATA_PERIOD).assertIsNotDisplayed()
     }
 
@@ -52,12 +50,19 @@ class SettingsRobot(val composeTestRule: ComposeTestRule) : BaseRobot() {
         composeTestRule.onNodeWithTag(SettingItem.META_SYNC.name).performClick()
     }
 
+    @OptIn(ExperimentalTestApi::class)
     fun checkEditPeriodIsDisableForConfiguration() {
         composeTestRule.onNodeWithTag(SettingItem.META_SYNC.name)
             .assertIsDisplayed()
-        composeTestRule.onNode(
-            hasText(NOT_EDIT_TEXT)
-        ).assertIsDisplayed()
+        // The opened section changes on an IO coroutine Compose does not wait for, and the Data
+        // section shows the same text: wait until only the Configuration section is open.
+        composeTestRule.waitUntilDoesNotExist(
+            hasText(getString(R.string.SYNC_DATA), ignoreCase = true),
+            TIMEOUT,
+        )
+        composeTestRule.waitUntilDisplayed(hasText(getString(R.string.SYNC_META), ignoreCase = true))
+        composeTestRule.waitUntilExactlyOneExists(hasText(NOT_EDIT_TEXT), TIMEOUT)
+        composeTestRule.waitUntilDisplayed(hasText(NOT_EDIT_TEXT))
         composeTestRule.onNodeWithTag(TEST_TAG_META_PERIOD).assertIsNotDisplayed()
     }
 
@@ -68,9 +73,7 @@ class SettingsRobot(val composeTestRule: ComposeTestRule) : BaseRobot() {
     fun checkEditPeriodIsDisableForParameters() {
         composeTestRule.onNodeWithTag(SettingItem.SYNC_PARAMETERS.name)
             .assertIsDisplayed()
-        composeTestRule.onNode(
-            hasText(SYNC_PARAMETERS_NOT_EDIT_TEXT)
-        ).assertIsDisplayed()
+        composeTestRule.waitUntilDisplayed(hasText(SYNC_PARAMETERS_NOT_EDIT_TEXT))
         composeTestRule.onNodeWithTag(TEST_TAG_SYNC_PARAMETERS_LIMIT_SCOPE).assertIsNotDisplayed()
         composeTestRule.onNodeWithTag(TEST_TAG_SYNC_PARAMETERS_EVENT_MAX_COUNT)
             .assertIsNotDisplayed()
