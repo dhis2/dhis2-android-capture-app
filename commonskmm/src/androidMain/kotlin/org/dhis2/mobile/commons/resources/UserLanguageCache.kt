@@ -32,9 +32,24 @@ class UserLanguageCache(
             .getString(accountKey, NO_LANGUAGE)
             ?.takeIf { it != NO_LANGUAGE }
 
+    /**
+     * Reads the user language from the database and caches it for the current account.
+     *
+     * Blocking on purpose: LocaleSelector calls it from attachBaseContext and from a plain
+     * executor, neither of which runs in a coroutine. Code that runs in a coroutine uses
+     * [suspendRefresh] instead.
+     */
     fun refresh(): String? {
         val accountKey = currentAccountKey()
         return userLanguageFromDatabase().also { language ->
+            accountKey?.let { store(it, language) }
+        }
+    }
+
+    /** Suspend version of [refresh] for callers that run in a coroutine, such as the sync. */
+    suspend fun suspendRefresh(): String? {
+        val accountKey = currentAccountKey()
+        return suspendUserLanguageFromDatabase().also { language ->
             accountKey?.let { store(it, language) }
         }
     }
@@ -44,12 +59,25 @@ class UserLanguageCache(
             .dataStoreModule()
             .localDataStore()
             .value(OVERRIDE_LANGUAGE_KEY)
-            .blockingGet() // conventions:allow no suspend: commons calls this synchronously
+            .blockingGet() // conventions:allow sync caller: LocaleSelector in attachBaseContext
             ?.value()
             ?: d2
                 .settingModule()
                 .userSettings()
-                .blockingGet() // conventions:allow no suspend: commons calls this synchronously
+                .blockingGet() // conventions:allow sync caller: LocaleSelector in attachBaseContext
+                ?.keyUiLocale()
+
+    private suspend fun suspendUserLanguageFromDatabase(): String? =
+        d2
+            .dataStoreModule()
+            .localDataStore()
+            .value(OVERRIDE_LANGUAGE_KEY)
+            .suspendGet()
+            ?.value()
+            ?: d2
+                .settingModule()
+                .userSettings()
+                .suspendGet()
                 ?.keyUiLocale()
 
     private fun store(
