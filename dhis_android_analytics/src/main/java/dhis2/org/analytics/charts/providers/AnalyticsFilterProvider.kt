@@ -1,8 +1,7 @@
 package dhis2.org.analytics.charts.providers
 
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import dhis2.org.analytics.charts.ui.OrgUnitFilterType
+import org.dhis2.mobile.commons.serialization.appJson
 import org.hisp.dhis.android.core.D2
 import org.hisp.dhis.android.core.common.RelativePeriod
 import org.hisp.dhis.android.core.datastore.KeyValuePair
@@ -47,12 +46,12 @@ class AnalyticsFilterProvider(
 
         setValue(
             "${trackerVisualizationUid}_ou_type",
-            Gson().toJson(currentColumnOuTypeFilter),
+            appJson.encodeToString(currentColumnOuTypeFilter),
         )
 
         setValue(
             "${trackerVisualizationUid}_ou",
-            Gson().toJson(currentColumnOuFilter),
+            appJson.encodeToString(currentColumnOuFilter),
         )
     }
 
@@ -72,7 +71,7 @@ class AnalyticsFilterProvider(
                 setValue("${visualizationUid}_ou_type", filterType.name)
                 setValue(
                     "${visualizationUid}_ou",
-                    Gson().toJson(orgUnits.map { it.uid() }),
+                    appJson.encodeToString(orgUnits.map { it.uid() }),
                 )
             }
         }
@@ -101,7 +100,7 @@ class AnalyticsFilterProvider(
             currentOUTypeColumnFilter.remove(columnIndex)
             setValue(
                 "${trackerVisualizationUid}_ou_type",
-                Gson().toJson(currentOUTypeColumnFilter),
+                appJson.encodeToString(currentOUTypeColumnFilter),
             )
         } else if (columnIndex == -1 || currentOUTypeColumnFilter.size == 1) {
             removeValue("${trackerVisualizationUid}_ou_type")
@@ -114,7 +113,7 @@ class AnalyticsFilterProvider(
             currentColumnFilter.remove(columnIndex)
             setValue(
                 "${trackerVisualizationUid}_ou",
-                Gson().toJson(currentColumnFilter),
+                appJson.encodeToString(currentColumnFilter),
             )
         } else if (columnIndex == -1 || currentColumnFilter.size == 1) {
             removeValue("${trackerVisualizationUid}_ou")
@@ -131,7 +130,7 @@ class AnalyticsFilterProvider(
         } else {
             setValue(
                 "${visualizationUid}_p",
-                Gson().toJson(periods),
+                appJson.encodeToString(periods),
             )
         }
     }
@@ -148,7 +147,7 @@ class AnalyticsFilterProvider(
 
         setValue(
             "${trackerVisualizationUid}_p",
-            Gson().toJson(currentColumnFilter),
+            appJson.encodeToString(currentColumnFilter),
         )
     }
 
@@ -174,7 +173,7 @@ class AnalyticsFilterProvider(
             currentOUTypeColumnFilter.remove(columnIndex)
             setValue(
                 "${trackerVisualizationUid}_p",
-                Gson().toJson(currentOUTypeColumnFilter),
+                appJson.encodeToString(currentOUTypeColumnFilter),
             )
         } else if (columnIndex == -1 || currentOUTypeColumnFilter.size == 1) {
             removeValue("${trackerVisualizationUid}_p")
@@ -191,7 +190,7 @@ class AnalyticsFilterProvider(
         currentColumnFilter[columnIndex] = filterValue
         setValue(
             "${trackerVisualizationUid}_c",
-            Gson().toJson(currentColumnFilter),
+            appJson.encodeToString(currentColumnFilter),
         )
     }
 
@@ -205,7 +204,7 @@ class AnalyticsFilterProvider(
             currentColumnFilter.remove(columnIndex)
             setValue(
                 "${trackerVisualizationUid}_c",
-                Gson().toJson(currentColumnFilter),
+                appJson.encodeToString(currentColumnFilter),
             )
         } else if (columnIndex == -1 || currentColumnFilter.size == 1) {
             removeValue("${trackerVisualizationUid}_c")
@@ -217,8 +216,7 @@ class AnalyticsFilterProvider(
     fun visualizationPeriod(visualizationUid: String): List<RelativePeriod>? {
         return if (isValueSaved("${visualizationUid}_p")) {
             val entry = valueFromKey("${visualizationUid}_p")
-            val type = object : TypeToken<List<RelativePeriod>?>() {}.type
-            return entry?.value()?.let { Gson().fromJson(entry.value(), type) }
+            return entry?.value()?.let { appJson.decodeFromString<List<RelativePeriod>>(it) }
         } else {
             null
         }
@@ -227,8 +225,7 @@ class AnalyticsFilterProvider(
     fun visualizationOrgUnitsType(visualizationUid: String): OrgUnitFilterType? {
         return if (isValueSaved("${visualizationUid}_ou_type")) {
             val entry = valueFromKey("${visualizationUid}_ou_type")
-            val type = object : TypeToken<OrgUnitFilterType>() {}.type
-            return entry?.value()?.let { Gson().fromJson(entry.value(), type) }
+            return entry?.value()?.let { appJson.decodeFromString<OrgUnitFilterType>(it) }
         } else {
             null
         }
@@ -237,8 +234,7 @@ class AnalyticsFilterProvider(
     fun visualizationOrgUnits(visualizationUid: String): List<String>? {
         return if (isValueSaved("${visualizationUid}_ou")) {
             val entry = valueFromKey("${visualizationUid}_ou")
-            val type = object : TypeToken<List<String>?>() {}.type
-            return entry?.value()?.let { Gson().fromJson(entry.value(), type) }
+            return entry?.value()?.let { appJson.decodeFromString<List<String>>(it) }
         } else {
             null
         }
@@ -247,8 +243,7 @@ class AnalyticsFilterProvider(
     fun trackerVisualizationFilters(trackerVisualizationUid: String): Map<Int, String>? {
         return if (isValueSaved("${trackerVisualizationUid}_c")) {
             val entry = valueFromKey("${trackerVisualizationUid}_c")
-            val type = object : TypeToken<Map<Int, String>>() {}.type
-            return entry?.value()?.let { Gson().fromJson(it, type) }
+            return entry?.value()?.let { appJson.decodeFromString<Map<Int, String>>(it) }
         } else {
             null
         }
@@ -257,8 +252,7 @@ class AnalyticsFilterProvider(
     fun trackerVisualizationPeriodFilters(trackerVisualizationUid: String): Map<Int, List<RelativePeriod>>? {
         return if (isValueSaved("${trackerVisualizationUid}_p")) {
             val entry = valueFromKey("${trackerVisualizationUid}_p")
-            val type = object : TypeToken<Map<Int, List<RelativePeriod>>>() {}.type
-            return entry?.value()?.let { Gson().fromJson(it, type) }
+            return entry?.value()?.let { appJson.decodeFromString<Map<Int, List<RelativePeriod>>>(it) }
         } else {
             null
         }
@@ -268,8 +262,7 @@ class AnalyticsFilterProvider(
         return try {
             if (isValueSaved("${trackerVisualizationUid}_ou_type")) {
                 val entry = valueFromKey("${trackerVisualizationUid}_ou_type")
-                val type = object : TypeToken<Map<Int, OrgUnitFilterType>>() {}.type
-                return entry?.value()?.let { Gson().fromJson(it, type) }
+                return entry?.value()?.let { appJson.decodeFromString<Map<Int, OrgUnitFilterType>>(it) }
             } else {
                 null
             }
@@ -278,19 +271,17 @@ class AnalyticsFilterProvider(
         }
     }
 
-    fun trackerVisualizationOrgUnitFilters(trackerVisualizationUid: String): Map<Int, List<String>>? {
+    fun trackerVisualizationOrgUnitFilters(trackerVisualizationUid: String): Map<Int, List<String>>? =
         try {
-            return if (isValueSaved("${trackerVisualizationUid}_ou")) {
+            if (isValueSaved("${trackerVisualizationUid}_ou")) {
                 val entry = valueFromKey("${trackerVisualizationUid}_ou")
-                val type = object : TypeToken<Map<Int, List<String>>>() {}.type
-                return entry?.value()?.let { Gson().fromJson(it, type) }
+                entry?.value()?.let { appJson.decodeFromString<Map<Int, List<String>>>(it) }
             } else {
                 null
             }
         } catch (e: Exception) {
-            return null
+            null
         }
-    }
 
     private fun setValue(
         key: String,
