@@ -16,7 +16,6 @@ import org.dhis2.form.model.StoreResult
 import org.dhis2.form.model.ValueStoreResult
 import org.dhis2.mobile.commons.files.deleteStagedFile
 import org.dhis2.mobile.commons.network.NetworkStatusProvider
-import org.dhis2.mobile.commons.reporting.CrashReportController
 import org.dhis2.utils.DhisTextUtils
 import org.hisp.dhis.android.core.D2
 import org.hisp.dhis.android.core.arch.helpers.ResourceContext
@@ -31,7 +30,6 @@ class ValueStoreImpl(
     private val recordUid: String,
     private val entryMode: EntryMode,
     private val dhisEnrollmentUtils: DhisEnrollmentUtils,
-    private val crashReportController: CrashReportController,
     private val searchTEIRepository: SearchTEIRepository,
     private val resourceManager: ResourceManager,
     networkStatusProvider: NetworkStatusProvider,
@@ -168,13 +166,7 @@ class ValueStoreImpl(
             }
         return if (currentValue != newValue) {
             if (!DhisTextUtils.isEmpty(value)) {
-                valueRepository.blockingSetCheck(d2, uid, newValue) { _attrUid, _value ->
-                    crashReportController.addBreadCrumb(
-                        "blockingSetCheck Crash",
-                        "Attribute: $_attrUid," +
-                            "" + " value: $_value",
-                    )
-                }
+                valueRepository.blockingSetCheck(d2, uid, newValue) // conventions:allow pre-existing call
             } else {
                 valueRepository.blockingDeleteIfExist()
             }

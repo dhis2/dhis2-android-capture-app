@@ -5,7 +5,6 @@ import org.dhis2.mobile.commons.reporting.CrashReportController
 import org.hisp.dhis.android.core.D2
 import org.hisp.dhis.android.core.maintenance.D2Error
 import org.hisp.dhis.android.core.organisationunit.OrganisationUnitMode
-import org.hisp.dhis.android.core.trackedentity.TrackedEntityAttribute
 
 class SearchTEIRepositoryImpl(
     private val d2: D2,
@@ -54,7 +53,9 @@ class SearchTEIRepositoryImpl(
 
                 return teiList.none { it.uid() != teiUid }
             } catch (e: Exception) {
-                return trackSentryError(e, programUid, attribute, value)
+                trackOnlineCheckFailure(e)
+                // The server could not be checked: let the user save, it validates uniqueness on sync.
+                return true
             }
         } else if (isUnique) {
             val orgUnit = enrollmentUtils.getOrgUnit(teiUid)
@@ -85,27 +86,11 @@ class SearchTEIRepositoryImpl(
         return true
     }
 
-    private fun trackSentryError(
-        e: Exception,
-        programUid: String?,
-        attribute: TrackedEntityAttribute,
-        value: String?,
-    ): Boolean {
-        val exception =
-            if (e.cause != null && e.cause is D2Error) {
-                val d2Error = e.cause as D2Error
-                "component: ${d2Error.errorComponent()}," +
-                    " code: ${d2Error.errorCode()}," +
-                    " description: ${d2Error.errorDescription()}"
-            } else {
-                "No d2 Error"
-            }
+    private fun trackOnlineCheckFailure(e: Exception) {
+        val d2Error = e.cause as? D2Error
         crashController.addBreadCrumb(
             "SearchTEIRepositoryImpl.isUniqueAttribute",
-            "programUid: $programUid ," +
-                " attruid: ${attribute.uid()} ," +
-                " attrvalue: $value, $exception",
+            d2Error?.let { "component: ${it.errorComponent()}, code: ${it.errorCode()}" } ?: "No d2 Error",
         )
-        return true
     }
 }
