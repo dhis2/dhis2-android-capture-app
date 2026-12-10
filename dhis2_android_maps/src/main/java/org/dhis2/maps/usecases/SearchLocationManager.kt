@@ -1,9 +1,12 @@
 package org.dhis2.maps.usecases
 
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
+import kotlinx.serialization.SerializationException
 import org.apache.commons.text.similarity.JaroWinklerDistance
 import org.dhis2.commons.bindings.addIf
+import org.dhis2.maps.model.StoredLocationDto
+import org.dhis2.maps.model.toStoredLocationDto
+import org.dhis2.maps.model.toStoredResult
+import org.dhis2.mobile.commons.serialization.appJson
 import org.hisp.dhis.android.core.D2
 import org.hisp.dhis.mobile.ui.designsystem.component.model.LocationItemModel
 
@@ -15,7 +18,6 @@ class SearchLocationManager(
 ) {
     private var cachedResults = emptyList<LocationItemModel.StoredResult>()
 
-    private val gson = Gson()
     private val jaroWinklerDistance = JaroWinklerDistance()
     private val jaroWinklerThreshold = 0.8
 
@@ -28,16 +30,26 @@ class SearchLocationManager(
                     .value(STORED_LOCATION)
                     .blockingGet()
                     ?.value()
-                    ?.let { storedValue ->
-                        gson.fromJson(
-                            storedValue,
-                            object : TypeToken<List<LocationItemModel.StoredResult>>() {}.type,
-                        )
-                    } ?: emptyList()
+                    ?.let(::decodeStoredLocations)
+                    ?: emptyList()
         }
 
         return cachedResults.flexibleFilter(query).reversed()
     }
+
+    /**
+     * Release builds stored these locations with Gson after R8 had renamed the design system
+     * fields, so their keys are obfuscated (`e`, `f`, `a`…) and cannot be read reliably. Such a
+     * value is dropped: the history starts empty and the next [storeLocation] rewrites it.
+     */
+    private fun decodeStoredLocations(storedValue: String): List<LocationItemModel.StoredResult> =
+        try {
+            appJson
+                .decodeFromString<List<StoredLocationDto>>(storedValue)
+                .map { it.toStoredResult() }
+        } catch (_: SerializationException) {
+            emptyList()
+        }
 
     private fun List<LocationItemModel.StoredResult>.flexibleFilter(query: String?): List<LocationItemModel.StoredResult> =
         filter { item ->
@@ -62,7 +74,7 @@ class SearchLocationManager(
             currentList.removeAt(0)
         }
         d2.dataStoreModule().localDataStore().value(STORED_LOCATION).blockingSet(
-            gson.toJson(currentList),
+            appJson.encodeToString(currentList.map { it.toStoredLocationDto() }),
         )
     }
 }
