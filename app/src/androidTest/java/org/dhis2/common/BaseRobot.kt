@@ -8,8 +8,10 @@ import android.view.inputmethod.InputMethodManager
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -89,6 +91,29 @@ open class BaseRobot {
     ) {
         composeTestRule.onNodeWithText(text, substring)
             .assertIsDisplayed()
+    }
+
+    /**
+     * Waits until at least one node matching [matcher] is displayed on screen, not only present
+     * in the semantics tree. Use it for content that slides or expands in through an animation
+     * Compose idling does not track, such as a View-based bottom sheet: the node exists before
+     * it is on screen, so `waitUntilAtLeastOneExists` + `assertIsDisplayed()` races it.
+     */
+    fun ComposeTestRule.waitUntilDisplayed(
+        matcher: SemanticsMatcher,
+        timeoutMillis: Long = TIMEOUT,
+    ) {
+        waitUntil(timeoutMillis) {
+            val nodes = onAllNodes(matcher)
+            nodes.fetchSemanticsNodes().indices.any { index ->
+                try {
+                    nodes[index].assertIsDisplayed()
+                    true
+                } catch (_: AssertionError) {
+                    false
+                }
+            }
+        }
     }
 
     fun waitToDebounce(millis: Long) {

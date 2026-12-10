@@ -216,7 +216,8 @@ class EventRegistrationRobot(val composeTestRule: ComposeTestRule) : BaseRobot()
 
     @OptIn(ExperimentalTestApi::class)
     private fun scrollFormTo(target: SemanticsMatcher) {
-        composeTestRule.waitUntilAtLeastOneExists(hasTestTag("FORM_VIEW"), TIMEOUT)
+        // The form loads asynchronously and can take longer than TIMEOUT on CI devices.
+        composeTestRule.waitUntilAtLeastOneExists(hasTestTag("FORM_VIEW"), ACTIVITY_LAUNCH_TIMEOUT)
         composeTestRule.onNodeWithTag("FORM_VIEW", useUnmergedTree = true).performScrollToNode(target)
     }
 
