@@ -101,6 +101,15 @@ class AnalyticsFilterProviderTest {
         assertNull(analyticsFilterProvider.visualizationPeriod(VISUALIZATION))
     }
 
+    @Test
+    fun `returns null for visualization values with an unknown enum name`() {
+        store["${VISUALIZATION}_ou_type"] = "UNKNOWN"
+        store["${VISUALIZATION}_p"] = """["TODAY","NOT_A_PERIOD"]"""
+
+        assertNull(analyticsFilterProvider.visualizationOrgUnitsType(VISUALIZATION))
+        assertNull(analyticsFilterProvider.visualizationPeriod(VISUALIZATION))
+    }
+
     // Visualizations: periods
 
     @Test
@@ -112,6 +121,15 @@ class AnalyticsFilterProviderTest {
         )
 
         assertJsonEquals("""["TODAY","LAST_12_MONTHS"]""", store["${VISUALIZATION}_p"])
+    }
+
+    @Test
+    fun `removes the period filter of a visualization`() {
+        store["${VISUALIZATION}_p"] = """["TODAY"]"""
+
+        analyticsFilterProvider.removePeriodFilter(VISUALIZATION, null)
+
+        assertEquals(emptyMap<String, String?>(), store)
     }
 
     @Test
@@ -159,6 +177,13 @@ class AnalyticsFilterProviderTest {
         assertEquals(mapOf(0 to "abc", 3 to "def"), analyticsFilterProvider.trackerVisualizationFilters(LINE_LIST))
     }
 
+    @Test
+    fun `reads column filters with the characters Gson escaped`() {
+        store["${LINE_LIST}_c"] = """{"1":"x\u003dy \u0026 \u0027z\u0027 \u003cw\u003e"}"""
+
+        assertEquals(mapOf(1 to "x=y & 'z' <w>"), analyticsFilterProvider.trackerVisualizationFilters(LINE_LIST))
+    }
+
     // Line listing columns: periods
 
     @Test
@@ -189,6 +214,13 @@ class AnalyticsFilterProviderTest {
             ),
             analyticsFilterProvider.trackerVisualizationPeriodFilters(LINE_LIST),
         )
+    }
+
+    @Test
+    fun `returns null for column period filters with an unknown enum name`() {
+        store["${LINE_LIST}_p"] = """{"0":["TODAY","NOT_A_PERIOD"]}"""
+
+        assertNull(analyticsFilterProvider.trackerVisualizationPeriodFilters(LINE_LIST))
     }
 
     // Line listing columns: org units

@@ -1,6 +1,7 @@
 package dhis2.org.analytics.charts.providers
 
 import dhis2.org.analytics.charts.ui.OrgUnitFilterType
+import kotlinx.serialization.SerializationException
 import org.dhis2.mobile.commons.serialization.appJson
 import org.hisp.dhis.android.core.D2
 import org.hisp.dhis.android.core.common.RelativePeriod
@@ -216,7 +217,7 @@ class AnalyticsFilterProvider(
     fun visualizationPeriod(visualizationUid: String): List<RelativePeriod>? {
         return if (isValueSaved("${visualizationUid}_p")) {
             val entry = valueFromKey("${visualizationUid}_p")
-            return entry?.value()?.let { appJson.decodeFromString<List<RelativePeriod>>(it) }
+            return entry?.value()?.let { decodeOrNull<List<RelativePeriod>>(it) }
         } else {
             null
         }
@@ -225,7 +226,7 @@ class AnalyticsFilterProvider(
     fun visualizationOrgUnitsType(visualizationUid: String): OrgUnitFilterType? {
         return if (isValueSaved("${visualizationUid}_ou_type")) {
             val entry = valueFromKey("${visualizationUid}_ou_type")
-            return entry?.value()?.let { appJson.decodeFromString<OrgUnitFilterType>(it) }
+            return entry?.value()?.let { decodeOrNull<OrgUnitFilterType>(it) }
         } else {
             null
         }
@@ -252,7 +253,7 @@ class AnalyticsFilterProvider(
     fun trackerVisualizationPeriodFilters(trackerVisualizationUid: String): Map<Int, List<RelativePeriod>>? {
         return if (isValueSaved("${trackerVisualizationUid}_p")) {
             val entry = valueFromKey("${trackerVisualizationUid}_p")
-            return entry?.value()?.let { appJson.decodeFromString<Map<Int, List<RelativePeriod>>>(it) }
+            return entry?.value()?.let { decodeOrNull<Map<Int, List<RelativePeriod>>>(it) }
         } else {
             null
         }
@@ -280,6 +281,14 @@ class AnalyticsFilterProvider(
                 null
             }
         } catch (e: Exception) {
+            null
+        }
+
+    /** A value naming a constant the enum no longer has reads as no filter instead of throwing. */
+    private inline fun <reified T> decodeOrNull(value: String): T? =
+        try {
+            appJson.decodeFromString<T>(value)
+        } catch (_: SerializationException) {
             null
         }
 
