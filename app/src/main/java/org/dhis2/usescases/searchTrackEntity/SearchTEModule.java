@@ -1,5 +1,7 @@
 package org.dhis2.usescases.searchTrackEntity;
 
+import static org.koin.java.KoinJavaComponent.get;
+
 import android.content.Context;
 
 import androidx.annotation.NonNull;
@@ -362,7 +364,7 @@ public class SearchTEModule {
             SearchParametersRepository searchParametersRepository
     ) {
         return new FetchSearchParameters(
-                new Dispatcher(),
+                get(Dispatcher.class),
                 searchParametersRepository
         );
     }
@@ -387,7 +389,8 @@ public class SearchTEModule {
         return new SearchParametersRepositoryImpl(
                 d2,
                 customIntentRepository,
-                domainErrorMapper
+                domainErrorMapper,
+                get(Dispatcher.class)
         );
     }
 
@@ -430,7 +433,8 @@ public class SearchTEModule {
                 d2,
                 filterPresenter,
                 profilePictureProvider,
-                domainErrorMapper
+                domainErrorMapper,
+                get(Dispatcher.class)
         );
     }
 
