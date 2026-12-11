@@ -23,23 +23,13 @@ class StringExtensionsTest {
     private val expectedValue = "Mary"
     private val expectedBooleanValue = "Yes"
     private val expectedTrueOnlyValue = "Yes"
+    private val crashReportController = RecordingCrashReportController()
+    private lateinit var valueParser: FakeValueParser
 
     @BeforeTest
     fun setUp() {
-        val valueParser =
+        valueParser =
             FakeValueParser(
-                valueInfos =
-                    listOf(
-                        dateTimeValueInfo,
-                        optionSetValueInfo,
-                        orgUnitValueInfo,
-                        fileValueInfo,
-                        defaultValueInfo,
-                        percentageValueInfo,
-                        booleanValueInfo,
-                        trueOnlyValueInfo,
-                        trueOnlyValueInfo,
-                    ),
                 optionNames = mapOf((optionSetUid to "optionCode") to expectedOptionName),
                 orgUnitNames = mapOf("orgUnitUid" to expectedOrgUnitName),
                 fileNames = mapOf("fileUid" to expectedPath),
@@ -50,7 +40,7 @@ class StringExtensionsTest {
             modules(
                 module {
                     single<ValueParser> { valueParser }
-                    single<CrashReportController> { NoOpCrashReportController }
+                    single<CrashReportController> { crashReportController }
                 },
             )
         }
@@ -64,6 +54,17 @@ class StringExtensionsTest {
     @Test
     fun getFormat() =
         runTest {
+            valueParser.enqueue(
+                dateTimeValueInfo,
+                optionSetValueInfo,
+                orgUnitValueInfo,
+                fileValueInfo,
+                defaultValueInfo,
+                percentageValueInfo,
+                booleanValueInfo,
+                trueOnlyValueInfo,
+                trueOnlyValueInfo,
+            )
             assertEquals(
                 expected = expectedDateTime,
                 actual = "2024-04-28T23:10:59".userFriendlyValue(dataElementUid),
@@ -102,6 +103,72 @@ class StringExtensionsTest {
             )
         }
 
+    @Test
+    fun `partially typed date and time values are shown as typed and not reported`() =
+        runTest {
+            val partialValues =
+                listOf(
+                    dateValueInfo to "011",
+                    dateValueInfo to "",
+                    dateTimeValueInfo to "2024-04-28T2",
+                    timeValueInfo to "23:",
+                )
+            partialValues.forEach { (valueInfo, partialValue) ->
+                valueParser.enqueue(valueInfo)
+                assertEquals(
+                    expected = partialValue,
+                    actual = partialValue.userFriendlyValue(dataElementUid),
+                )
+            }
+            assertEquals(emptyList(), crashReportController.trackedErrors)
+        }
+
+    @Test
+    fun `complete date and time values are formatted`() =
+        runTest {
+            valueParser.enqueue(dateValueInfo, timeValueInfo)
+            assertEquals(
+                expected = "28/04/2024",
+                actual = "2024-04-28".userFriendlyValue(dataElementUid),
+            )
+            assertEquals(
+                expected = "23:10",
+                actual = "23:10".userFriendlyValue(dataElementUid),
+            )
+        }
+
+    private val dateValueInfo =
+        ValueInfo(
+            isDateTime = false,
+            isDate = true,
+            isTime = false,
+            isPercentage = false,
+            isFile = false,
+            isOrganisationUnit = false,
+            isMultiText = false,
+            optionSetUid = null,
+            valueIsValidOption = false,
+            valueIsAValidOrgUnit = false,
+            valueIsAValidFile = false,
+            isCoordinate = false,
+            isBooleanType = false,
+        )
+    private val timeValueInfo =
+        ValueInfo(
+            isDateTime = false,
+            isDate = false,
+            isTime = true,
+            isPercentage = false,
+            isFile = false,
+            isOrganisationUnit = false,
+            isMultiText = false,
+            optionSetUid = null,
+            valueIsValidOption = false,
+            valueIsAValidOrgUnit = false,
+            valueIsAValidFile = false,
+            isCoordinate = false,
+            isBooleanType = false,
+        )
     private val dateTimeValueInfo =
         ValueInfo(
             isDateTime = true,
@@ -237,14 +304,17 @@ class StringExtensionsTest {
 
     /** Answers [getValueInfo] with [valueInfos] in order, one per call. */
     private class FakeValueParser(
-        valueInfos: List<ValueInfo>,
         private val optionNames: Map<Pair<String, String>, String>,
         private val orgUnitNames: Map<String, String>,
         private val fileNames: Map<String, String>,
         private val booleanValues: Map<String, String>,
         private val trueOnlyValues: Map<String, String>,
     ) : ValueParser {
-        private val pendingValueInfos = ArrayDeque(valueInfos)
+        private val pendingValueInfos = ArrayDeque<ValueInfo>()
+
+        fun enqueue(vararg valueInfos: ValueInfo) {
+            pendingValueInfos.addAll(valueInfos)
+        }
 
         override suspend fun getValueInfo(
             uid: String,
@@ -283,7 +353,10 @@ class StringExtensionsTest {
         override suspend fun valueFromCoordinateAsLatLong(value: String) = error("Not used")
     }
 
-    private object NoOpCrashReportController : CrashReportController {
+    /** Records every tracked error, so a test can check that nothing was reported. */
+    private class RecordingCrashReportController : CrashReportController {
+        val trackedErrors = mutableListOf<Exception>()
+
         override fun init() = Unit
 
         override fun close() = Unit
@@ -293,7 +366,9 @@ class StringExtensionsTest {
         override fun trackError(
             exception: Exception,
             message: String?,
-        ) = Unit
+        ) {
+            trackedErrors += exception
+        }
 
         override fun addBreadCrumb(
             category: String,
