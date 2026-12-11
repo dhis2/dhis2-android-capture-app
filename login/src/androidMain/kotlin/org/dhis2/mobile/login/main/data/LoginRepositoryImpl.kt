@@ -61,7 +61,7 @@ class LoginRepositoryImpl(
         isNetworkAvailable: Boolean,
     ): ServerValidationResult =
         withContext(dispatcher.io) {
-            when (val result = d2.serverModule().blockingCheckServerUrl(server)) {
+            when (val result = d2.serverModule().suspendCheckServerUrl(server)) {
                 is Result.Success -> {
                     val serverName =
                         result.value.applicationTitle ?: try {
@@ -100,7 +100,7 @@ class LoginRepositoryImpl(
         password: String,
     ) = withContext(dispatcher.io) {
         try {
-            d2.userModule().blockingLogIn(username, password, serverUrl)
+            d2.userModule().suspendLogIn(username, password, serverUrl)
             kotlin.Result.success(Unit)
         } catch (d2Error: D2Error) {
             val error = domainErrorMapper.mapToDomainError(d2Error)
@@ -111,7 +111,7 @@ class LoginRepositoryImpl(
     override suspend fun logoutUser() =
         withContext(dispatcher.io) {
             try {
-                d2.userModule().blockingLogOut()
+                d2.userModule().suspendLogOut()
                 kotlin.Result.success(Unit)
             } catch (e: Exception) {
                 kotlin.Result.failure(
@@ -125,7 +125,7 @@ class LoginRepositoryImpl(
     override suspend fun getDeviceEnrollmentUrl(serverUrl: String) =
         withContext(dispatcher.io) {
             try {
-                d2.userModule().oauth2Handler().blockingBuildEnrollmentUrl(serverUrl)
+                d2.userModule().oauth2Handler().suspendBuildEnrollmentUrl(serverUrl)
             } catch (d2Error: D2Error) {
                 throw domainErrorMapper.mapToDomainError(d2Error)
             } catch (e: CancellationException) {
@@ -143,7 +143,8 @@ class LoginRepositoryImpl(
     override suspend fun getAuthorizationUrl(serverUrl: String): String =
         withContext(dispatcher.io) {
             try {
-                d2.userModule().oauth2Handler().blockingLogIn(OAuth2Config(serverUrl = serverUrl))
+                val config = OAuth2Config(serverUrl = serverUrl)
+                d2.userModule().oauth2Handler().suspendLogIn(config)
             } catch (d2Error: D2Error) {
                 throw domainErrorMapper.mapToDomainError(d2Error)
             } catch (e: CancellationException) {
@@ -159,7 +160,7 @@ class LoginRepositoryImpl(
         state: String,
     ) = withContext(dispatcher.io) {
         try {
-            d2.userModule().oauth2Handler().blockingHandleEnrollmentResponse(
+            d2.userModule().oauth2Handler().suspendHandleEnrollmentResponse(
                 serverUrl = serverURL,
                 iat = iat,
                 state = state,
@@ -171,7 +172,7 @@ class LoginRepositoryImpl(
 
             val config = OAuth2Config(serverUrl = serverURL)
             // Return the authorization URL
-            d2.userModule().oauth2Handler().blockingLogIn(config)
+            d2.userModule().oauth2Handler().suspendLogIn(config)
         } catch (d2Error: D2Error) {
             throw domainErrorMapper.mapToDomainError(d2Error)
         }
@@ -185,7 +186,7 @@ class LoginRepositoryImpl(
     ) = withContext(dispatcher.io) {
         try {
             val user =
-                d2.userModule().oauth2Handler().blockingHandleLogInResponse(
+                d2.userModule().oauth2Handler().suspendHandleLogInResponse(
                     existingUsername = expectedUsername,
                     serverUrl = serverUrl,
                     authorizationCode = code,
@@ -202,7 +203,7 @@ class LoginRepositoryImpl(
         withContext(dispatcher.io) {
             try {
                 val config = OAuth2Config(serverUrl = serverUrl)
-                d2.userModule().oauth2Handler().blockingBuildLogoutUrl(config)
+                d2.userModule().oauth2Handler().suspendBuildLogoutUrl(config)
             } catch (d2Error: D2Error) {
                 throw domainErrorMapper.mapToDomainError(d2Error)
             }
@@ -210,7 +211,7 @@ class LoginRepositoryImpl(
 
     override suspend fun getServerApiVersion(serverUrl: String): String? =
         withContext(dispatcher.io) {
-            when (val result = d2.serverModule().blockingCheckServerUrl(serverUrl)) {
+            when (val result = d2.serverModule().suspendCheckServerUrl(serverUrl)) {
                 is Result.Success -> result.value.apiVersion
                 is Result.Failure -> null
             }
@@ -250,7 +251,7 @@ class LoginRepositoryImpl(
                 .dataStoreModule()
                 .localDataStore()
                 .value(PIN)
-                .blockingDeleteIfExist()
+                .suspendDeleteIfExist()
         }
 
     override suspend fun updateAvailableUsers(username: String) {
@@ -277,7 +278,7 @@ class LoginRepositoryImpl(
                     .dataStoreModule()
                     .localDataStore()
                     .value(DATA_STORE_ANALYTICS_PERMISSION_KEY)
-                    .blockingGet()
+                    .suspendGet()
                     ?.value() == null
             } catch (_: Exception) {
                 false
@@ -352,9 +353,9 @@ class LoginRepositoryImpl(
                 .dataStoreModule()
                 .localDataStore()
                 .value(DATA_STORE_ANALYTICS_PERMISSION_KEY)
-                .blockingSet(granted.toString())
+                .suspendSet(granted.toString())
             if (granted) {
-                val systemInfo = d2.systemInfoModule().systemInfo().blockingGet()
+                val systemInfo = d2.systemInfoModule().systemInfo().suspendGet()
 
                 analyticActions.trackMatomoEvent(
                     USER_PROPERTY_SERVER,
@@ -388,21 +389,21 @@ class LoginRepositoryImpl(
 
     override suspend fun loginWithOpenId(openIdLoginConfiguration: OpenIdLoginConfiguration): kotlin.Result<Unit> =
         withContext(dispatcher.io) {
+            val intent =
+                d2
+                    .userModule()
+                    .openIdHandler()
+                    .suspendLogIn(
+                        OpenIDConnectConfig(
+                            clientId = openIdLoginConfiguration.clientId,
+                            redirectUri = openIdLoginConfiguration.redirectUri.toUri(),
+                            discoveryUri = openIdLoginConfiguration.discoveryUri?.toUri(),
+                            authorizationUri = openIdLoginConfiguration.authorizationUri,
+                            tokenUrl = openIdLoginConfiguration.tokenUrl,
+                            prompt = openIdLoginConfiguration.prompt,
+                        ),
+                    )
             suspendCancellableCoroutine { continuation ->
-                val intent =
-                    d2
-                        .userModule()
-                        .openIdHandler()
-                        .blockingLogIn(
-                            OpenIDConnectConfig(
-                                clientId = openIdLoginConfiguration.clientId,
-                                redirectUri = openIdLoginConfiguration.redirectUri.toUri(),
-                                discoveryUri = openIdLoginConfiguration.discoveryUri?.toUri(),
-                                authorizationUri = openIdLoginConfiguration.authorizationUri,
-                                tokenUrl = openIdLoginConfiguration.tokenUrl,
-                                prompt = openIdLoginConfiguration.prompt,
-                            ),
-                        )
                 openIdController.handleIntent(intent) { resultIntent ->
                     manageIntentResult(resultIntent, openIdLoginConfiguration, continuation)
                 }
@@ -439,7 +440,7 @@ class LoginRepositoryImpl(
                             d2
                                 .userModule()
                                 .openIdHandler()
-                                .blockingHandleLogInResponse(
+                                .suspendHandleLogInResponse(
                                     serverUrl = openIdLoginConfiguration.serverUrl,
                                     intent = intent.intent,
                                     requestCode = intent.requestCode,
@@ -472,7 +473,7 @@ class LoginRepositoryImpl(
             d2
                 .userModule()
                 .user()
-                .blockingGet()
+                .suspendGet()
                 ?.username() ?: ""
         }
 
@@ -488,12 +489,12 @@ class LoginRepositoryImpl(
                 it.serverUrl() == serverUrl && it.username() == username && it.importDB() != null
             } ?: false
 
-    private fun entryExists() =
+    private suspend fun entryExists() =
         d2
             .dataStoreModule()
             .localDataStore()
             .value(WAS_INITIAL_SYNC_DONE)
-            .blockingGet()
+            .suspendGet()
             ?.value()
             ?.lowercase()
             ?.toBooleanStrictOrNull() == true
@@ -524,7 +525,7 @@ class LoginRepositoryImpl(
                 val isLoggedIn =
                     d2
                         .userModule()
-                        .blockingIsLogged()
+                        .suspendIsLogged()
                 kotlin.Result.success(isLoggedIn)
             } catch (e: Exception) {
                 kotlin.Result.failure(
@@ -552,7 +553,7 @@ class LoginRepositoryImpl(
                         .dataStoreModule()
                         .localDataStore()
                         .value(PIN)
-                        .blockingExists()
+                        .suspendExists()
 
                 kotlin.Result.success(
                     (authType == AuthorizationType.OAUTH2 || authType == AuthorizationType.OPEN_ID_CONNECT) &&
