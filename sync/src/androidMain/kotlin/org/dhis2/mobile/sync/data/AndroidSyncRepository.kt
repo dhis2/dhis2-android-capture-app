@@ -1,5 +1,6 @@
 package org.dhis2.mobile.sync.data
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
@@ -619,9 +620,11 @@ internal class AndroidSyncRepository(
             else -> DataSyncProgressStatus.None
         }
 
-    private fun refreshUserLanguage() {
+    private suspend fun refreshUserLanguage() {
         try {
-            userLanguageCache.refresh()
+            userLanguageCache.suspendRefresh()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.w(e, "Could not refresh the cached user language after metadata sync")
         }

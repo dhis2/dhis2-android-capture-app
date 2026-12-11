@@ -195,7 +195,7 @@ class AndroidSyncRepositoryTest {
 
             // THEN - the next screen reads the new language without touching the database
             assertTrue(result.isSuccess)
-            verify(userLanguageCache).refresh()
+            verify(userLanguageCache).suspendRefresh()
         }
 
     @Test
@@ -203,7 +203,7 @@ class AndroidSyncRepositoryTest {
         runTest {
             // GIVEN
             whenever(d2.metadataModule().download()) doReturn Observable.empty()
-            whenever(userLanguageCache.refresh()).thenAnswer { throw IllegalStateException("no database") }
+            whenever(userLanguageCache.suspendRefresh()).thenAnswer { throw IllegalStateException("no database") }
 
             // WHEN & THEN - the cache keeps its last value; the sync itself succeeded
             assertTrue(repository.syncMetadata {}.isSuccess)
