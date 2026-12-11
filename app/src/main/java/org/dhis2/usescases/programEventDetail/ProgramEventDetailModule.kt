@@ -26,6 +26,8 @@ import org.dhis2.commons.viewmodel.DispatcherProvider
 import org.dhis2.maps.model.MapScope
 import org.dhis2.maps.usecases.MapStyleConfiguration
 import org.dhis2.maps.utils.DhisMapUtils
+import org.dhis2.mobile.commons.coroutine.Dispatcher
+import org.dhis2.mobile.commons.error.DomainErrorMapper
 import org.dhis2.mobile.commons.orgunit.OrgUnitSelectorScope
 import org.dhis2.tracker.data.ProfilePictureProvider
 import org.dhis2.tracker.events.CreateEventUseCase
@@ -34,6 +36,7 @@ import org.dhis2.usescases.events.EventInfoProvider
 import org.dhis2.usescases.programEventDetail.eventList.ui.mapper.EventCardMapper
 import org.dhis2.utils.customviews.navigationbar.NavigationPageConfigurator
 import org.hisp.dhis.android.core.D2
+import org.koin.java.KoinJavaComponent.get
 
 @Module
 class ProgramEventDetailModule(
@@ -183,6 +186,8 @@ class ProgramEventDetailModule(
     ) = CreateEventUseCaseRepositoryImpl(
         d2 = d2,
         dateUtils = dateUtils,
+        domainErrorMapper = get(DomainErrorMapper::class.java),
+        dispatcher = get(Dispatcher::class.java),
     )
 
     @Provides
