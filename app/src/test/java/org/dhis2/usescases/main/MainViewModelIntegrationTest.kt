@@ -18,6 +18,7 @@ import org.dhis2.commons.matomo.MatomoAnalyticsController
 import org.dhis2.commons.resources.ResourceManager
 import org.dhis2.commons.viewmodel.DispatcherProvider
 import org.dhis2.mobile.commons.providers.PreferenceProvider
+import org.dhis2.mobile.commons.reporting.CrashReportController
 import org.dhis2.mobile.home.data.HomeRepository
 import org.dhis2.mobile.home.domain.CheckSingleNavigation
 import org.dhis2.mobile.home.domain.GetLockAction
@@ -84,6 +85,7 @@ class MainViewModelIntegrationTest {
     private val mainNavigator: MainNavigator = mock()
     private val preferences: PreferenceProvider = mock()
     private val syncBackgroundJobAction: SyncBackgroundJobAction = mock()
+    private val crashReportController: CrashReportController = mock()
     private val downloadNewVersion: DownloadNewVersion = mock()
     private val scheduleNewVersionAlert: ScheduleNewVersionAlert = mock()
 
@@ -119,8 +121,8 @@ class MainViewModelIntegrationTest {
             getLockAction = GetLockAction(homeRepository)
             checkSingleNavigation = CheckSingleNavigation(homeRepository)
             updateInitialSyncStatus = UpdateInitialSyncStatus(homeRepository)
-            logOutUser = LogoutUser(homeRepository, syncBackgroundJobAction, syncStatusController, filterManager)
-            deleteAccount = DeleteAccount(filterManager, homeRepository)
+            logOutUser = LogoutUser(homeRepository, syncBackgroundJobAction, syncStatusController, filterManager, crashReportController)
+            deleteAccount = DeleteAccount(filterManager, homeRepository, crashReportController)
             deletePin = DeletePin(sessionRepository)
             // skipSync = true avoids triggering a background sync in every test
             launchInitialSync =

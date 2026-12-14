@@ -28,6 +28,9 @@ interface LoginRepository {
 
     suspend fun displayTrackingMessage(): Boolean
 
+    /** Reports the logged-in server's version to crash reporting, if the user has consented. */
+    suspend fun trackServer()
+
     suspend fun initialSyncDone(
         serverUrl: String,
         username: String,
