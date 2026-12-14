@@ -20,6 +20,7 @@ private class LenientJsonReader(
     private val text: String,
 ) {
     private var pos = 0
+    private var depth = 0
 
     fun readDocument(): JsonElement {
         if (text.startsWith(BYTE_ORDER_MARK)) pos++
@@ -33,8 +34,8 @@ private class LenientJsonReader(
 
     private fun readValue(): JsonElement =
         when (val char = nextNonWhitespace()) {
-            '{' -> readObject()
-            '[' -> readArray()
+            '{' -> nested(::readObject)
+            '[' -> nested(::readArray)
             '"', '\'' -> JsonPrimitive(readQuoted(char))
             null -> throw IllegalArgumentException("Expected a value at $pos")
             else -> {
@@ -42,6 +43,12 @@ private class LenientJsonReader(
                 readLiteral()
             }
         }
+
+    /** Gson rejected nesting deeper than 255, which also keeps deep input from overflowing the stack. */
+    private fun <T> nested(read: () -> T): T {
+        require(++depth <= MAX_DEPTH) { "Nesting deeper than $MAX_DEPTH at $pos" }
+        return read().also { depth-- }
+    }
 
     private fun readObject(): JsonObject {
         val members = linkedMapOf<String, JsonElement>()
@@ -176,6 +183,7 @@ private class LenientJsonReader(
 
     private companion object {
         const val BYTE_ORDER_MARK = '\ufeff'
+        const val MAX_DEPTH = 255
         const val WHITESPACE = " \n\r\t"
         const val NON_EXECUTE_PREFIX = ")]}'\n"
         const val LITERAL_ENDS = "/\\;#={}[]:, \t\u000c\r\n"
