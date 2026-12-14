@@ -7,10 +7,12 @@ import org.dhis2.commons.rules.RuleEngineContextData
 import org.hisp.dhis.android.core.program.ProgramRuleActionType
 import org.hisp.dhis.rules.api.RuleEngine
 import org.hisp.dhis.rules.api.RuleEngineContext
+import org.hisp.dhis.rules.models.AttributeType
 import org.hisp.dhis.rules.models.RuleEffect
 import org.hisp.dhis.rules.models.RuleEnrollment
 import org.hisp.dhis.rules.models.RuleEvent
 import org.hisp.dhis.rules.models.RuleVariable
+import org.hisp.dhis.rules.models.RuleVariableAttribute
 import org.hisp.dhis.rules.models.RuleVariableCalculatedValue
 import org.hisp.dhis.rules.models.TriggerEnvironment
 
@@ -74,31 +76,50 @@ class RuleEngineHelper(
     /**
      * A failed ASSIGN to a program rule variable names the variable in `content` and has no
      * `field`. The rule engine resolves the variable's data element or attribute only when the
-     * action succeeds, so resolve it here too, so the client can clear that field.
+     * action succeeds, so resolve it here the same way: the last variable with that name, if it is
+     * not a calculated value, has a field, and its type matches the evaluated target (data
+     * elements for an event, attributes for an enrollment). The client can then clear that field.
      */
     private fun RuleEffect.withFailedAssignTarget(ruleVariables: List<RuleVariable>): RuleEffect {
         val failedAction = error?.failedAction
         val variableName = failedAction?.content()?.assignedVariableName()
-        val field =
+        val variable =
             ruleVariables
-                .firstOrNull { it.name == variableName && it !is RuleVariableCalculatedValue }
-                ?.field
-                ?.takeIf { it.isNotEmpty() }
+                .lastOrNull { it.name == variableName }
+                ?.takeIf { it !is RuleVariableCalculatedValue && it.field.isNotEmpty() }
+        val attributeType =
+            if (variable is RuleVariableAttribute) {
+                AttributeType.TRACKED_ENTITY_ATTRIBUTE
+            } else {
+                AttributeType.DATA_ELEMENT
+            }
         return if (
             failedAction?.type == ProgramRuleActionType.ASSIGN.name &&
             failedAction.field().isNullOrEmpty() &&
-            field != null
+            variable != null &&
+            attributeType == evaluationType.targetAttributeType()
         ) {
             copy(
                 error =
                     error?.copy(
-                        failedAction = failedAction.copy(values = failedAction.values + (FIELD_KEY to field)),
+                        failedAction =
+                            failedAction.copy(
+                                values =
+                                    failedAction.values +
+                                        mapOf(FIELD_KEY to variable.field, ATTRIBUTE_TYPE_KEY to attributeType.name),
+                            ),
                     ),
             )
         } else {
             this
         }
     }
+
+    private fun EvaluationType.targetAttributeType() =
+        when (this) {
+            is EvaluationType.Enrollment -> AttributeType.TRACKED_ENTITY_ATTRIBUTE
+            is EvaluationType.Event -> AttributeType.DATA_ELEMENT
+        }
 
     private fun String.assignedVariableName(): String? =
         VARIABLE_PREFIXES
@@ -193,6 +214,7 @@ class RuleEngineHelper(
 
     private companion object {
         const val FIELD_KEY = "field"
+        const val ATTRIBUTE_TYPE_KEY = "attributeType"
         const val VARIABLE_SUFFIX = "}"
         val VARIABLE_PREFIXES = listOf("#{", "A{")
     }
