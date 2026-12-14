@@ -3,8 +3,7 @@ package org.dhis2.commons.prefs
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
+import kotlinx.serialization.SerializationException
 import org.dhis2.commons.date.DateUtils
 import org.dhis2.mobile.commons.biometrics.CiphertextWrapper
 import org.dhis2.mobile.commons.providers.BIOMETRIC_CREDENTIALS
@@ -15,6 +14,7 @@ import org.dhis2.mobile.commons.providers.SECURE_PASS
 import org.dhis2.mobile.commons.providers.SECURE_SERVER_URL
 import org.dhis2.mobile.commons.providers.SECURE_USER_NAME
 import org.dhis2.mobile.commons.providers.SHARE_PREFS
+import org.dhis2.mobile.commons.serialization.appJson
 import org.hisp.dhis.android.core.arch.storage.internal.AndroidSecureStore
 import org.hisp.dhis.android.core.arch.storage.internal.ChunkedSecureStore
 import org.hisp.dhis.android.core.arch.storage.internal.SecureStore
@@ -134,13 +134,7 @@ open class PreferenceProviderImpl(
     override fun getList(
         key: String,
         default: List<String>,
-    ): List<String> {
-        val json = getString(key, null)
-        return json?.let {
-            val type = object : TypeToken<List<String>>() {}.type
-            Gson().fromJson(json, type)
-        } ?: default
-    }
+    ): List<String> = getString(key, null)?.let { appJson.decodeFromString<List<String>>(it) } ?: default
 
     override fun contains(vararg keys: String): Boolean =
         keys.all { key ->
@@ -167,15 +161,16 @@ open class PreferenceProviderImpl(
         ciphertextWrapper: CiphertextWrapper,
     ) {
         saveUserCredentials(serverUrl, userName, null)
-        saveAsJson(BIOMETRIC_CREDENTIALS, ciphertextWrapper)
+        setValue(BIOMETRIC_CREDENTIALS, appJson.encodeToString(ciphertextWrapper))
     }
 
+    /** Credentials an obfuscated release build stored (`{"a":…,"b":…}`) can't be read: they give null. */
     override fun getBiometricCredentials(): CiphertextWrapper? =
-        getObjectFromJson(
-            BIOMETRIC_CREDENTIALS,
-            object : TypeToken<CiphertextWrapper?>() {},
-            null,
-        )
+        try {
+            getString(BIOMETRIC_CREDENTIALS, null)?.let { appJson.decodeFromString<CiphertextWrapper>(it) }
+        } catch (_: SerializationException) {
+            null
+        }
 
     override fun areCredentialsSet(): Boolean = getBoolean(SECURE_CREDENTIALS, false)
 
@@ -188,22 +183,6 @@ open class PreferenceProviderImpl(
 
     override fun clear() {
         sharedPreferences.edit { clear() }
-    }
-
-    override fun <T> saveAsJson(
-        key: String,
-        objectToSave: T,
-    ) {
-        setValue(key, Gson().toJson(objectToSave))
-    }
-
-    override fun <T> getObjectFromJson(
-        key: String,
-        typeToken: TypeToken<T>,
-        default: T,
-    ): T {
-        val json = getString(key, null) ?: return default
-        return Gson().fromJson<T>(json, typeToken.type) ?: default
     }
 
     override fun lastMetadataSync(): Date? =
