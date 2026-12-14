@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -19,8 +20,10 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -28,8 +31,10 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.dhis2.mobile.about.domain.model.ServerDetails
 import org.dhis2.mobile.about.ui.state.AboutScreenState
@@ -41,6 +46,7 @@ import org.dhis2.mobile.commons.resources.open_link_error
 import org.dhis2.mobile.commons.ui.DHIS2SnackBarHost
 import org.dhis2.mobile.home.resources.Res
 import org.dhis2.mobile.home.resources.about_available_on_device
+import org.dhis2.mobile.home.resources.about_available_org_units
 import org.dhis2.mobile.home.resources.about_build
 import org.dhis2.mobile.home.resources.about_community_of_practice
 import org.dhis2.mobile.home.resources.about_copy_details
@@ -62,13 +68,17 @@ import org.dhis2.mobile.home.resources.about_this_app
 import org.dhis2.mobile.home.resources.about_this_install
 import org.dhis2.mobile.home.resources.about_user
 import org.dhis2.mobile.home.resources.about_version
+import org.dhis2.mobile.home.resources.about_view_org_units
 import org.dhis2.mobile.home.resources.about_whats_supported
+import org.dhis2.mobile.home.resources.button_done
+import org.dhis2.mobile.home.resources.ic_org_unit_tree
 import org.hisp.dhis.mobile.ui.designsystem.component.AdditionalInfoItem
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.ListCard
 import org.hisp.dhis.mobile.ui.designsystem.component.ListCardTitleModel
+import org.hisp.dhis.mobile.ui.designsystem.component.OrgBottomSheet
 import org.hisp.dhis.mobile.ui.designsystem.component.menu.MenuItem
 import org.hisp.dhis.mobile.ui.designsystem.component.menu.MenuItemData
 import org.hisp.dhis.mobile.ui.designsystem.component.menu.MenuTrailingElement
@@ -77,6 +87,7 @@ import org.hisp.dhis.mobile.ui.designsystem.component.state.rememberListCardStat
 import org.hisp.dhis.mobile.ui.designsystem.theme.Border
 import org.hisp.dhis.mobile.ui.designsystem.theme.DHIS2Theme
 import org.hisp.dhis.mobile.ui.designsystem.theme.Spacing
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.dhis2.mobile.commons.resources.Res as CommonsRes
 
@@ -88,6 +99,7 @@ const val ABOUT_AVAILABLE_ON_DEVICE_CARD_TAG = "ABOUT_AVAILABLE_ON_DEVICE_CARD"
 const val ABOUT_THIS_APP_CARD_TAG = "ABOUT_THIS_APP_CARD"
 const val ABOUT_LEGAL_AND_CREDITS_CARD_TAG = "ABOUT_LEGAL_AND_CREDITS_CARD"
 const val ABOUT_COPY_DETAILS_BUTTON_TAG = "ABOUT_COPY_DETAILS_BUTTON"
+const val ABOUT_VIEW_ORG_UNITS_TAG = "ABOUT_VIEW_ORG_UNITS"
 const val ABOUT_SUPPORTED_ITEM_TAG = "ABOUT_SUPPORTED_ITEM"
 const val ABOUT_PRIVACY_POLICY_ITEM_TAG = "ABOUT_PRIVACY_POLICY_ITEM"
 const val ABOUT_SOURCE_CODE_ITEM_TAG = "ABOUT_SOURCE_CODE_ITEM"
@@ -112,6 +124,8 @@ fun AboutScreen(
     val snackBarHostState = remember { SnackbarHostState() }
     val copiedMessage = stringResource(Res.string.about_details_copied)
     val linkErrorMessage = stringResource(CommonsRes.string.open_link_error)
+    var displayOrgBottomSheet by remember { mutableStateOf(false) }
+    val orgUnitsTree by viewmodel.orgUnitsTree.collectAsStateWithLifecycle()
 
     val openLink: (String) -> Unit = { url ->
         if (!uriHandler.tryOpenUri(url)) {
@@ -135,11 +149,34 @@ fun AboutScreen(
             onSupportedDetailsClicked = { openLink(AboutLinks.WHATS_SUPPORTED) },
             onDisplaySourceCode = { openLink(AboutLinks.SOURCE_CODE) },
             onDisplayCoP = { openLink(AboutLinks.COMMUNITY_OF_PRACTICE) },
+            onViewAllOrgUnits = {
+                viewmodel.loadOrgUnits()
+                displayOrgBottomSheet = true
+            },
         )
         DHIS2SnackBarHost(
             hostState = snackBarHostState,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
+        if (displayOrgBottomSheet) {
+            OrgBottomSheet(
+                title = stringResource(Res.string.about_org_units),
+                subtitle = stringResource(Res.string.about_available_org_units, state.serverDetails.availableOrgUnits),
+                headerTextAlignment = TextAlign.Start,
+                doneButtonText = stringResource(Res.string.button_done),
+                doneButtonIcon = Icons.Default.Done,
+                orgTreeItems = orgUnitsTree,
+                onSearch = viewmodel::filterOrgUnits,
+                onDismiss = { displayOrgBottomSheet = false },
+                onItemClick = {
+                    // no-op
+                },
+                onItemSelected = { _, _ ->
+                    // no-op
+                },
+                onDone = { displayOrgBottomSheet = false },
+            )
+        }
     }
 }
 
@@ -151,6 +188,7 @@ private fun AboutContent(
     onSupportedDetailsClicked: () -> Unit,
     onDisplaySourceCode: () -> Unit,
     onDisplayCoP: () -> Unit,
+    onViewAllOrgUnits: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -163,7 +201,7 @@ private fun AboutContent(
         verticalArrangement = Arrangement.spacedBy(Spacing.Spacing8),
     ) {
         ThisInstallCard(state.serverDetails, onCopyBuildDetails)
-        AvailableOnDeviceCard(state.serverDetails)
+        AvailableOnDeviceCard(state.serverDetails, onViewAllOrgUnits)
         AboutThisAppCard(
             onSupportedDetailsClicked = onSupportedDetailsClicked,
             onDisplayPrivacyPolicy = onDisplayPrivacyPolicy,
@@ -231,7 +269,10 @@ internal fun installDetailsText(rows: List<Pair<String, String>>): String =
     rows.joinToString(separator = "\n") { (key, value) -> "$key: $value" }
 
 @Composable
-private fun AvailableOnDeviceCard(serverDetails: ServerDetails) {
+private fun AvailableOnDeviceCard(
+    serverDetails: ServerDetails,
+    onViewAllOrgUnits: () -> Unit,
+) {
     AboutCard(
         title = stringResource(Res.string.about_available_on_device),
         testTag = ABOUT_AVAILABLE_ON_DEVICE_CARD_TAG,
@@ -252,7 +293,28 @@ private fun AvailableOnDeviceCard(serverDetails: ServerDetails) {
                     truncate = false,
                 ),
             ),
-    )
+    ) {
+        Button(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = Spacing.Spacing8)
+                    .testTag(ABOUT_VIEW_ORG_UNITS_TAG),
+            state =
+                ButtonState(
+                    text = stringResource(Res.string.about_view_org_units),
+                    style = ButtonStyle.TONAL,
+                ),
+            icon = {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_org_unit_tree),
+                    contentDescription = null,
+                    tint = DHIS2Theme.colorScheme.primary,
+                )
+            },
+            onClick = onViewAllOrgUnits,
+        )
+    }
 }
 
 /** ListCard has no content slot, so the links are drawn in its action button slot. */
@@ -439,6 +501,7 @@ private fun AboutContentPreview() {
                 onSupportedDetailsClicked = {},
                 onDisplaySourceCode = {},
                 onDisplayCoP = {},
+                onViewAllOrgUnits = {},
             )
         }
     }

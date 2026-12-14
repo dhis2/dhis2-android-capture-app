@@ -8,6 +8,7 @@ import org.dhis2.mobile.about.domain.model.ServerDetails
 import org.dhis2.mobile.commons.coroutine.Dispatcher
 import org.dhis2.mobile.commons.error.DomainErrorMapper
 import org.dhis2.mobile.commons.error.withDomainErrors
+import org.dhis2.mobile.commons.model.internal.DomainOrgUnit
 import org.hisp.dhis.android.core.D2
 import org.hisp.dhis.android.core.organisationunit.OrganisationUnit
 import org.hisp.dhis.android.core.user.User
@@ -82,4 +83,24 @@ internal class AboutRepositoryImpl(
             else -> name ?: username.orEmpty()
         }
     }
+
+    override suspend fun serverOrgUnits() =
+        withContext(dispatcher.io) {
+            domainErrorMapper.withDomainErrors {
+                d2
+                    .organisationUnitModule()
+                    .organisationUnits()
+                    .byOrganisationUnitScope(OrganisationUnit.Scope.SCOPE_DATA_CAPTURE)
+                    .blockingGet()
+                    .map { orgUnit ->
+                        DomainOrgUnit(
+                            uid = orgUnit.uid,
+                            label = orgUnit.displayName ?: orgUnit.uid,
+                            level = orgUnit.level ?: 0,
+                            path = orgUnit.path ?: "",
+                            namePath = orgUnit.displayNamePath,
+                        )
+                    }
+            }
+        }
 }

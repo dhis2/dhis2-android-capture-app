@@ -17,6 +17,7 @@
     <string name="about_server">Server</string>
     <string name="about_user">User</string>
     <string name="about_copy_details">Copy details</string>
+    <string name="about_view_org_units">View all org units</string>
     <string name="about_details_copied">Details copied</string>
     <string name="about_available_on_device">Available on this device</string>
     <string name="about_programs">Programs</string>
@@ -33,4 +34,6 @@
     <string name="about_developers">DHIS2 · University of Oslo</string>
     <string name="about_questions">Questions</string>
     <string name="about_community_of_practice">DHIS2 Community of Practice · Mobile</string>
+    <string name="about_available_org_units">%1$d org units available on this device</string>
+    <string name="button_done">Done</string>
 </resources>
