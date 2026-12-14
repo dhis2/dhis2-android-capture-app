@@ -285,6 +285,54 @@ class CustomIntentActivityResultContractTest {
         assertNull(objectValue("""[{"name":"John"}]"""))
     }
 
+    @Test
+    fun `reads an escaped single quote in any string`() {
+        assertEquals(listOf("it's"), objectValue("""{"name":"it\'s"}"""))
+    }
+
+    @Test
+    fun `skips a leading byte-order mark or non-execute line`() {
+        assertEquals(listOf("x"), objectValue("\uFEFF{\"name\":\"x\"}"))
+        assertEquals(listOf("x"), objectValue(")]}'\n{\"name\":\"x\"}"))
+    }
+
+    @Test
+    fun `reads other separators and comments`() {
+        assertEquals(listOf("John"), objectValue("""{"name"="John"}"""))
+        assertEquals(listOf("John"), objectValue("""{"name"=>"John"}"""))
+        assertEquals(listOf("John"), objectValue("""{"a":1;"name":"John"}"""))
+        assertEquals(listOf("John"), objectValue("""{"name":"John" /* comment */}"""))
+        assertEquals(listOf("John"), objectValue("{\"name\":\"John\" // comment\n}"))
+        assertEquals(listOf("John"), objectValue("{\"name\":\"John\" # comment\n}"))
+    }
+
+    @Test
+    fun `reads quotes inside unquoted text`() {
+        assertEquals(listOf("O'Brien"), objectValue("""{name:O'Brien}"""))
+        assertEquals(listOf("b"), objectValue("""{note:it's,name:'b'}"""))
+        assertEquals(listOf("a\"b"), objectValue("""{name:a"b}"""))
+    }
+
+    @Test
+    fun `reads true, false and null in any case`() {
+        assertEquals(listOf("true"), objectValue("""{"name":TRUE}"""))
+        assertEquals(listOf("false"), objectValue("""{"name":False}"""))
+        assertNull(objectValue("""{"name":NULL}"""))
+    }
+
+    @Test
+    fun `returns null when unquoted text runs into a comment or separator`() {
+        assertNull(objectValue("""{"name":a#b}"""))
+        assertNull(objectValue("""{"name":a/b}"""))
+        assertNull(objectValue("""{"name":a=b}"""))
+    }
+
+    @Test
+    fun `reads an empty array element as null`() {
+        assertNull(objectValue("""{"name":["a",]}"""))
+        assertNull(listValues("""[{"name":"a"},]"""))
+    }
+
     // LIST_OF_OBJECTS extras
 
     @Test
