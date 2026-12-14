@@ -72,16 +72,6 @@ interface PreferenceProvider {
         default: Set<String>,
     ): Set<String>?
 
-    fun <T> getObjectFromJson(
-        key: String,
-        default: T,
-    ): T
-
-    fun <T> saveAsJson(
-        key: String,
-        objectToSave: T,
-    )
-
     fun getList(
         key: String,
         default: List<String>,

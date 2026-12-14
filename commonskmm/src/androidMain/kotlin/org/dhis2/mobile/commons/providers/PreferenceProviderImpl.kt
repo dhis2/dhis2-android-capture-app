@@ -3,9 +3,9 @@ package org.dhis2.mobile.commons.providers
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
+import kotlinx.serialization.SerializationException
 import org.dhis2.mobile.commons.biometrics.CiphertextWrapper
+import org.dhis2.mobile.commons.serialization.appJson
 import org.hisp.dhis.android.core.arch.storage.internal.AndroidSecureStore
 import org.hisp.dhis.android.core.arch.storage.internal.ChunkedSecureStore
 import org.hisp.dhis.android.core.arch.storage.internal.SecureStore
@@ -135,13 +135,7 @@ class PreferenceProviderImpl internal constructor(
     override fun getList(
         key: String,
         default: List<String>,
-    ): List<String> {
-        val json = getString(key, null)
-        return json?.let {
-            val type = object : TypeToken<List<String>>() {}.type
-            Gson().fromJson(json, type)
-        } ?: default
-    }
+    ): List<String> = getString(key, null)?.let { appJson.decodeFromString<List<String>>(it) } ?: default
 
     override fun contains(vararg keys: String): Boolean =
         keys.all { key ->
@@ -166,12 +160,13 @@ class PreferenceProviderImpl internal constructor(
         saveAsJson(BIOMETRIC_CREDENTIALS, ciphertextWrapper)
     }
 
+    /** Credentials an obfuscated release build stored (`{"a":…,"b":…}`) can't be read: they give null. */
     override fun getBiometricCredentials(): CiphertextWrapper? =
-        getObjectFromJson(
-            BIOMETRIC_CREDENTIALS,
-            object : TypeToken<CiphertextWrapper?>() {},
-            null,
-        )
+        try {
+            getObjectFromJson<CiphertextWrapper?>(BIOMETRIC_CREDENTIALS, null)
+        } catch (_: SerializationException) {
+            null
+        }
 
     override fun areCredentialsSet(): Boolean = getBoolean(SECURE_CREDENTIALS, false)
 
@@ -184,36 +179,6 @@ class PreferenceProviderImpl internal constructor(
 
     override fun clear() {
         sharedPreferences.edit { clear() }
-    }
-
-    override fun <T> saveAsJson(
-        key: String,
-        objectToSave: T,
-    ) {
-        setValue(key, Gson().toJson(objectToSave))
-    }
-
-    override fun <T> getObjectFromJson(
-        key: String,
-        default: T,
-    ): T =
-        getObjectFromJson(
-            key,
-            object : TypeToken<T>() {},
-            default,
-        )
-
-    private fun <T> getObjectFromJson(
-        key: String,
-        typeToken: TypeToken<T>,
-        default: T,
-    ): T {
-        val mapTypeToken = typeToken.type
-        return if (getString(key, null) == null) {
-            default
-        } else {
-            Gson().fromJson<T>(getString(key), mapTypeToken)
-        }
     }
     // endregion
 }
