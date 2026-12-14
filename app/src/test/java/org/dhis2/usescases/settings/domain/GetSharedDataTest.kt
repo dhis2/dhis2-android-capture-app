@@ -1,12 +1,15 @@
 package org.dhis2.usescases.settings.domain
 
-import com.google.gson.Gson
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import org.dhis2.usescases.settings.models.ErrorViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.text.DateFormat
+import java.util.Date
+import java.util.Locale
 
 class GetSharedDataTest {
     private lateinit var getSharedData: GetSharedData
@@ -41,7 +44,32 @@ class GetSharedDataTest {
             val result = getSharedData(listOf(selectedError, unselectedError))
 
             assertTrue(result.isSuccess)
-            assertEquals(Gson().toJson(listOf(selectedError)), result.getOrNull())
+            assertJsonEquals(
+                """[{"creationDateLabel":"label-1","errorCode":"1","errorDescription":"selected error",""" +
+                    """"errorComponent":"component-1","isSelected":true}]""",
+                result.getOrNull(),
+            )
+        }
+
+    /** People read the shared text, nothing parses it back. The format is Gson's default for dates. */
+    @Test
+    fun `writes the creation date in the US default date-time format`() =
+        runTest {
+            val date = Date(1_700_000_000_000)
+            val error =
+                ErrorViewModel(
+                    creationDate = date,
+                    creationDateLabel = null,
+                    errorCode = null,
+                    errorDescription = null,
+                    errorComponent = null,
+                    isSelected = true,
+                )
+
+            val result = getSharedData(listOf(error))
+
+            val expectedDate = DateFormat.getDateTimeInstance(DateFormat.DEFAULT, DateFormat.DEFAULT, Locale.US).format(date)
+            assertJsonEquals("""[{"creationDate":"$expectedDate","isSelected":true}]""", result.getOrNull())
         }
 
     @Test
@@ -71,4 +99,11 @@ class GetSharedDataTest {
             assertTrue(result.isSuccess)
             assertEquals("[]", result.getOrNull())
         }
+
+    private fun assertJsonEquals(
+        expected: String,
+        actual: String?,
+    ) {
+        assertEquals(Json.parseToJsonElement(expected), Json.parseToJsonElement(requireNotNull(actual)))
+    }
 }
