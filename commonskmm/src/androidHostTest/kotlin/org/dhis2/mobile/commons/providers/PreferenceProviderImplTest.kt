@@ -4,6 +4,7 @@ import kotlinx.serialization.json.Json
 import org.dhis2.mobile.commons.biometrics.CiphertextWrapper
 import org.hisp.dhis.android.core.arch.storage.internal.SecureStore
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.mockito.kotlin.mock
@@ -56,6 +57,24 @@ class PreferenceProviderImplTest {
         sharedPreferences.values[BIOMETRIC_CREDENTIALS] = """{"a":[12,-3],"b":[1,2,3]}"""
 
         assertNull(provider.getBiometricCredentials()?.ciphertext)
+    }
+
+    @Test
+    fun `credentials stored by an obfuscated release build read as no credentials`() {
+        sharedPreferences.values[BIOMETRIC_CREDENTIALS] = """{"a":[12,-3],"b":[1,2,3]}"""
+
+        assertNull(provider.getBiometricCredentials())
+    }
+
+    /** The keys `BiometricAuthenticator` removes are the ones the login checks before offering biometrics. */
+    @Test
+    fun `removing the saved login leaves no saved credentials`() {
+        provider.saveUserCredentials("serverUrl", "userName", null)
+
+        listOf(SECURE_CREDENTIALS, SECURE_SERVER_URL, SECURE_USER_NAME).forEach(provider::removeValue)
+
+        assertFalse(provider.areCredentialsSet())
+        assertFalse(provider.areSameCredentials("serverUrl", "userName"))
     }
 
     private fun assertJsonEquals(
