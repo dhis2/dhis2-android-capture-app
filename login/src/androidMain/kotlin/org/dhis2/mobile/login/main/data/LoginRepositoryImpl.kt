@@ -311,7 +311,8 @@ class LoginRepositoryImpl(
                     .count() == 1
             val isSameServer =
                 preferences.getString(SECURE_SERVER_URL)?.let { it == serverUrl } ?: false
-            val hasKey = preferences.contains(SECURE_PASS) || biometrics.hasProtectedSecret()
+            // hasProtectedSecret() also forgets biometrics whose credentials can't be read, so it always runs
+            val hasKey = biometrics.hasProtectedSecret() || preferences.contains(SECURE_PASS)
             hasBiometrics && hasOnlyOneAccount && isSameServer && hasKey && biometricPermissionGranted
         }
 

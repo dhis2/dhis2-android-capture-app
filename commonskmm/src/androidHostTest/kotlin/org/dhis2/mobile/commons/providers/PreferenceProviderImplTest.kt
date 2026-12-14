@@ -71,7 +71,7 @@ class PreferenceProviderImplTest {
     fun `removing the saved login leaves no saved credentials`() {
         provider.saveUserCredentials("serverUrl", "userName", null)
 
-        listOf(SECURE_CREDENTIALS, SECURE_SERVER_URL, SECURE_USER_NAME).forEach(provider::removeValue)
+        SAVED_LOGIN_KEYS.forEach(provider::removeValue)
 
         assertFalse(provider.areCredentialsSet())
         assertFalse(provider.areSameCredentials("serverUrl", "userName"))
