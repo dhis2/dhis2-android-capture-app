@@ -4,16 +4,27 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import org.dhis2.commons.rules.RuleEngineContextData
+import org.hisp.dhis.android.core.program.ProgramRuleActionType
 import org.hisp.dhis.rules.api.RuleEngine
 import org.hisp.dhis.rules.api.RuleEngineContext
 import org.hisp.dhis.rules.models.RuleEffect
 import org.hisp.dhis.rules.models.RuleEnrollment
 import org.hisp.dhis.rules.models.RuleEvent
+import org.hisp.dhis.rules.models.RuleVariable
+import org.hisp.dhis.rules.models.RuleVariableCalculatedValue
 import org.hisp.dhis.rules.models.TriggerEnvironment
 
+/**
+ * Evaluates the program rules of an event or an enrollment.
+ *
+ * @param includeErrorEffects when true, the effects also contain one `ERROR` effect for each rule
+ * condition or rule action that failed, carrying a [org.hisp.dhis.rules.models.RuleEvaluationError].
+ * Only enable it for consumers that handle those effects.
+ */
 class RuleEngineHelper(
     private val evaluationType: EvaluationType,
     private val rulesRepository: RulesRepository,
+    private val includeErrorEffects: Boolean = false,
 ) {
     private val ruleEngine by lazy { RuleEngine.getInstance() }
     private lateinit var contextData: RuleEngineContextData
@@ -57,8 +68,42 @@ class RuleEngineHelper(
                     }
                 }.await()
         }
-        return ruleEffects
+        return ruleEffects.map { it.withFailedAssignTarget(contextData.ruleEngineContext.ruleVariables) }
     }
+
+    /**
+     * A failed ASSIGN to a program rule variable names the variable in `content` and has no
+     * `field`. The rule engine resolves the variable's data element or attribute only when the
+     * action succeeds, so resolve it here too, so the client can clear that field.
+     */
+    private fun RuleEffect.withFailedAssignTarget(ruleVariables: List<RuleVariable>): RuleEffect {
+        val failedAction = error?.failedAction
+        val variableName = failedAction?.content()?.assignedVariableName()
+        val field =
+            ruleVariables
+                .firstOrNull { it.name == variableName && it !is RuleVariableCalculatedValue }
+                ?.field
+                ?.takeIf { it.isNotEmpty() }
+        return if (
+            failedAction?.type == ProgramRuleActionType.ASSIGN.name &&
+            failedAction.field().isNullOrEmpty() &&
+            field != null
+        ) {
+            copy(
+                error =
+                    error?.copy(
+                        failedAction = failedAction.copy(values = failedAction.values + (FIELD_KEY to field)),
+                    ),
+            )
+        } else {
+            this
+        }
+    }
+
+    private fun String.assignedVariableName(): String? =
+        VARIABLE_PREFIXES
+            .firstOrNull { startsWith(it) && endsWith(VARIABLE_SUFFIX) }
+            ?.let { substring(it.length, length - VARIABLE_SUFFIX.length) }
 
     private suspend fun buildRuleEngineContextData(targetUid: String) {
         if (::contextData.isInitialized.not() || refreshContext) {
@@ -88,6 +133,7 @@ class RuleEngineHelper(
                                 ruleSupplementaryData = supplData.await(),
                                 constantsValues = constants.await(),
                                 environment = TriggerEnvironment.ANDROIDCLIENT,
+                                includeErrorEffects = includeErrorEffects,
                             ),
                         ruleEnrollment = ruleEnrollment.await(),
                         ruleEvents = ruleEvents.await(),
@@ -143,5 +189,11 @@ class RuleEngineHelper(
 
     fun refreshContext() {
         refreshContext = true
+    }
+
+    private companion object {
+        const val FIELD_KEY = "field"
+        const val VARIABLE_SUFFIX = "}"
+        val VARIABLE_PREFIXES = listOf("#{", "A{")
     }
 }

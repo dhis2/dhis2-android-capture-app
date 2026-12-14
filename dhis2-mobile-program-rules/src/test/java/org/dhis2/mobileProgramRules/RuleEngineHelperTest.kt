@@ -8,7 +8,12 @@ import org.hisp.dhis.rules.models.Rule
 import org.hisp.dhis.rules.models.RuleAction
 import org.hisp.dhis.rules.models.RuleEnrollment
 import org.hisp.dhis.rules.models.RuleEnrollmentStatus
+import org.hisp.dhis.rules.models.RuleErrorKind
+import org.hisp.dhis.rules.models.RuleErrorSource
+import org.hisp.dhis.rules.models.RuleValueType
+import org.hisp.dhis.rules.models.RuleVariableCurrentEvent
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
@@ -127,4 +132,86 @@ class RuleEngineHelperTest {
             assertEquals(ruleEffects.size, 1)
             assertEquals(ruleEffects.first().ruleAction.values, mapOf(LEGENDSET_LABEL to "test_legend_set"))
         }
+
+    @Test
+    fun `Should return a structured error effect when an ASSIGN action fails and errors are included`() =
+        runTest {
+            mockEnrollmentContext(listOf(failingZScoreAssignRule()))
+
+            val ruleEffects =
+                RuleEngineHelper(
+                    EvaluationType.Enrollment("enrollment"),
+                    rulesRepository,
+                    includeErrorEffects = true,
+                ).evaluate()
+
+            val error = ruleEffects.single().error!!
+            assertEquals(RuleErrorSource.ACTION, error.source)
+            assertEquals(RuleErrorKind.INVALID_ARGUMENT, error.kind)
+            assertEquals(ProgramRuleActionType.ASSIGN.name, error.failedAction?.type)
+            assertEquals("waz", error.failedAction?.field())
+        }
+
+    @Test
+    fun `Should not return error effects by default`() =
+        runTest {
+            mockEnrollmentContext(listOf(failingZScoreAssignRule()))
+
+            val ruleEffects =
+                RuleEngineHelper(EvaluationType.Enrollment("enrollment"), rulesRepository).evaluate()
+
+            assertTrue(ruleEffects.isEmpty())
+        }
+
+    @Test
+    fun `Should resolve the field of a failed ASSIGN to a program rule variable`() =
+        runTest {
+            mockEnrollmentContext(listOf(failingZScoreAssignRule(values = mapOf("content" to "#{waz_var}"))))
+            whenever(rulesRepository.ruleVariables(any())) doReturn
+                listOf(RuleVariableCurrentEvent("waz_var", false, emptyList(), "wazDataElement", RuleValueType.NUMERIC))
+
+            val ruleEffects =
+                RuleEngineHelper(
+                    EvaluationType.Enrollment("enrollment"),
+                    rulesRepository,
+                    includeErrorEffects = true,
+                ).evaluate()
+
+            assertEquals(
+                "wazDataElement",
+                ruleEffects
+                    .single()
+                    .error
+                    ?.failedAction
+                    ?.field(),
+            )
+        }
+
+    private fun failingZScoreAssignRule(values: Map<String, String> = mapOf("field" to "waz")) =
+        Rule(
+            condition = "true",
+            actions =
+                listOf(
+                    RuleAction(
+                        data = "d2:zScoreWFA(150, 35, 'female')",
+                        type = ProgramRuleActionType.ASSIGN.name,
+                        values = values,
+                    ),
+                ),
+            uid = "zScoreRule",
+            name = "Assign WAZ",
+            programStage = null,
+            priority = null,
+        )
+
+    private suspend fun mockEnrollmentContext(rules: List<Rule>) {
+        whenever(rulesRepository.rules(any(), anyOrNull())) doReturn rules
+        whenever(rulesRepository.ruleVariables(any())) doReturn emptyList()
+        whenever(rulesRepository.supplementaryData(any())) doReturn RuleSupplementaryData()
+        whenever(rulesRepository.constants()) doReturn emptyMap()
+        whenever(rulesRepository.enrollmentEvents(any())) doReturn emptyList()
+        whenever(rulesRepository.getRuleEnrollment(any())) doReturn createEnrollment()
+        whenever(rulesRepository.queryAttributeValues(any())) doReturn emptyList()
+        whenever(rulesRepository.enrollmentProgram(any())) doReturn Pair("program", "orgunit")
+    }
 }
