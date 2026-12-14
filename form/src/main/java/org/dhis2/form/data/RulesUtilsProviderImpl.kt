@@ -265,6 +265,7 @@ class RulesUtilsProviderImpl(
         val model = fieldViewModels[field]
         val warningMessage = "${showWarning.content()} $data"
         if (model != null) {
+            failedAssignWarnings.remove(field)
             fieldViewModels[field] = model.setWarning(warningMessage)
             fieldsWithWarnings.add(
                 FieldWithError(field, warningMessage),
@@ -298,7 +299,6 @@ class RulesUtilsProviderImpl(
             fieldViewModels.remove(hideField.field())
             valuesToChange[field] = null
             hiddenFields.add(field)
-            failedAssignWarnings.remove(field)
         }
     }
 
@@ -398,7 +398,7 @@ class RulesUtilsProviderImpl(
     /**
      * A failed rule condition is handled as a FALSE condition: nothing changes. A failed ASSIGN
      * action assigns no value: the target field of the form is cleared, stays locked and shows a
-     * warning. Like a successful ASSIGN, it never writes a field that is not in the form.
+     * warning. Only fields of the form are cleared; a field outside it keeps its stored value.
      */
     private fun applyRuleError(
         ruleEffect: RuleEffect,
@@ -434,8 +434,9 @@ class RulesUtilsProviderImpl(
     }
 
     /**
-     * Warns on the fields whose last ASSIGN failed. A later successful ASSIGN or HIDEFIELD on the
-     * same field in this evaluation drops the warning, as effects are applied in order.
+     * Warns on the fields whose last ASSIGN failed and are still in the form. A later successful
+     * ASSIGN, SHOWWARNING or WARNINGONCOMPLETE on the same field in this evaluation drops the
+     * failure warning, as effects are applied in order.
      */
     private fun applyFailedAssignWarnings(fieldViewModels: MutableMap<String, FieldUiModel>) {
         failedAssignWarnings.forEach { (fieldUid, warningMessage) ->
@@ -532,6 +533,7 @@ class RulesUtilsProviderImpl(
         val model = fieldViewModels[fieldUid]
         val message = warningOnCompletion.content() + " " + data
         if (model != null) {
+            failedAssignWarnings.remove(fieldUid)
             fieldViewModels[fieldUid] = model.setWarning(message)
             fieldsWithWarnings.add(
                 FieldWithError(fieldUid, message),

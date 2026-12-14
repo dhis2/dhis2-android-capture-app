@@ -1142,6 +1142,39 @@ class RulesUtilsProviderImplTest {
     }
 
     @Test
+    fun `SHOWWARNING after a failed ASSIGN should keep its own warning on the field`() {
+        val testingUid = "uid2"
+        testRuleEffects.add(failedAssignEffect(testingUid))
+        testRuleEffects.add(showWarningEffect(testingUid))
+
+        ruleUtils.applyRuleEffects(
+            true,
+            testFieldViewModels,
+            testRuleEffects,
+            valueStore,
+        )
+
+        assertNull(testFieldViewModels[testingUid]!!.value)
+        assertEquals("Check weight data", testFieldViewModels[testingUid]!!.warning)
+    }
+
+    @Test
+    fun `Failed ASSIGN after a SHOWWARNING should show the failure warning on the field`() {
+        val testingUid = "uid2"
+        testRuleEffects.add(showWarningEffect(testingUid))
+        testRuleEffects.add(failedAssignEffect(testingUid))
+
+        ruleUtils.applyRuleEffects(
+            true,
+            testFieldViewModels,
+            testRuleEffects,
+            valueStore,
+        )
+
+        assertEquals(FAILED_ASSIGN_WARNING, testFieldViewModels[testingUid]!!.warning)
+    }
+
+    @Test
     fun `Failed ASSIGN action should not write a field that is not in the form`() {
         val fieldNotInForm = "attributeUid"
         testRuleEffects.add(failedAssignEffect(fieldNotInForm))
@@ -1158,6 +1191,17 @@ class RulesUtilsProviderImplTest {
         assertTrue(result.fieldsWithWarnings.isEmpty())
         assertTrue(result.fieldsToUpdate.isEmpty())
     }
+
+    private fun showWarningEffect(fieldUid: String) =
+        RuleEffect(
+            "warningRuleUid",
+            RuleAction(
+                "data",
+                ProgramRuleActionType.SHOWWARNING.name,
+                mutableMapOf("content" to "Check weight", "field" to fieldUid),
+            ),
+            "data",
+        )
 
     private fun hideFieldEffect(fieldUid: String) =
         RuleEffect(
