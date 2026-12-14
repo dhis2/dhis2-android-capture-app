@@ -17,17 +17,20 @@ import org.dhis2.mobile.commons.providers.SECURE_USER_NAME
 import org.dhis2.mobile.commons.providers.SHARE_PREFS
 import org.hisp.dhis.android.core.arch.storage.internal.AndroidSecureStore
 import org.hisp.dhis.android.core.arch.storage.internal.ChunkedSecureStore
+import org.hisp.dhis.android.core.arch.storage.internal.SecureStore
 import timber.log.Timber
 import java.util.Date
 
 open class PreferenceProviderImpl(
-    context: Context,
+    private val sharedPreferences: SharedPreferences,
+    secureStore: SecureStore,
 ) : PreferenceProvider {
-    private val sharedPreferences: SharedPreferences =
-        context.getSharedPreferences(SHARE_PREFS, Context.MODE_PRIVATE)
+    constructor(context: Context) : this(
+        context.getSharedPreferences(SHARE_PREFS, Context.MODE_PRIVATE),
+        AndroidSecureStore(context),
+    )
 
-    private val asc = AndroidSecureStore(context)
-    private val css = ChunkedSecureStore(asc)
+    private val css = ChunkedSecureStore(secureStore)
 
     init {
         sharedPreferences.edit { remove(SECURE_PASS) }
