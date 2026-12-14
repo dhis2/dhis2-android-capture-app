@@ -72,6 +72,25 @@ class GetSharedDataTest {
             assertJsonEquals("""[{"creationDate":"$expectedDate","isSelected":true}]""", result.getOrNull())
         }
 
+    /** Gson wrote these characters as unicode escapes; the shared text now keeps them readable. */
+    @Test
+    fun `writes quotes, angle brackets, ampersands and equals signs as they are`() =
+        runTest {
+            val error =
+                ErrorViewModel(
+                    creationDate = null,
+                    creationDateLabel = null,
+                    errorCode = null,
+                    errorDescription = "Value 'a' <b> & c=d",
+                    errorComponent = null,
+                    isSelected = true,
+                )
+
+            val result = getSharedData(listOf(error))
+
+            assertEquals("""[{"errorDescription":"Value 'a' <b> & c=d","isSelected":true}]""", result.getOrNull())
+        }
+
     @Test
     fun `should return empty json array when no errors are selected`() =
         runTest {
