@@ -67,6 +67,13 @@ class PreferenceProviderImplTest {
         assertNull(provider.getBiometricCredentials()?.ciphertext)
     }
 
+    @Test
+    fun `credentials stored by an obfuscated release build read as no credentials`() {
+        stored[BIOMETRIC_CREDENTIALS] = """{"a":[12,-3],"b":[1,2,3]}"""
+
+        assertNull(provider.getBiometricCredentials())
+    }
+
     private fun assertJsonEquals(
         expected: String,
         actual: String,

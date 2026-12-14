@@ -38,8 +38,8 @@ class FormRepositoryPreferencesTest {
     }
 
     @Test
-    fun `reads a stored list back`() {
-        stored["uid"] = """["a","b & 'c'"]"""
+    fun `reads a list stored with the characters Gson escaped`() {
+        stored["uid"] = """["a","b \u0026 \u0027c\u0027"]"""
 
         assertEquals(listOf("a", "b & 'c'"), repository.getListFromPreferences("uid"))
     }
