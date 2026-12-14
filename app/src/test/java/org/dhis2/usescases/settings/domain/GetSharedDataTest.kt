@@ -74,7 +74,7 @@ class GetSharedDataTest {
 
     /** Gson wrote these characters as unicode escapes; the shared text now keeps them readable. */
     @Test
-    fun `writes quotes, angle brackets, ampersands and equals signs as they are`() =
+    fun `should write single quotes, angle brackets, ampersands and equals signs as they are`() =
         runTest {
             val error =
                 ErrorViewModel(
