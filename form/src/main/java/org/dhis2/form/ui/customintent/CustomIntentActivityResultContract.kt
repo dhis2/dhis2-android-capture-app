@@ -15,7 +15,6 @@ import org.dhis2.mobile.commons.model.CustomIntentModel
 import org.dhis2.mobile.commons.model.CustomIntentRequestArgumentModel
 import org.dhis2.mobile.commons.model.CustomIntentResponseDataModel
 import org.dhis2.mobile.commons.model.CustomIntentResponseExtraType
-import org.dhis2.mobile.commons.serialization.appJson
 import timber.log.Timber
 import kotlin.collections.forEach
 
@@ -162,7 +161,7 @@ class CustomIntentActivityResultContract : ActivityResultContract<CustomIntentIn
 
     private fun getComplexObject(jsonString: String): JsonObject? =
         try {
-            appJson.parseToJsonElement(jsonString.withDoubleQuotes()) as? JsonObject
+            parseLenientJson(jsonString) as? JsonObject
         } catch (e: Exception) {
             Timber.d(e)
             null
@@ -170,7 +169,7 @@ class CustomIntentActivityResultContract : ActivityResultContract<CustomIntentIn
 
     private fun getListOfObjects(jsonString: String): List<JsonObject>? =
         try {
-            (appJson.parseToJsonElement(jsonString.withDoubleQuotes()) as? JsonArray)?.map { it.jsonObject }
+            (parseLenientJson(jsonString) as? JsonArray)?.map { it.jsonObject }
         } catch (e: Exception) {
             Timber.d(e)
             null
