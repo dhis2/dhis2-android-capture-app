@@ -5,6 +5,7 @@ import android.content.pm.ApplicationInfo
 import io.sentry.Breadcrumb
 import io.sentry.Sentry
 import io.sentry.SentryLevel
+import io.sentry.SentryOptions
 import io.sentry.SentryOptions.BeforeSendCallback
 import io.sentry.android.core.SentryAndroid
 import io.sentry.android.core.SentryAndroidOptions
@@ -17,6 +18,7 @@ class CrashReportControllerImpl(
     private val context: Context,
     private val sentryDsn: String,
     private val isDebug: Boolean = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0,
+    private val appFlavor: AppFlavor? = null,
 ) : CrashReportController {
     override fun init() {
         val resolvedDsn = resolveSentryDsn()
@@ -36,7 +38,13 @@ class CrashReportControllerImpl(
             options.isAttachViewHierarchy = true
             options.setTracesSampleRate(if (isDebug) 1.0 else 0.1)
             options.setProfilesSampleRate(if (isDebug) 1.0 else 0.1)
+            options.metrics.beforeSend =
+                SentryOptions.Metrics.BeforeSendMetricCallback { metric, _ ->
+                    if (isCrashReportPermissionGranted()) metric else null
+                }
         }
+        // Scope attributes: added to every metric (and log) sent from now on.
+        appFlavor?.let { Sentry.setAttribute(MetricAttributes.APP_FLAVOR, it.value) }
     }
 
     override fun close() {
@@ -48,8 +56,28 @@ class CrashReportControllerImpl(
             Sentry.configureScope { scope ->
                 scope.setTag(SERVER_VERSION, serverDhisVersion ?: "")
             }
+            if (serverDhisVersion.isNullOrBlank()) {
+                clearServerAttributes()
+            } else {
+                // Tags only reach errors; metrics read scope attributes.
+                Sentry.setAttribute(MetricAttributes.SERVER_VERSION, minorVersion(serverDhisVersion))
+                Sentry.setAttribute(MetricAttributes.SERVER_VERSION_FULL, serverDhisVersion)
+            }
         }
     }
+
+    override fun clearServer() {
+        Sentry.configureScope { scope -> scope.removeTag(SERVER_VERSION) }
+        clearServerAttributes()
+    }
+
+    private fun clearServerAttributes() {
+        Sentry.removeAttribute(MetricAttributes.SERVER_VERSION)
+        Sentry.removeAttribute(MetricAttributes.SERVER_VERSION_FULL)
+    }
+
+    /** "2.41.3" becomes "2.41", so charts group by minor version rather than one row per patch. */
+    private fun minorVersion(fullVersion: String): String = fullVersion.split('.').take(2).joinToString(".")
 
     override fun trackError(
         exception: Exception,

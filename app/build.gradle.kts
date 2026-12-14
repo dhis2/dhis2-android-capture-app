@@ -331,6 +331,8 @@ dependencies {
     implementation(project(":dhis2-mobile-program-rules"))
     implementation(project(":tracker"))
     implementation(project(":aggregates"))
+    // TEMPORARY: for CustomFormMetricsSmokeTest in the development screen, remove before merging
+    implementation(project(":extensibility"))
     implementation(project(":commonskmm"))
     implementation(project(":login"))
     implementation(project(":sync"))

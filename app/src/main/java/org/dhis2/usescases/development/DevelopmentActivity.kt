@@ -5,18 +5,23 @@ import android.view.View
 import android.widget.CompoundButton
 import android.widget.Toast
 import androidx.databinding.DataBindingUtil
+import androidx.lifecycle.lifecycleScope
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.dhis2.R
 import org.dhis2.commons.featureconfig.ui.FeatureConfigView
 import org.dhis2.data.server.ForcedSessionExpiry
 import org.dhis2.databinding.DevelopmentActivityBinding
+import org.dhis2.mobile.commons.reporting.MetricsReporter
 import org.dhis2.usescases.general.ActivityGlobalAbstract
 import org.hisp.dhis.android.core.D2
 import org.hisp.dhis.android.core.D2Manager
 import org.hisp.dhis.android.core.common.ValueType
 import org.hisp.dhis.android.core.fileresource.FileResourceDomain
+import org.koin.android.ext.android.get
 import timber.log.Timber
 import java.io.BufferedReader
 import java.io.IOException
@@ -41,6 +46,17 @@ class DevelopmentActivity : ActivityGlobalAbstract() {
         loadMultiText()
         loadCustomIcons()
         loadSessionExpiry()
+        sendCustomFormMetricsSmokeTest()
+    }
+
+    // TEMPORARY, remove before merging: sends two custom form failures to Sentry each time
+    // this screen opens.
+    private fun sendCustomFormMetricsSmokeTest() {
+        val smokeTest = CustomFormMetricsSmokeTest(metrics = get<MetricsReporter>())
+        // Sentry.flush blocks, so the smoke test runs off the main thread.
+        val io = Dispatchers.IO // conventions:allow temporary dev-only smoke test
+        lifecycleScope.launch(io) { smokeTest.run() }
+        Toast.makeText(this, "Sending 2 test custom form failures to Sentry", Toast.LENGTH_SHORT).show()
     }
 
     private fun loadCustomIcons() {

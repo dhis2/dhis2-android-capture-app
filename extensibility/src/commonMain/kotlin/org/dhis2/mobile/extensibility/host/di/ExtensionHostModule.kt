@@ -7,16 +7,12 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 
 /**
- * Needs a CustomFormRepository (platform module below) and a CustomFormRenderer (the WebView runtime, or a fake).
+ * Needs a CustomFormRepository and an ExtensionFailureReporter (platform module below) and a
+ * CustomFormRenderer (the WebView runtime, or a fake).
  */
 val extensionHostModule =
     module {
         includes(extensionHostPlatformModule)
-        // Log only; the Sentry reporter replaces this binding.
-        factory<ExtensionFailureReporter> {
-            val log = get<ExtensionHostConfig>().log
-            ExtensionFailureReporter { extension, reason -> log("extension ${extension.id} failed: $reason") }
-        }
         factory {
             ResolveCustomForm(
                 repository = get(),
@@ -28,3 +24,7 @@ val extensionHostModule =
     }
 
 internal expect val extensionHostPlatformModule: Module
+
+/** For platforms that send no metrics: the failure is only logged. */
+internal fun logOnlyFailureReporter(log: (String) -> Unit) =
+    ExtensionFailureReporter { extension, reason -> log("extension ${extension.id} failed: $reason") }
