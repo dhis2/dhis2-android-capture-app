@@ -10,6 +10,8 @@ interface PreferenceProvider {
         pass: String?,
     )
 
+    fun saveBiometricCredentials(ciphertextWrapper: CiphertextWrapper)
+
     fun getBiometricCredentials(): CiphertextWrapper?
 
     fun areCredentialsSet(): Boolean
