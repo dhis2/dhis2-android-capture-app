@@ -40,11 +40,7 @@ class BiometricAuthenticatorTest {
         verifyNoInteractions(preferences)
     }
 
-    /**
-     * Credentials an obfuscated release build stored can't be read after the migration to
-     * kotlinx.serialization. The login only offers biometrics again when there is no key, no saved
-     * login and no saved server and user name, so all of them must go.
-     */
+    /** The login offers biometrics again only when the key and every saved login value are gone. */
     @Test
     fun `forgets biometrics and the saved login when the credentials can't be read`() {
         whenever(cryptographyManager.isKeyReady()) doReturn true

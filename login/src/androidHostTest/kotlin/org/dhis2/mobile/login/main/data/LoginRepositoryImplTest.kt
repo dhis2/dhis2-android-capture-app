@@ -14,6 +14,7 @@ import org.dhis2.mobile.commons.error.DomainError
 import org.dhis2.mobile.commons.error.DomainErrorMapper
 import org.dhis2.mobile.commons.providers.PreferenceProvider
 import org.dhis2.mobile.commons.providers.SECURE_PASS
+import org.dhis2.mobile.commons.providers.SECURE_SERVER_URL
 import org.dhis2.mobile.commons.reporting.AnalyticActions
 import org.dhis2.mobile.commons.reporting.CrashReportController
 import org.dhis2.mobile.commons.resources.D2ErrorMessageProvider
@@ -28,6 +29,7 @@ import org.hisp.dhis.android.core.user.oauth2.OAuth2Config
 import org.mockito.Mockito
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doThrow
+import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -354,7 +356,7 @@ class LoginRepositoryImplTest {
     }
 
     @Test
-    fun `GIVEN a saved password WHEN biometric login is checked THEN the biometric key is checked too`() =
+    fun `GIVEN a saved password WHEN biometric login is checked THEN the biometric key is checked before the saved server`() =
         runTest {
             // GIVEN
             whenever(preferences.contains(SECURE_PASS)) doReturn true
@@ -362,8 +364,11 @@ class LoginRepositoryImplTest {
             // WHEN
             repository.canLoginWithBiometrics(serverUrl)
 
-            // THEN - the check also forgets biometrics whose credentials can't be read
-            verify(biometrics).hasProtectedSecret()
+            // THEN - the key check may forget the saved login, so it must come first
+            inOrder(biometrics, preferences) {
+                verify(biometrics).hasProtectedSecret()
+                verify(preferences).getString(SECURE_SERVER_URL)
+            }
         }
 
     @Test
