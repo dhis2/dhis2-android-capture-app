@@ -15,9 +15,7 @@ import org.dhis2.mobile.commons.biometrics.BiometricActions
 import org.dhis2.mobile.commons.biometrics.CiphertextWrapper
 import org.dhis2.mobile.commons.providers.BIOMETRIC_CREDENTIALS
 import org.dhis2.mobile.commons.providers.PreferenceProvider
-import org.dhis2.mobile.commons.providers.SECURE_CREDENTIALS
-import org.dhis2.mobile.commons.providers.SECURE_SERVER_URL
-import org.dhis2.mobile.commons.providers.SECURE_USER_NAME
+import org.dhis2.mobile.commons.providers.SAVED_LOGIN_KEYS
 import java.nio.charset.Charset
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -50,17 +48,14 @@ class BiometricAuthenticator(
         }
     }
 
-    /**
-     * A key without readable credentials can't unlock anything. Biometrics are then forgotten,
-     * together with the saved login, so they are offered again after the next password login.
-     */
+    /** A key whose credentials can't be read is forgotten with the saved login, so biometrics are offered again. */
     override fun hasProtectedSecret(): Boolean =
         when {
             !cryptographyManager.isKeyReady() -> false
             preferences.getBiometricCredentials() != null -> true
             else -> {
                 deleteSecret()
-                listOf(SECURE_CREDENTIALS, SECURE_SERVER_URL, SECURE_USER_NAME).forEach(preferences::removeValue)
+                SAVED_LOGIN_KEYS.forEach(preferences::removeValue)
                 false
             }
         }
