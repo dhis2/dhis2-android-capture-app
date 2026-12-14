@@ -147,13 +147,7 @@ class DevelopmentActivity : ActivityGlobalAbstract() {
             }
         }
 
-        val json = writer.toString()
-        iconNames =
-            Gson().fromJson(
-                json,
-                object : TypeToken<List<String?>?>() {
-                }.type,
-            )
+        iconNames = parseIconNames(writer.toString())
         count = 0
 
         binding!!.iconButton.setOnClickListener { _: View? ->
@@ -290,3 +284,11 @@ class DevelopmentActivity : ActivityGlobalAbstract() {
         }
     }
 }
+
+/** Reads the icon names listed in `res/raw/icon_names.json`. */
+internal fun parseIconNames(json: String): List<String> =
+    Gson().fromJson(
+        json,
+        object : TypeToken<List<String>>() {
+        }.type,
+    )
