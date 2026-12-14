@@ -290,6 +290,8 @@ class StringExtensionsTest {
 
         override fun trackServer(serverDhisVersion: String?) = Unit
 
+        override fun clearServer() = Unit
+
         override fun trackError(
             exception: Exception,
             message: String?,

@@ -19,8 +19,11 @@ import org.dhis2.mobile.commons.providers.CustomLabelProvider
 import org.dhis2.mobile.commons.providers.CustomLabelProviderImpl
 import org.dhis2.mobile.commons.providers.PreferenceProvider
 import org.dhis2.mobile.commons.providers.PreferenceProviderImpl
+import org.dhis2.mobile.commons.reporting.AppFlavor
 import org.dhis2.mobile.commons.reporting.CrashReportController
 import org.dhis2.mobile.commons.reporting.CrashReportControllerImpl
+import org.dhis2.mobile.commons.reporting.MetricsReporter
+import org.dhis2.mobile.commons.reporting.MetricsReporterImpl
 import org.dhis2.mobile.commons.resources.D2ErrorMessageProvider
 import org.dhis2.mobile.commons.resources.D2ErrorMessageProviderImpl
 import org.koin.core.module.Module
@@ -41,7 +44,14 @@ actual val commonsModule: Module
                 FileHandlerImpl(get())
             }
             single<CrashReportController> {
-                CrashReportControllerImpl(get(), getProperty("sentryDsn", ""))
+                CrashReportControllerImpl(
+                    context = get(),
+                    sentryDsn = getProperty("sentryDsn", ""),
+                    appFlavor = AppFlavor.fromBuildFlavor(getProperty("appFlavor", "")),
+                )
+            }
+            single<MetricsReporter> {
+                MetricsReporterImpl()
             }
 
             single<NetworkStatusProvider> {
