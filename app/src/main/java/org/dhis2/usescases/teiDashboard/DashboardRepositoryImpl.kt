@@ -1,6 +1,5 @@
 package org.dhis2.usescases.teiDashboard
 
-import com.google.gson.reflect.TypeToken
 import dhis2.org.analytics.charts.Charts
 import io.reactivex.Flowable
 import io.reactivex.Observable
@@ -18,6 +17,7 @@ import org.dhis2.mobile.commons.category.data.toDomain
 import org.dhis2.mobile.commons.category.domain.isReadOnlySelection
 import org.dhis2.mobile.commons.model.MetadataIconData
 import org.dhis2.mobile.commons.providers.CustomLabelProvider
+import org.dhis2.mobile.commons.serialization.appJson
 import org.dhis2.tracker.dashboard.domain.GetEnrollmentAOC
 import org.dhis2.tracker.dashboard.domain.model.EnrollmentData
 import org.dhis2.utils.ValueUtils
@@ -867,9 +867,9 @@ class DashboardRepositoryImpl(
     override fun setGrouping(groupEvent: Boolean) {
         val groups = getGroupingOptions()
         programUid?.let { groups[programUid] = groupEvent }
-        preferenceProvider.saveAsJson<Map<String, Boolean>>(
+        preferenceProvider.setValue(
             Preference.GROUPING,
-            groups,
+            appJson.encodeToString<Map<String, Boolean>>(groups),
         )
     }
 
@@ -909,17 +909,8 @@ class DashboardRepositoryImpl(
             )
         } == EnrollmentAccess.WRITE_ACCESS
 
-    private fun getGroupingOptions(): HashMap<String, Boolean> {
-        val typeToken: TypeToken<HashMap<String, Boolean>> =
-            object : TypeToken<HashMap<String, Boolean>>() {}
-        val grouping =
-            preferenceProvider.getObjectFromJson(
-                Preference.GROUPING,
-                typeToken,
-                HashMap(),
-            )
-        return grouping
-    }
+    private fun getGroupingOptions(): HashMap<String, Boolean> =
+        preferenceProvider.getString(Preference.GROUPING, null)?.let { appJson.decodeFromString(it) } ?: HashMap()
 
     override suspend fun getTETypeName(): String? {
         val teiTypeUid =

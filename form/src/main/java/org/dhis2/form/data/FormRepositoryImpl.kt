@@ -23,6 +23,7 @@ import org.dhis2.form.ui.provider.LegendValueProvider
 import org.dhis2.mobile.commons.extensions.userFriendlyValue
 import org.dhis2.mobile.commons.model.CustomIntentRequestArgumentModel
 import org.dhis2.mobile.commons.providers.FieldErrorMessageProvider
+import org.dhis2.mobile.commons.serialization.appJson
 import org.dhis2.mobileProgramRules.RuleEngineHelper
 import org.hisp.dhis.android.core.common.ValidationStrategy
 import org.hisp.dhis.android.core.common.ValueType
@@ -985,7 +986,7 @@ class FormRepositoryImpl(
         uid: String,
         list: List<String>,
     ) {
-        preferenceProvider.saveAsJson(uid, list)
+        preferenceProvider.setValue(uid, appJson.encodeToString(list))
     }
 
     override fun isEvent(): Boolean = dataEntryRepository.isEvent()
