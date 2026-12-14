@@ -52,7 +52,7 @@ class BiometricAuthenticator(
     context(context: PlatformContext)
     override suspend fun protectSecret(secret: String): Result<Unit> =
         authenticateWith(cryptographyManager.getInitializedCipherForEncryption()).map { cipher ->
-            preferences.saveAsJson(BIOMETRIC_CREDENTIALS, cryptographyManager.encryptData(secret, cipher))
+            preferences.saveBiometricCredentials(cryptographyManager.encryptData(secret, cipher))
         }
 
     context(context: PlatformContext)

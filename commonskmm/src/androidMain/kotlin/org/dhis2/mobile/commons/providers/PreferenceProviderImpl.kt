@@ -8,18 +8,21 @@ import com.google.gson.reflect.TypeToken
 import org.dhis2.mobile.commons.biometrics.CiphertextWrapper
 import org.hisp.dhis.android.core.arch.storage.internal.AndroidSecureStore
 import org.hisp.dhis.android.core.arch.storage.internal.ChunkedSecureStore
+import org.hisp.dhis.android.core.arch.storage.internal.SecureStore
 import timber.log.Timber
 
 const val PREF_URLS = "PREF_URLS"
 
-class PreferenceProviderImpl(
-    context: Context,
+class PreferenceProviderImpl internal constructor(
+    private val sharedPreferences: SharedPreferences,
+    secureStore: SecureStore,
 ) : PreferenceProvider {
-    private val sharedPreferences: SharedPreferences =
-        context.getSharedPreferences(SHARE_PREFS, Context.MODE_PRIVATE)
+    constructor(context: Context) : this(
+        context.getSharedPreferences(SHARE_PREFS, Context.MODE_PRIVATE),
+        AndroidSecureStore(context),
+    )
 
-    private val asc = AndroidSecureStore(context)
-    private val css = ChunkedSecureStore(asc)
+    private val css = ChunkedSecureStore(secureStore)
 
     init {
         sharedPreferences.edit { remove(SECURE_PASS) }
@@ -157,6 +160,10 @@ class PreferenceProviderImpl(
         setValue(SECURE_SERVER_URL, serverUrl)
         setValue(SECURE_USER_NAME, userName)
         pass?.let { secureValue(SECURE_PASS, it) }
+    }
+
+    override fun saveBiometricCredentials(ciphertextWrapper: CiphertextWrapper) {
+        saveAsJson(BIOMETRIC_CREDENTIALS, ciphertextWrapper)
     }
 
     override fun getBiometricCredentials(): CiphertextWrapper? =
