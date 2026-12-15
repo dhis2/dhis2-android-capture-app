@@ -7,17 +7,18 @@ develop as a single squash commit:
 
 1. Once every PR of the stack has its ANDROAPP tickets in "Ready to Merge" (or
    "TO_AUTOMATE" for Zephyr Test tickets, whose workflow has no "Ready to Merge"), the
-   required approvals and a green CI, the stack is collapsed top-down by
-   fast-forwarding each base branch to the top PR's head. No commit is created, so the
+   approvals and green checks the base branch's rulesets require, the stack is collapsed
+   top-down by fast-forwarding each base branch to the top PR's head. No commit is created, so the
    authors' signatures are kept, and GitHub marks the upper PRs as merged.
 2. The root PR, now carrying the whole stack, gets "[skip size]" in its body (each part
    was reviewed within the size limit). Moving its branch restarts its CI, and the run
-   that follows that CI finds it as a stack of one.
+   that follows that CI finds it as a stack of one. GitHub keeps the root in its stack
+   after the upper PRs merge, so that run releases it from the stack before enqueuing it.
 
 A stack of one is added to the merge queue once its tickets are ready and it has the
-required approvals and checks. It is enqueued through the asynchronous merge REST API:
-GitHub refuses auto-merge and the GraphQL enqueue for any PR that is part of a stack,
-even one whose upper PRs are already merged.
+required approvals and checks. GitHub refuses to enqueue a PR that is still part of a
+GitHub stack, through any API, even when its upper PRs are already merged, so the PR is
+first released from its stack and then enqueued through the asynchronous merge REST API.
 
 A PR into develop that is part of a stack is never enqueued on its own. PRs without an
 ANDROAPP ticket are never touched: they are merged manually.
@@ -31,8 +32,7 @@ Environment:
   GH_TOKEN            GitHub App token for the gh CLI.
   JIRA_KEY            Ticket key, when dispatched from Jira.
   HEAD_BRANCH         PR head branch, when triggered by a workflow run.
-  BASE_BRANCH         Defaults to develop.
-  REQUIRED_APPROVALS  Defaults to 2, as in the develop ruleset.
+  BASE_BRANCH         Defaults to develop. Its rulesets give the required approvals and checks.
   JIRA_URL            Defaults to https://dhis2.atlassian.net.
   DRY_RUN             "true" logs the changes instead of making them.
 """
@@ -47,7 +47,6 @@ import urllib.request
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "dhis2/dhis2-android-capture-app")
 BASE_BRANCH = os.environ.get("BASE_BRANCH", "develop")
-REQUIRED_APPROVALS = int(os.environ.get("REQUIRED_APPROVALS", "2"))
 JIRA_URL = os.environ.get("JIRA_URL", "https://dhis2.atlassian.net")
 DRY_RUN = os.environ.get("DRY_RUN", "").lower() == "true"
 
@@ -120,14 +119,22 @@ def tickets_ready(keys):
     return ready
 
 
-def required_checks():
+def branch_requirements():
+    """The status checks and approvals the rulesets of BASE_BRANCH require, read on every run
+    so that a ruleset change applies without touching this script."""
     rules = gh("api", f"repos/{REPO}/rules/branches/{BASE_BRANCH}")
-    return {
+    checks = {
         check["context"]
         for rule in rules
         if rule["type"] == "required_status_checks"
         for check in rule["parameters"]["required_status_checks"]
     }
+    # Several rulesets can apply to the branch: the strictest one wins, as on GitHub.
+    approvals = max(
+        (rule["parameters"]["required_approving_review_count"] for rule in rules if rule["type"] == "pull_request"),
+        default=0,
+    )
+    return checks, approvals
 
 
 def check_results(number):
@@ -142,16 +149,17 @@ def check_results(number):
     return details["latestReviews"], results
 
 
-def pr_blockers(pr, required, ignored):
+def pr_blockers(pr, requirements, ignored):
     """Why the PR cannot be collapsed yet, or an empty list."""
+    required_checks, required_approvals = requirements
     reviews, results = check_results(pr["number"])
     blockers = []
     approvals = sum(1 for review in reviews if review["state"] == "APPROVED")
-    if approvals < REQUIRED_APPROVALS:
-        blockers.append(f"{approvals}/{REQUIRED_APPROVALS} approvals")
+    if approvals < required_approvals:
+        blockers.append(f"{approvals}/{required_approvals} approvals")
     if any(review["state"] == "CHANGES_REQUESTED" for review in reviews):
         blockers.append("changes requested")
-    for name in sorted(required - ignored):
+    for name in sorted(required_checks - ignored):
         state = results.get(name)
         if state not in PASSING:
             blockers.append(f"{name} is {state or 'missing'}")
@@ -201,9 +209,55 @@ def rerun_failed_jira_check(pr):
         mutate(f"#{pr['number']}: re-running {JIRA_CHECK}.", "run", "rerun", str(runs[0]["databaseId"]), "--repo", REPO)
 
 
+def release_from_stack(pr):
+    """Takes the PR out of its GitHub stack once every other PR of it is closed.
+
+    Collapsing a stack merges its upper PRs but leaves the root in the GitHub stack, and
+    GitHub refuses to enqueue a stacked PR (merge-async answers that auto-merge is
+    enabled). Returns False if the PR still shares a stack with open PRs."""
+    try:
+        stacks = gh("api", f"repos/{REPO}/stacks?pull_request={pr['number']}") or []
+    except subprocess.CalledProcessError:
+        # Most PRs were never stacked: enqueue anyway, and merge-async reports a refusal.
+        log("warning", f"#{pr['number']}: could not read its stacks, enqueuing it anyway.")
+        return True
+    for stack in stacks:
+        entries = {entry["number"]: entry for entry in stack["pull_requests"]}
+        if not stack["open"] or entries.get(pr["number"], {}).get("state") != "open":
+            continue
+        still_open = [f"#{number}" for number, entry in entries.items() if number != pr["number"] and entry["state"] == "open"]
+        if still_open:
+            log("notice", f"#{pr['number']} shares stack {stack['number']} with {', '.join(still_open)}. Not enqueued.")
+            return False
+        # Merged PRs stay in the stack; only the open root is released.
+        unstack(pr, stack["number"])
+    return True
+
+
+def unstack(pr, stack_number):
+    description = f"#{pr['number']}: releasing it from stack {stack_number}."
+    if DRY_RUN:
+        log("notice", f"[dry run] {description}")
+        return
+    log("", description)
+    # Not through gh(): a 422 means there is nothing left to remove, so the PR is already free.
+    result = subprocess.run(
+        ["gh", "api", "--method", "POST", f"repos/{REPO}/stacks/{stack_number}/unstack"],
+        capture_output=True, text=True,
+    )
+    if result.returncode == 0:
+        return
+    output = (result.stderr or result.stdout).strip()
+    if "HTTP 422" in output:
+        log("", f"Stack {stack_number}: nothing to unstack ({output}).")
+        return
+    log("error", f"Stack {stack_number}: unstack failed: {output}")
+    raise subprocess.CalledProcessError(result.returncode, result.args, result.stdout, result.stderr)
+
+
 def enqueue(pr):
-    """Adds the PR to the merge queue. Only the asynchronous merge REST API accepts a PR
-    that is part of a stack; `gh pr merge` and the GraphQL enqueue are refused for them."""
+    """Adds the PR to the merge queue. The PR must not be part of a GitHub stack any more:
+    merge-async refuses a stacked PR, answering that auto-merge is enabled."""
     description = f"#{pr['number']}: adding it to the merge queue."
     if DRY_RUN:
         log("notice", f"[dry run] {description}")
@@ -250,11 +304,12 @@ def process_single(pr):
     rerun_failed_jira_check(pr)
     # merge-async does not wait for the requirements, so they are checked here. Each CI,
     # jira-ready and review completion re-evaluates the PR until they are met.
-    blockers = pr_blockers(pr, required_checks(), ignored=set())
+    blockers = pr_blockers(pr, branch_requirements(), ignored=set())
     if blockers:
         log("", f"#{pr['number']} not ready: {'; '.join(blockers)}.")
         return
-    enqueue(pr)
+    if release_from_stack(pr):
+        enqueue(pr)
 
 
 def process_stack(stack):
@@ -276,10 +331,10 @@ def process_stack(stack):
         return
 
     # jira-ready is answered by the Jira lookup above; upper PRs never run it.
-    required = required_checks()
+    requirements = branch_requirements()
     waiting = False
     for pr in stack:
-        blockers = pr_blockers(pr, required, ignored={JIRA_CHECK})
+        blockers = pr_blockers(pr, requirements, ignored={JIRA_CHECK})
         if blockers:
             log("", f"#{pr['number']} not ready: {'; '.join(blockers)}.")
             waiting = True

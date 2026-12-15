@@ -107,6 +107,8 @@ data class FieldUiModelImpl(
     override fun setOptionSetConfiguration(optionSetConfiguration: OptionSetConfiguration) =
         this.copy(optionSetConfiguration = optionSetConfiguration)
 
+    override fun setEventCategories(eventCategories: List<EventCategory>?) = this.copy(eventCategories = eventCategories)
+
     override fun equals(item: FieldUiModel): Boolean {
         if (this === item) return true
         if (javaClass != item.javaClass) return false

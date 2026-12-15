@@ -761,11 +761,6 @@ public class DateUtils {
     /**********************
      COMPARE DATES REGION*/
 
-    public static int[] getDifference(Date startDate, Date endDate) {
-        org.joda.time.Period interval = new org.joda.time.Period(startDate.getTime(), endDate.getTime(), org.joda.time.PeriodType.yearMonthDayTime());
-        return new int[]{interval.getYears(), interval.getMonths(), interval.getDays()};
-    }
-
     public Boolean isInsideInputPeriod(DataInputPeriod dataInputPeriodModel) {
         if (dataInputPeriodModel.openingDate() == null && dataInputPeriodModel.closingDate() != null)
             return Calendar.getInstance().getTime().getTime() < dataInputPeriodModel.closingDate().getTime();
