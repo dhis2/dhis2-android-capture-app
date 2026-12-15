@@ -172,7 +172,8 @@ fixes bottom to top (steps 2 to 4), so each fix reaches the layers above it befo
    - what the change is for: the criteria agreed in [section 2](#2-agree-the-criteria), or, if
      that section was skipped, the ticket or the commit messages. Never your own account of the
      implementation, and no list of what you consider already correct. With agreed criteria, also
-     ask the reviewer to report any criterion the diff does not appear to cover;
+     ask the reviewer to report any criterion the diff does not appear to cover; in a stack, say
+     which criteria this PR is meant to cover, and that the PRs above it cover the rest;
    - the task: find correctness bugs, security problems, regressions, missing or wrong tests,
      and violations of the repository conventions (AGENTS.md and the skills it points to),
      reading the surrounding code where a change depends on it; report each finding with
