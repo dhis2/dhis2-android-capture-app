@@ -194,15 +194,6 @@
     <string name="save">Salvar</string>
     <string name="reserved_value">Valores Reservados</string>
 
-    <!--ABOUT-->
-    <string name="about_app">Versão da aplicação: %s</string>
-    <string name="about_sdk">Versão do SDK: %s</string>
-    <string name="about_connected">Conectado a: %s</string>
-    <string name="about_user">Usuário atual: %s</string>
-    <string name="about_more">Mais sobre este aplicativo: Leia <a href="https://drive.google.com/open?id=1YHRBk6LSp6uROfs19-wCfQGc-rgl2f5iDrhCDasTR8M">aqui </a> what\'s supported and what\'s not supported</string>
-    <string name="about_git">Esta e versões anteriores deste aplicativo, bem como o código fonte estão disponíveis em <a href="https://github.com/dhis2/dhis2-android-capture-app"> GitHub</a>. DHIS2 Android Capture está licenciado sob os termos da GNU General Public License, publicada pela Free Software Foundation - vejo <a href="http://www.gnu.org/licenses/gpl-3.0.html"> http://www.gnu.org/licenses/gpl-3.0.html </a>.</string>
-    <string name="about_dev">Desenvolvido e mantido pela <a href="https://www.dhis2.org/">DHIS2 </a> projeto, parte da Universidade de Oslo, <a href="https://www.mn.uio.no/ifi/english/"> departamento de informática</a>.</string>
-    <string name="about_contact">Para mais informações ou perguntas sobre este aplicativo, please write to <a href="mailto:android@dhis2.org">android@dhis2.org </a></string>
 
     <string name="search_program_not_selected">Selecione um programa para ativar a inscrição</string>
     <string name="search_access_error">Você não tem a permissão necessária</string>
@@ -371,7 +362,6 @@
     <string name="download_tei_error">O selecionado %s não pôde ser baixado.</string>
     <string name="filters_title_date">Data</string>
     <string name="privacy_policy_title">Política de Privacidade</string>
-    <string name="open_privacy_policy">Clique aqui para conferir nosso <a href=""> política de privacidade </a></string>
     <string name="break_glass_error_v2">Não é possível inscrever um  %s de outras unidades organizacionais neste programa porque está protegido.\nContacte o seu administrador.</string>
     <string name="field_is_mandatory">Este campo é obrigatório</string>
     <string name="security_debugger_message">Por razões de segurança, esta versão do aplicativo não pode ser usada com o adb. Por favor, use a versão de treinamento.</string>

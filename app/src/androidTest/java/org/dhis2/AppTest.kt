@@ -6,7 +6,6 @@ import org.dhis2.common.preferences.PreferencesTestingModule
 import org.dhis2.commons.schedulers.SchedulerModule
 import org.dhis2.commons.schedulers.SchedulersProviderImpl
 import org.dhis2.data.server.ServerModule
-import org.dhis2.data.user.UserModule
 import org.dhis2.usescases.BaseTest.Companion.MOCK_SERVER_URL
 import org.dhis2.utils.analytics.AnalyticsModule
 import org.hisp.dhis.android.core.D2Manager
@@ -52,7 +51,7 @@ class AppTest : App() {
             serverComponent!!.userManager()
         }
         if (userManager != null) {
-            userComponent = serverComponent!!.plus(UserModule())
+            userComponent = serverComponent!!.userComponent()
         }
     }
 

@@ -205,15 +205,6 @@
     <string name="save">保存</string>
     <string name="reserved_value">保留值</string>
 
-    <!--ABOUT-->
-    <string name="about_app">应用版本：%s</string>
-    <string name="about_sdk">SDK版本：%s</string>
-    <string name="about_connected">连接到：%s</string>
-    <string name="about_user">当前用户：%s</string>
-    <string name="about_more">更多关于该应用的信息，查看：<a href="https://drive.google.com/open?id=1YHRBk6LSp6uROfs19-wCfQGc-rgl2f5iDrhCDasTR8M">这里</a></string>
-    <string name="about_git">可在<a href="https://github.com/dhis2/dhis2-android-capture-app"> GitHub </a>上获得此应用程序的当前版本和先前版本以及源代码。 DHIS2 Android 采集APP根据自由软件基金会发布的GNU通用公共许可条款获得许可-详情请参阅<a href="http://www.gnu.org/licenses/gpl-3.0.html"> http://www.gnu.org/licenses/gpl-3.0.html </a>。</string>
-    <string name="about_dev">由<a href="https://www.dhis2.org/"> DHIS2 </a>项目组开发和维护，这是奥斯陆大学<a href="https://www.mn.uio.no/ifi/english/">信息学系</a>的一部分。</string>
-    <string name="about_contact">关于该应用更多信息或问题请联系 <a href="mailto:android@dhis2.org">android@dhis2.org</a>和lin_xd@126.com</string>
 
     <string name="search_program_not_selected">选择一个项目开始加入登记</string>
     <string name="search_access_error">你没有请求的权限</string>
@@ -391,7 +382,6 @@
     <string name="download_tei_error">选择的%s不能下载</string>
     <string name="filters_title_date">日期</string>
     <string name="privacy_policy_title">私有策略</string>
-    <string name="open_privacy_policy">点击这里检查<a href="">隐私策略</a></string>
     <string name="break_glass_error_v2">您无法在此项目中加入来自其他组织单位的 %s，因为它受到保护。\n请与您的管理员联系。</string>
     <string name="field_is_mandatory">此字段是必填字段</string>
     <string name="security_debugger_message">出于安全原因，此版本的应用程序不允许与adb一起使用。请使用培训版本。</string>

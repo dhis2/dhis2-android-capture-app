@@ -206,15 +206,6 @@
     <string name="save">Save</string>
     <string name="reserved_value">Reserved Values</string>
 
-    <!--ABOUT-->
-    <string name="about_app">App Version: %s</string>
-    <string name="about_sdk">SDK Version: %s</string>
-    <string name="about_connected">Connected to: %s</string>
-    <string name="about_user">Current user: %s</string>
-    <string name="about_more">More about this app: read <a href="https://drive.google.com/open?id=1YHRBk6LSp6uROfs19-wCfQGc-rgl2f5iDrhCDasTR8M">here</a> what\'s supported and what\'s not supported</string>
-    <string name="about_git">This and previous versions of this application, as well as the source code are available at <a href="https://github.com/dhis2/dhis2-android-capture-app">GitHub</a>. DHIS2 Android Capture is licensed under the terms of the GNU General Public License as published by the Free Software Foundation - see <a href="http://www.gnu.org/licenses/gpl-3.0.html">http://www.gnu.org/licenses/gpl-3.0.html</a>.</string>
-    <string name="about_dev">Developed and maintained by the <a href="https://www.dhis2.org/">DHIS2</a> project, part of University of Oslo, <a href="https://www.mn.uio.no/ifi/english/">department of informatics</a>.</string>
-    <string name="about_contact">For more information or questions about this application, please write to <a href="mailto:android@dhis2.org">android@dhis2.org</a></string>
 
     <string name="search_program_not_selected">Select a program to enable enrolling</string>
     <string name="search_access_error">You don\'t have the requiered permission</string>
@@ -399,7 +390,6 @@
     <string name="download_tei_error">The selected %s could not be downloaded.</string>
     <string name="filters_title_date">Date</string>
     <string name="privacy_policy_title">Privacy Policy</string>
-    <string name="open_privacy_policy">Click here to check our <a href="">privacy policy</a> </string>
     <string name="break_glass_error_v2">You cannot enroll a %s from other org units in this program because it is protected.\nContact your administrator.</string>
     <string name="field_is_mandatory">This field is mandatory</string>
     <string name="security_debugger_message">For security reasons, this version of the app is not allow to be used with adb. Please use the training version.</string>

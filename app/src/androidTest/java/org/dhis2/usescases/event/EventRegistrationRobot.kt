@@ -45,8 +45,14 @@ fun eventRegistrationRobot(
 
 class EventRegistrationRobot(val composeTestRule: ComposeTestRule) : BaseRobot() {
 
+    /**
+     * Waits for the event screen and then for its form: the form is attached after the activity
+     * resumes and, on CI devices, can take longer than [TIMEOUT] to appear.
+     */
+    @OptIn(ExperimentalTestApi::class)
     fun waitForFormToOpen() {
         waitUntilActivityVisible<EventCaptureActivity>()
+        composeTestRule.waitUntilAtLeastOneExists(hasTestTag("FORM_VIEW"), ACTIVITY_LAUNCH_TIMEOUT)
     }
 
     // ── Flow 1: form-lifecycle helpers (ANDROAPP-7620) ────────────────────────

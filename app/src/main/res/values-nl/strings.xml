@@ -177,15 +177,6 @@
     <string name="save">Sla op</string>
     <string name="reserved_value">Gereserveerde waarden</string>
 
-    <!--ABOUT-->
-    <string name="about_app">App-versie: %s</string>
-    <string name="about_sdk">SDK-versie: %s</string>
-    <string name="about_connected">Verbonden met: %s</string>
-    <string name="about_user">Huidige gebruiker: %s</string>
-    <string name="about_more">Meer over deze app: lees <a href="https://drive.google.com/open?id=1YHRBk6LSp6uROfs19-wCfQGc-rgl2f5iDrhCDasTR8M"> hier </a> wat wel en niet wordt ondersteund</string>
-    <string name="about_git">Deze en eerdere versies van deze applicatie, evenals de broncode, zijn beschikbaar op <a href="https://github.com/dhis2/dhis2-android-capture-app"> GitHub </a> . DHIS2 Android Capture is gelicentieerd onder de voorwaarden van de GNU General Public License zoals gepubliceerd door de Free Software Foundation - zie <a href="http://www.gnu.org/licenses/gpl-3.0.html"> http://www.gnu.org/licenses/gpl-3.0.html </a> .</string>
-    <string name="about_dev">Ontwikkeld en onderhouden door het <a href="https://www.dhis2.org/"> DHIS2 </a>-project, onderdeel van de Universiteit van Oslo, <a href="https://www.mn.uio.no/ifi/english/"> afdeling informatica </a>.</string>
-    <string name="about_contact">Voor meer informatie of vragen over deze toepassing kunt u schrijven naar <a href="mailto:android@dhis2.org"> android@dhis2.org </a></string>
 
     <string name="search_program_not_selected">Selecteer een programma om inschrijven mogelijk te maken</string>
     <string name="search_access_error">U heeft niet de vereiste toestemming</string>
@@ -353,7 +344,6 @@
     <string name="download_tei_error">De geselecteerde %s kon niet worden gedownload.</string>
     <string name="filters_title_date">Datum</string>
     <string name="privacy_policy_title">Privacybeleid</string>
-    <string name="open_privacy_policy">Klik hier om ons privacybeleid <a href=""> te bekijken </a></string>
     <string name="break_glass_error_v2">U kunt een %s van andere organisatie-eenheden niet inschrijven in dit programma omdat deze beveiligd is.\nNeem contact op met uw beheerder.</string>
     <string name="field_is_mandatory">Dit veld is verplicht</string>
     <string name="security_debugger_message">Om veiligheidsredenen mag deze versie van de app niet worden gebruikt met adb. Gebruik de trainingsversie.</string>

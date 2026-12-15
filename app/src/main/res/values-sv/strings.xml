@@ -129,11 +129,6 @@
     <string name="wipe_data">Återställ app</string>
     <string name="warning_error_on_complete_title">Kolla detta!</string>
     <string name="save">Spara</string>
-    <!--ABOUT-->
-    <string name="about_app">App version: %s</string>
-    <string name="about_sdk">SDK Version: %s</string>
-    <string name="about_connected">Ansluten till: %s</string>
-    <string name="about_user">Aktuell användare: %s</string>
     <string name="search_program_not_selected">Välj ett program för att aktivera registrering</string>
     <string name="search_access_error">Du har inte behörig behörighet</string>
     <string name="all_tei_type">Alla %s</string>

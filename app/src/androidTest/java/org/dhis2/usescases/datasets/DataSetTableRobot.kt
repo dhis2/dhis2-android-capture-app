@@ -122,20 +122,11 @@ internal class DataSetTableRobot(
             .assertIsDisplayed()
             .performClick()
 
-        // Wait for the dialog to appear before interacting with it
-        composeTestRule.waitUntilExactlyOneExists(
-            hasText("Refresh"),
-            TIMEOUT,
-        )
-        composeTestRule.onNodeWithText("Refresh")
-            .assertIsDisplayed()
-
-        composeTestRule.waitUntilExactlyOneExists(
-            hasText("Not now"),
-            TIMEOUT,
-        )
+        // The sync dialog is a View-based bottom sheet that slides in: its buttons exist in the
+        // semantics tree before they are on screen, so wait until they are displayed.
+        composeTestRule.waitUntilDisplayed(hasText("Refresh"))
+        composeTestRule.waitUntilDisplayed(hasText("Not now"))
         composeTestRule.onNodeWithText("Not now")
-            .assertIsDisplayed()
             .performClick()
     }
 
