@@ -21,6 +21,7 @@ import org.dhis2.mobile.commons.providers.PreferenceProvider
 import org.dhis2.mobile.home.data.HomeRepository
 import org.dhis2.mobile.home.domain.CheckSingleNavigation
 import org.dhis2.mobile.home.domain.GetLockAction
+import org.dhis2.mobile.home.domain.GetServerName
 import org.dhis2.mobile.home.domain.GetUserName
 import org.dhis2.mobile.home.domain.UpdateInitialSyncStatus
 import org.dhis2.mobile.home.domain.model.HomeItemData
@@ -93,6 +94,7 @@ class MainViewModelIntegrationTest {
 
     // --- Real use cases (wired with mocked repos) ---
     private lateinit var getUserName: GetUserName
+    private lateinit var getServerName: GetServerName
     private lateinit var configureHomeNavigationBar: ConfigureHomeNavigationBar
     private lateinit var getHomeFilters: GetHomeFilters
     private lateinit var getLockAction: GetLockAction
@@ -111,6 +113,7 @@ class MainViewModelIntegrationTest {
             Dispatchers.setMain(testingDispatcher)
 
             getUserName = GetUserName(homeRepository)
+            getServerName = GetServerName(homeRepository)
             configureHomeNavigationBar = ConfigureHomeNavigationBar(homeRepository, resourceManager)
             getHomeFilters = GetHomeFilters(filterRepository)
             getLockAction = GetLockAction(homeRepository)
@@ -141,6 +144,7 @@ class MainViewModelIntegrationTest {
             // Default: multiple programs → CheckSingleNavigation fails silently, no effect emitted
             whenever(homeRepository.homeItemCount()) doReturn 2
             whenever(homeRepository.isPinStored()) doReturn false
+            whenever(homeRepository.serverName()) doReturn "server"
         }
 
     // ------------------------------------------------------------------ helpers
@@ -154,6 +158,7 @@ class MainViewModelIntegrationTest {
                 syncStatusController = syncStatusController,
                 mainNavigator = mainNavigator,
                 getUserName = getUserName,
+                getServerName = getServerName,
                 configureHomeNavigationBar = configureHomeNavigationBar,
                 getHomeFilters = getHomeFilters,
                 downloadNewVersion = downloadNewVersion,
@@ -181,14 +186,15 @@ class MainViewModelIntegrationTest {
     private fun mockUser(
         firstName: String?,
         surname: String?,
-    ) = HomeUser(firstName, surname)
+        userName: String?,
+    ) = HomeUser(firstName, surname, userName)
 
     // ------------------------------------------------------------------ state tests
 
     @Test
     fun `should expose full name built by GetUserName use case`() =
         runTest {
-            val user = mockUser("Jane", "Doe")
+            val user = mockUser("Jane", "Doe", "Test")
             whenever(homeRepository.user()) doReturn user
             whenever(homeRepository.hasHomeAnalytics()) doReturn false
             whenever(filterRepository.homeFilters()) doReturn emptyList()
@@ -205,7 +211,7 @@ class MainViewModelIntegrationTest {
     @Test
     fun `should expose only first name when surname is absent`() =
         runTest {
-            val user = mockUser("Jane", null)
+            val user = mockUser("Jane", null, null)
             whenever(homeRepository.user()) doReturn user
             whenever(homeRepository.hasHomeAnalytics()) doReturn false
             whenever(filterRepository.homeFilters()) doReturn emptyList()
@@ -222,7 +228,7 @@ class MainViewModelIntegrationTest {
     @Test
     fun `should show two nav items and bottom bar when analytics are configured`() =
         runTest {
-            val user = mockUser("User", null)
+            val user = mockUser("User", null, null)
             whenever(homeRepository.user()) doReturn user
             whenever(homeRepository.hasHomeAnalytics()) doReturn true
             whenever(filterRepository.homeFilters()) doReturn emptyList()
@@ -242,7 +248,7 @@ class MainViewModelIntegrationTest {
     @Test
     fun `should show one nav item and hide bottom bar when analytics are not configured`() =
         runTest {
-            val user = mockUser("User", null)
+            val user = mockUser("User", null, null)
             whenever(homeRepository.user()) doReturn user
             whenever(homeRepository.hasHomeAnalytics()) doReturn false
             whenever(filterRepository.homeFilters()) doReturn emptyList()
@@ -263,7 +269,7 @@ class MainViewModelIntegrationTest {
         runTest {
             // FilterItem is a sealed abstract class and cannot be mocked; test activeFilters
             // (from FilterManager) and homeFilters (from FilterRepository) independently.
-            val user = mockUser("User", null)
+            val user = mockUser("User", null, null)
             whenever(homeRepository.user()) doReturn user
             whenever(homeRepository.hasHomeAnalytics()) doReturn false
             whenever(filterRepository.homeFilters()) doReturn emptyList()
@@ -404,7 +410,7 @@ class MainViewModelIntegrationTest {
     @Test
     fun `should hide filter and sync buttons while sync is running`() =
         runTest {
-            val user = mockUser("User", null)
+            val user = mockUser("User", null, null)
             whenever(homeRepository.user()) doReturn user
             whenever(homeRepository.hasHomeAnalytics()) doReturn false
             whenever(filterRepository.homeFilters()) doReturn emptyList()
@@ -428,7 +434,7 @@ class MainViewModelIntegrationTest {
     @Test
     fun `should restore filter and sync buttons after sync completes`() =
         runTest {
-            val user = mockUser("User", null)
+            val user = mockUser("User", null, null)
             whenever(homeRepository.user()) doReturn user
             whenever(homeRepository.hasHomeAnalytics()) doReturn true
             whenever(filterRepository.homeFilters()) doReturn emptyList()
