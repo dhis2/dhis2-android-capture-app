@@ -37,11 +37,6 @@ sealed class UiAction(
         override val id: String,
     ) : UiAction(id)
 
-    data class OnShareImage(
-        override val id: String,
-        val filePath: String?,
-    ) : UiAction(id)
-
     data class OnDownloadFile(
         override val id: String,
         val filePath: String?,

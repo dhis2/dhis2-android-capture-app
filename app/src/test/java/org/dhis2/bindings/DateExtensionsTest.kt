@@ -298,6 +298,64 @@ class DateExtensionsTest {
         assert(date.toOverdueOrScheduledUiText(resourceManager, currentDate) == "In 3 years")
     }
 
+    // Month-end and leap-day cases count calendar months like kotlinx-datetime and java.time: a
+    // month is complete only when the day of month is reached, with no clamping to the month end.
+
+    @Test
+    fun `Should count days, not 3 months, when the overdue date is on a day the last month lacks`() {
+        val date = utcDate(2022, Calendar.NOVEMBER, 30)
+        val currentDate = utcDate(2023, Calendar.FEBRUARY, 28)
+        whenever(resourceManager.getPlural(R.plurals.overdue_days, 90, 90)) doReturn "90 days overdue"
+        assert(date.toOverdueOrScheduledUiText(resourceManager, currentDate) == "90 days overdue")
+    }
+
+    @Test
+    fun `Should return '11 months overdue', when the overdue date is on 29 February and today is 28 February`() {
+        val date = utcDate(2024, Calendar.FEBRUARY, 29)
+        val currentDate = utcDate(2025, Calendar.FEBRUARY, 28)
+        whenever(resourceManager.getPlural(R.plurals.overdue_months, 11, 11)) doReturn "11 months overdue"
+        assert(date.toOverdueOrScheduledUiText(resourceManager, currentDate) == "11 months overdue")
+    }
+
+    @Test
+    fun `Should return 'In 3 months', when the scheduled date is the 30th and today is the 31st`() {
+        val currentDate = utcDate(2024, Calendar.MAY, 31)
+        val date = utcDate(2024, Calendar.SEPTEMBER, 30)
+        whenever(resourceManager.getPlural(R.plurals.schedule_months, 3, 3)) doReturn "In 3 months"
+        assert(date.toOverdueOrScheduledUiText(resourceManager, currentDate) == "In 3 months")
+    }
+
+    @Test
+    fun `Should compare the year in the device time zone`() {
+        val defaultTimeZone = TimeZone.getDefault()
+        try {
+            // UTC+3 with no daylight saving time: 1 January 01:00 local is still 31 December in UTC.
+            TimeZone.setDefault(TimeZone.getTimeZone("Europe/Moscow"))
+            val date = "2021-01-01T01:00:00+03:00".toOffsetDate()
+            val currentDate = "2021-01-05T12:00:00+03:00".toOffsetDate()
+            val localUiFormat = SimpleDateFormat("dd MMM", Locale.getDefault())
+            assert(date.toUiText(context, currentDate) == localUiFormat.format(date))
+        } finally {
+            TimeZone.setDefault(defaultTimeZone)
+        }
+    }
+
+    private fun utcDate(
+        year: Int,
+        month: Int,
+        day: Int,
+    ): Date {
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+        return Calendar
+            .getInstance(TimeZone.getTimeZone("UTC"))
+            .apply {
+                clear()
+                set(year, month, day)
+            }.time
+    }
+
+    private fun String.toOffsetDate(): Date = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).parse(this)!!
+
     private fun currentCalendar(): Calendar {
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
         return Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
