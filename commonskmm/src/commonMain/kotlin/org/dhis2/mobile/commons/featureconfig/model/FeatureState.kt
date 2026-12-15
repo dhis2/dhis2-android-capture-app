@@ -1,5 +1,7 @@
 package org.dhis2.mobile.commons.featureconfig.model
 
+import kotlinx.serialization.Serializable
+
 data class FeatureState(
     val feature: Feature,
     val enable: Boolean = false,
@@ -8,6 +10,7 @@ data class FeatureState(
 )
 
 sealed class FeatureOptions {
+    @Serializable
     data class ResponsiveHome(
         val totalItems: Int?,
     ) : FeatureOptions()
