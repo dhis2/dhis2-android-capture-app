@@ -8,6 +8,8 @@ import org.dhis2.mobile.commons.model.internal.DomainOrgUnit
 internal class TestAboutRepository(
     var details: ServerDetails = testServerDetails,
     var failure: Exception? = null,
+    var orgUnits: List<DomainOrgUnit> = testOrgUnits,
+    var orgUnitsFailure: Exception? = null,
 ) : AboutRepository {
     override suspend fun serverDetails(): ServerDetails {
         failure?.let { throw it }
@@ -15,7 +17,8 @@ internal class TestAboutRepository(
     }
 
     override suspend fun serverOrgUnits(): List<DomainOrgUnit> {
-        return listOf()
+        orgUnitsFailure?.let { throw it }
+        return orgUnits
     }
 }
 
@@ -29,4 +32,29 @@ internal val testServerDetails =
         availablePrograms = 12,
         availableDataSets = 4,
         availableOrgUnits = 7,
+    )
+
+internal val testOrgUnits =
+    listOf(
+        DomainOrgUnit(
+            uid = "root",
+            label = "Sierra Leone",
+            level = 1,
+            path = "/root",
+            namePath = listOf("Sierra Leone"),
+        ),
+        DomainOrgUnit(
+            uid = "bo",
+            label = "Bo",
+            level = 2,
+            path = "/root/bo",
+            namePath = listOf("Sierra Leone", "Bo"),
+        ),
+        DomainOrgUnit(
+            uid = "badjia",
+            label = "Badjia",
+            level = 3,
+            path = "/root/bo/badjia",
+            namePath = listOf("Sierra Leone", "Bo", "Badjia"),
+        ),
     )

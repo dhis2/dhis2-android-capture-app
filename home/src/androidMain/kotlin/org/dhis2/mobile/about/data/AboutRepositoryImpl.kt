@@ -101,7 +101,7 @@ internal class AboutRepositoryImpl(
                             namePath = orgUnit.displayNamePath,
                         )
                     }.sortedBy {
-                        it.namePath.joinToString("")
+                        it.namePath.joinToString(" ")
                     }
             }
         }
