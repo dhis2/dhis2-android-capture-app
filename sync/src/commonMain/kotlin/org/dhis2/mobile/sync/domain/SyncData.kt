@@ -6,6 +6,7 @@ import org.dhis2.mobile.commons.session.SessionRenewalNotifier
 import org.dhis2.mobile.sync.data.SyncRepository
 import org.dhis2.mobile.sync.model.DataSyncProgress
 import org.dhis2.mobile.sync.model.DataSyncTask
+import kotlin.coroutines.cancellation.CancellationException
 
 private const val SYNC_DATA_NAME = "SYNC_DATA"
 
@@ -97,6 +98,9 @@ class SyncData(
             repository.saveDataSyncState(isSuccess)
 
             Result.success(Unit)
+        } catch (cancellation: CancellationException) {
+            // A stopped worker is not a sync error: let the cancellation through unrecorded
+            throw cancellation
         } catch (domainError: DomainError) {
             when (domainError) {
                 is DomainError.NetworkError -> syncStatusController.onNetworkUnavailable()

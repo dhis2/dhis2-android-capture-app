@@ -131,8 +131,6 @@ class FormViewModel(
     private val handler = Handler(Looper.getMainLooper())
     private var textChangeDebounceRunnable: Runnable? = null
 
-    var fileUid: String? = null
-
     init {
 
         pendingIntents
