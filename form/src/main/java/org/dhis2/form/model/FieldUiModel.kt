@@ -109,6 +109,8 @@ interface FieldUiModel {
 
     fun setOptionSetConfiguration(optionSetConfiguration: OptionSetConfiguration): FieldUiModel
 
+    fun setEventCategories(eventCategories: List<EventCategory>?): FieldUiModel
+
     interface Callback {
         fun intent(intent: FormIntent)
 

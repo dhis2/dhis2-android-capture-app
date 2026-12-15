@@ -1,3 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-</resources>
+    <string name="menu_home">Главная</string>
+    <string name="menu_import_shared_data">Импорт данных через QR</string>
+    <string name="menu_settings">Настройки</string>
+    <string name="menu_log_out">Выйти</string>
+    <string name="menu_about">Об</string>
+    </resources>
