@@ -65,6 +65,7 @@ kapt {
 
 dependencies {
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
+    implementation(libs.kotlinx.datetime)
     api(project(":commonskmm"))
 
     api(libs.dhis2.android.sdk) {
@@ -102,8 +103,6 @@ dependencies {
     api(libs.rx.java)
     api(libs.rx.android)
     api(libs.analytics.timber)
-    api(libs.github.glide)
-    ksp(libs.github.glide.compiler)
     api(libs.barcodeScanner.zxing.android) {
         exclude("com.google.zxing", "core")
     }
@@ -123,7 +122,12 @@ dependencies {
     api(libs.dhis2.mobile.designsystem) {
         isChanging = true
     }
-    api(libs.dates.jodatime)
+    constraints {
+        // The app no longer uses joda-time, but the SDK's expression parser still brings in
+        // 2.9.9 (2017). Keep the version that ships recent, since joda bundles its own time zone
+        // data. Remove this once the SDK drops joda-time.
+        implementation(libs.dates.jodatime)
+    }
     api(libs.commons.text)
     coreLibraryDesugaring(libs.desugar)
 }

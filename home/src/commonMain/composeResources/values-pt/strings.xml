@@ -1,3 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-</resources>
+    <string name="menu_home">Início</string>
+    <string name="menu_import_shared_data">Importar dados QR</string>
+    <string name="menu_settings">Configurações</string>
+    <string name="menu_log_out">Sair</string>
+    <string name="menu_about">Acerca</string>
+    </resources>
