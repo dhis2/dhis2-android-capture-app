@@ -1,12 +1,15 @@
 # `/open-pr --test`: manual test (open-pr §8)
 
 After the PRs are open (§7), test every criterion agreed in §2 by hand on an emulator against a
-DHIS2 server, and record the outcome in the ticket. The PRs are not edited.
+DHIS2 server, and record the outcome in the ticket. The PRs are not edited, except by a fix
+(step 4).
 
 The Jira rules in `references/criteria.md` apply. In addition:
 
 - **Never write, print or ask for credentials in the conversation.** They live in the
   developer's `local.properties` and never go into the ticket, the PR or a tracked file.
+- **Without agreed criteria** (§2 was skipped: no ticket or no Atlassian connector), say so and
+  stop: there is nothing agreed to test and no ticket to record the outcome in.
 - In a stack, test the **top** branch, which holds the whole change.
 - **Nothing to test by hand** (refactor, build tooling, a pure test change): say so, and if the
   developer agrees, record "Manual test: not applicable — <reason>" as the ticket's Test outcome
@@ -25,9 +28,10 @@ The Jira rules in `references/criteria.md` apply. In addition:
    the one the ticket reports: it can change the result.
 3. **No server, or it cannot be reached**: ask the developer to create an instance in the
    Instance Manager (https://im.dhis2.org), with a DHIS2 version the ticket applies to and an
-   empty or demo database as they choose, and to give you its URL and credentials. Check it the same way.
+   empty or demo database as they choose, give you its URL, and put its credentials in
+   `local.properties` themselves. Run `creds` again and check it the same way.
 4. **Metadata**: decide from the criteria whether the server already has what the test needs. If
-   not, show a plan first: the objects, their names (all prefixed with the ticket key,
+   not, show a plan and wait for a yes: the objects, their names (all prefixed with the ticket key,
    `ANDROAPP-1234 <name>`), counts, and the server settings the criteria depend on. Generate the
    payload with a script in the session's temporary directory, never in the repository:
 
@@ -38,8 +42,8 @@ The Jira rules in `references/criteria.md` apply. In addition:
    ```
 
    Use `--search` only when the test involves tracker search. Check the result with `api` before
-   using the app. On the ticket's server, which other people use, change or import nothing
-   without an explicit yes. On any server, never change or delete another ticket's objects.
+   using the app. On any server, import or change nothing (`assign-ou` included) without that
+   yes, and never change or delete another ticket's objects.
 
 ## 2. Device and app
 
@@ -48,6 +52,12 @@ bash <skill-dir>/scripts/emulator.sh start         # the attached device; exit 3
 bash <skill-dir>/scripts/emulator.sh start <avd>   # boots it and waits until it is ready
 bash <skill-dir>/scripts/emulator.sh install       # builds and installs com.dhis2.debug
 ```
+
+`start <avd>` can take minutes and `install` runs a Gradle build: give them a 10-minute timeout
+or run them in the background, since a call that times out also kills the emulator it started.
+`start` prints the serial; with more than one device attached, prefix every command, `adb`
+included, with `ANDROID_SERIAL=<serial>` (each shell call starts fresh). Before `install`, check
+that the checkout is on the branch to test; `install` prints the branch and commit it built.
 
 When nothing is attached, ask which AVD to start; a device the developer already runs is
 preferred. `install` keeps the app's data, so the app may open logged in to another server or
@@ -89,9 +99,10 @@ For each criterion, in order:
 ## 4. A criterion fails
 
 Show it with its evidence and ask whether to fix it now or record it as failed. A fix follows
-open-pr §5: lint and the affected tests, one commit (`fix: [KEY] address manual test findings`),
-a review of that commit, a push. Then test the failed criterion again, plus any other the fix
-could affect.
+open-pr §5, on the branch that owns the code: lint and the affected tests, one commit
+(`fix: [KEY] address manual test findings`), a review of that commit, `gh stack rebase` and a size
+check in a stack, a push, and that review round added to the PR's `Code review` section. Then test
+the failed criterion again, plus any other the fix could affect.
 
 ## 5. Record the outcome
 

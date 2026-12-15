@@ -268,7 +268,8 @@ stack. Report the URLs, base of each PR and the stack URL.
 After the PRs are open, test every criterion agreed in [section 2](#2-agree-the-criteria) by
 hand on an emulator against a DHIS2 server, and record the outcome in the ticket, as
 `references/testing.md` describes: server and credentials, device and app, each criterion, fixes
-for a failure, and the `Test outcome` section with its screenshots. The PRs are not edited.
+for a failure, and the `Test outcome` section with its screenshots. The PRs are not edited, except
+by a fix for a failed criterion.
 
 ## 9. Commit and PR title conventions
 
