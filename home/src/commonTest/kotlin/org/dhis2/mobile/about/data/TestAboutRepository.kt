@@ -3,6 +3,7 @@ package org.dhis2.mobile.about.data
 import org.dhis2.mobile.about.domain.model.AppVersion
 import org.dhis2.mobile.about.domain.model.SDKVersion
 import org.dhis2.mobile.about.domain.model.ServerDetails
+import org.dhis2.mobile.commons.model.internal.DomainOrgUnit
 
 internal class TestAboutRepository(
     var details: ServerDetails = testServerDetails,
@@ -11,6 +12,10 @@ internal class TestAboutRepository(
     override suspend fun serverDetails(): ServerDetails {
         failure?.let { throw it }
         return details
+    }
+
+    override suspend fun serverOrgUnits(): List<DomainOrgUnit> {
+        return listOf()
     }
 }
 

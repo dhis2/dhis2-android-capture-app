@@ -125,7 +125,7 @@ fun AboutScreen(
     val copiedMessage = stringResource(Res.string.about_details_copied)
     val linkErrorMessage = stringResource(CommonsRes.string.open_link_error)
     var displayOrgBottomSheet by remember { mutableStateOf(false) }
-    val orgUnitsTree by viewmodel.orgUnitsTree.collectAsStateWithLifecycle()
+    val orgUnitsTree by viewmodel.orgUnitsTree.collectAsState()
 
     val openLink: (String) -> Unit = { url ->
         if (!uriHandler.tryOpenUri(url)) {
@@ -167,14 +167,20 @@ fun AboutScreen(
                 doneButtonIcon = Icons.Default.Done,
                 orgTreeItems = orgUnitsTree,
                 onSearch = viewmodel::filterOrgUnits,
-                onDismiss = { displayOrgBottomSheet = false },
+                onDismiss = {
+                    displayOrgBottomSheet = false
+                    viewmodel.clearSearch()
+                },
                 onItemClick = {
                     // no-op
                 },
                 onItemSelected = { _, _ ->
                     // no-op
                 },
-                onDone = { displayOrgBottomSheet = false },
+                onDone = {
+                    displayOrgBottomSheet = false
+                    viewmodel.clearSearch()
+                },
             )
         }
     }

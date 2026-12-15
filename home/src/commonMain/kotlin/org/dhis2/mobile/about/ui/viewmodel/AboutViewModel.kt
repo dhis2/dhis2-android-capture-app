@@ -57,4 +57,8 @@ class AboutViewModel(
             orgUnitSearch.value = ""
         }
     }
+
+    fun clearSearch() {
+        orgUnitSearch.value = ""
+    }
 }

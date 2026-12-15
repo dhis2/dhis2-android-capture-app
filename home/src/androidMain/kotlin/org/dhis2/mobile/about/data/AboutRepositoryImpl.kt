@@ -91,7 +91,7 @@ internal class AboutRepositoryImpl(
                     .organisationUnitModule()
                     .organisationUnits()
                     .byOrganisationUnitScope(OrganisationUnit.Scope.SCOPE_DATA_CAPTURE)
-                    .blockingGet()
+                    .suspendGet()
                     .map { orgUnit ->
                         DomainOrgUnit(
                             uid = orgUnit.uid,
@@ -100,6 +100,8 @@ internal class AboutRepositoryImpl(
                             path = orgUnit.path ?: "",
                             namePath = orgUnit.displayNamePath,
                         )
+                    }.sortedBy {
+                        it.namePath.joinToString("")
                     }
             }
         }
