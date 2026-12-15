@@ -1,14 +1,14 @@
 # Agree the criteria (open-pr §2)
 
 Before the diff is measured or reviewed, agree with the developer what the change must do, and
-make the ticket say it. The reviewer (§5) checks the diff against it.
+make the ticket say it. The reviewer (§5) checks the diff against it, and `--test` (§8) tests it.
 
 **Requires the PR's ticket key and an Atlassian connector** (Jira tools such as `getJiraIssue`
 and `editJiraIssue`). Without either, say so, skip this section, and let the reviewer take the
 purpose from the commit messages. Operations that are not primary tools are found with the
 connector's `discover` and run with its execute tool for their risk tier.
 
-Rules for every Jira step of open-pr (§2):
+Rules for every Jira step of open-pr (§2 and §8):
 
 - **Every Jira write is shown to the developer first and needs an explicit yes**: the criteria,
   the test outcome and each attachment. Once approved, write it; add no comment about it.
@@ -71,4 +71,4 @@ Rules for every Jira step of open-pr (§2):
    If nothing was clarified, do not edit the ticket. Show the change and wait for a yes before
    calling `editJiraIssue`.
 
-The agreed list is "what the change is for" in the review (§5).
+The agreed list is "what the change is for" in the review (§5) and what `--test` runs (§8).

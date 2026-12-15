@@ -9,7 +9,9 @@ description: >
   what the change must do (acceptance criteria for a feature, expected result for a bug, the ask
   of a task) and clarifies the Jira ticket, so the review checks against it. Use whenever the
   user asks to open, create, submit or send a PR / pull request, or to split a branch into
-  stacked PRs. Invoke as /open-pr [--base <branch>].
+  stacked PRs, or to finish a ticket with a manual test: with --test it also tests those criteria
+  by hand on an emulator against a DHIS2 server once the PR is open, and records the outcome in
+  the ticket. Invoke as /open-pr [--base <branch>] [--test].
 ---
 
 # Open PR
@@ -28,13 +30,15 @@ free-text answer.
 Keep temporary files (PR bodies, notes) in a temporary directory outside the repository, never
 in the working tree.
 
-The flow is sections 1 to 7, in order; section 4 runs only when the PR is split:
+The flow is sections 1 to 7, in order; section 4 runs only when the PR is split, and section 8
+only with `--test`:
 
 ```
 /open-pr          1 Preflight → 2 Agree the criteria → 3 Measure → (4 Split) → 5 Review → 6 Approval → 7 Open
+/open-pr --test   1 … 7, then 8 Manual test
 ```
 
-The agreed criteria go only into the Jira ticket, never into the PRs.
+The agreed criteria and the test outcome go only into the Jira ticket, never into the PRs.
 
 ---
 
@@ -47,7 +51,7 @@ Run these checks and stop with a clear message if one fails.
    `gh auth login` themselves (it is interactive).
 2. **Repository state**: `git status --short`. If there are uncommitted changes, ask the user
    whether they belong in the PR (then commit them following the conventions in
-   [section 8](#8-commit-and-pr-title-conventions)) or should stay out (then leave them alone
+   [section 9](#9-commit-and-pr-title-conventions)) or should stay out (then leave them alone
    and work from the committed head).
 3. **Base branch**: use `--base` when given. Otherwise propose the branch the work was started
    from: compare `git merge-base HEAD origin/<candidate>` for `develop`, `main` and the
@@ -62,7 +66,7 @@ Run these checks and stop with a clear message if one fails.
    `python3 scripts/check_conventions.py --base origin/<base>` and `python3 scripts/check_harness.py`,
    then `git worktree remove <tmp>`.
    - Conventions findings are lines this PR adds: show them and ask the user whether to fix them
-     now (then commit the fixes per [section 8](#8-commit-and-pr-title-conventions)) or to keep a
+     now (then commit the fixes per [section 9](#9-commit-and-pr-title-conventions)) or to keep a
      line on purpose, which needs a trailing `// conventions:allow <reason>` comment.
    - Harness findings cover the whole repository. They block the PR only when it changes
      `AGENTS.md`, `CLAUDE.md`, `.claude/` or `scripts/check_*.py`; otherwise they are drift that
@@ -142,7 +146,7 @@ each, and the branch names. Name the bottom branch after the current branch and 
 3. For each layer, on its branch: bring in that layer's files from the backup head
    (`git restore --source=backup/<current-branch> --staged --worktree -- <paths>`, `git rm` for
    deletions, and `git mv` for moves so renames are kept). Files split across layers need their
-   intermediate state written by hand. Commit following [section 8](#8-commit-and-pr-title-conventions).
+   intermediate state written by hand. Commit following [section 9](#9-commit-and-pr-title-conventions).
    If the current branch must be reset to become the bottom layer, ask the user first, and only
    after the backup exists.
 4. Verify:
@@ -259,7 +263,14 @@ gh pr create --base <base> --title "<title>" --body-file <file> [--draft]
 `gh pr view <number> --json title,baseRefName,isDraft,url` for each PR, and `gh stack view` for a
 stack. Report the URLs, base of each PR and the stack URL.
 
-## 8. Commit and PR title conventions
+## 8. Manual test (only with `--test`)
+
+After the PRs are open, test every criterion agreed in [section 2](#2-agree-the-criteria) by
+hand on an emulator against a DHIS2 server, and record the outcome in the ticket, as
+`references/testing.md` describes: server and credentials, device and app, each criterion, fixes
+for a failure, and the `Test outcome` section with its screenshots. The PRs are not edited.
+
+## 9. Commit and PR title conventions
 
 Commit messages and PR titles follow [Conventional Commits](https://www.conventionalcommits.org/),
 with this repository's ticket key at the start of the description:
