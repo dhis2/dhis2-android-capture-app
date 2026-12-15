@@ -8,7 +8,8 @@
 #   dhis2_server.sh creds                        exit 4 when the credentials are missing
 #   dhis2_server.sh check <url>                  print the server version
 #   dhis2_server.sh api <url> <path> [curl args] call <url>/api/<path>; curl args such as
-#                                                -X PATCH -H … -d '<json>' pass through
+#                                                -X PATCH -H … -d '<json>' pass through; options that
+#                                                would print the credentials (-v, --trace…) are refused
 #   dhis2_server.sh import <url> <payload.json>  POST to /api/metadata; fails unless status OK
 #   dhis2_server.sh assign-ou <url> <user-id> <ou-uid> [--search]
 #                                                add the org unit to the user's capture (and with
@@ -17,23 +18,36 @@
 set -euo pipefail
 
 die() { echo "error: $*" >&2; exit 1; }
-# shellcheck source=local_props.sh
+# shellcheck source=SCRIPTDIR/local_props.sh
 source "$(dirname "$0")/local_props.sh"
 
-DHIS2_USER="${DHIS2_USER:-$(from_properties DHIS2_USER)}"
-DHIS2_PASSWORD="${DHIS2_PASSWORD:-$(from_properties DHIS2_PASSWORD)}"
-if [[ -z "$DHIS2_USER" || -z "$DHIS2_PASSWORD" ]]; then
+load_creds() {
+  DHIS2_USER="${DHIS2_USER:-$(from_properties DHIS2_USER)}"
+  DHIS2_PASSWORD="${DHIS2_PASSWORD:-$(from_properties DHIS2_PASSWORD)}"
+  [[ -n "$DHIS2_USER" && -n "$DHIS2_PASSWORD" ]] && return
+  local file
+  file="$(properties_files | head -1)"
   echo "error: no DHIS2 credentials. Add DHIS2_USER=… and DHIS2_PASSWORD=… to" >&2
-  echo "       $(properties_files | head -1) (gitignored), or export them." >&2
+  echo "       ${file:-local.properties at the repository root} (gitignored), or export them." >&2
   exit 4
-fi
+}
+
+# Escaped for a quoted curl config value: backslash first, then double quote.
+config_escape() { local v="${1//\\/\\\\}"; printf '%s' "${v//\"/\\\"}"; }
 
 # curl <url>/api/<path> with the credentials from a config on stdin; extra arguments pass through.
+# -q, first, skips ~/.curlrc, which could turn on verbose output.
 api() {
-  local url="${1%/}" path="${2#/}" user="${DHIS2_USER//\"/\\\"}" pass="${DHIS2_PASSWORD//\"/\\\"}"
+  local url="${1%/}" path="${2#/}" arg
   shift 2
-  printf 'user = "%s:%s"\n' "$user" "$pass" |
-    curl -sS --globoff --fail-with-body -K - "${url%/api}/api/$path" "$@"
+  for arg in "$@"; do
+    case "$arg" in
+      -v | --verbose | --trace* | --libcurl | -K* | --config | -u* | --user | -[!-]*v*)
+        die "refused curl option $arg: it could print the credentials" ;;
+    esac
+  done
+  printf 'user = "%s:%s"\n' "$(config_escape "$DHIS2_USER")" "$(config_escape "$DHIS2_PASSWORD")" |
+    curl -q -sS --globoff --fail-with-body -K - "${url%/api}/api/$path" "$@"
 }
 
 cmd_import() {
@@ -74,6 +88,8 @@ print(json.dumps([{"op": "add", "path": "/" + os.environ["FIELD"], "value": [{"i
   done
 }
 
+case "${1:-}" in creds | check | api | import | assign-ou) load_creds ;; esac
+
 case "${1:-}:$#" in
   creds:1) echo "credentials set for user $DHIS2_USER" ;;
   check:2)
@@ -81,6 +97,8 @@ case "${1:-}:$#" in
     python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(d["version"], d.get("revision", ""))' <<<"$info" ;;
   api:*) [[ $# -ge 3 ]] || die "usage: api <url> <path> [curl args]"; shift; api "$@"; echo ;;
   import:3) cmd_import "$2" "$3" ;;
-  assign-ou:4 | assign-ou:5) cmd_assign_ou "$2" "$3" "$4" "${5:-}" ;;
-  *) sed -n '2,16p' "$0" >&2; exit 1 ;;
+  assign-ou:4 | assign-ou:5)
+    [[ $# -eq 4 || "$5" == --search ]] || die "unknown option $5; only --search"
+    cmd_assign_ou "$2" "$3" "$4" "${5:-}" ;;
+  *) sed -n '2,17p' "$0" >&2; exit 1 ;;
 esac
