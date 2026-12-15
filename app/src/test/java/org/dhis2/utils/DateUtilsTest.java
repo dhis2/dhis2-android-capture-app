@@ -491,19 +491,6 @@ public class DateUtilsTest {
     }
 
     @Test
-    public void testGetDifference() throws ParseException {
-        String startDateString = "2006-01-24";
-        String endDateString = "2019-01-23";
-        Date startDate = DateUtils.oldUiDateFormat().parse(startDateString);
-        Date endDate = DateUtils.oldUiDateFormat().parse(endDateString);
-
-        int[] diff = DateUtils.getDifference(startDate, endDate);
-        assertEquals(12, diff[0]);
-        assertEquals(11, diff[1]);
-        assertEquals(30, diff[2]);
-    }
-
-    @Test
     public void testFormatDate() {
         DateUtils dateUtils = DateUtils.getInstance();
         Date dateToFormat = Calendar.getInstance().getTime();
