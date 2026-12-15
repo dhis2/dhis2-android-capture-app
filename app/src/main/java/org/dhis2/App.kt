@@ -6,6 +6,9 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import cat.ereza.customactivityoncrash.config.CaocConfig
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
 import dhis2.org.analytics.charts.ui.di.AnalyticsFragmentComponent
 import dhis2.org.analytics.charts.ui.di.AnalyticsFragmentModule
 import io.reactivex.android.plugins.RxAndroidPlugins
@@ -45,10 +48,10 @@ import org.dhis2.data.server.ServerModule
 import org.dhis2.data.server.ServerModule.Companion.getD2Configuration
 import org.dhis2.data.service.workManager.WorkManagerModule
 import org.dhis2.data.user.UserComponent
-import org.dhis2.data.user.UserModule
 import org.dhis2.di.KoinInitialization.invoke
 import org.dhis2.maps.MapController
 import org.dhis2.mobile.commons.domain.invoke
+import org.dhis2.mobile.commons.image.createImageLoader
 import org.dhis2.mobile.commons.network.NetworkStatusProvider
 import org.dhis2.mobile.sync.domain.CheckPeriodicJobs
 import org.dhis2.usescases.crash.CrashActivity
@@ -68,7 +71,8 @@ import javax.inject.Singleton
 open class App :
     Application(),
     Components,
-    DefaultLifecycleObserver {
+    DefaultLifecycleObserver,
+    SingletonImageLoader.Factory {
     @Singleton
     lateinit var appComponent: AppComponent
 
@@ -110,6 +114,8 @@ open class App :
         initCustomCrashActivity()
         observeConnectivity()
     }
+
+    override fun newImageLoader(context: PlatformContext): ImageLoader = createImageLoader(context)
 
     private fun observeConnectivity() {
         scope.launch {
@@ -188,7 +194,7 @@ open class App :
 
     protected open fun setUpUserComponent() {
         serverComponent?.userManager()?.takeIf { it.isUserLoggedIn().blockingFirst() }?.let {
-            userComponent = serverComponent!!.plus(UserModule())
+            userComponent = serverComponent!!.userComponent()
         }
     }
 
@@ -218,7 +224,7 @@ open class App :
         serverComponent = null
     }
 
-    override fun createUserComponent(): UserComponent = (serverComponent!!.plus(UserModule()).also { userComponent = it })
+    override fun createUserComponent(): UserComponent = (serverComponent!!.userComponent().also { userComponent = it })
 
     override fun userComponent(): UserComponent? = userComponent
 

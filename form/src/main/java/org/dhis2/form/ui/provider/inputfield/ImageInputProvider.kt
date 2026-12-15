@@ -1,7 +1,6 @@
 package org.dhis2.form.ui.provider.inputfield
 
 import android.Manifest
-import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -84,17 +83,13 @@ internal fun ProvideInputImage(
             addImageBtnText = stringResource(R.string.add_image),
             isRequired = fieldUiModel.mandatory,
             uploadState = uploadState,
+            // The thumbnail button and both full-screen buttons open the same share sheet, which
+            // also offers saving a copy: nothing is downloaded silently.
             onDownloadButtonClick = {
                 uiEventHandler.invoke(RecyclerViewUiEvents.OpenFile(fieldUiModel))
             },
             onShareButtonClick = {
-                uiEventHandler.invoke(
-                    RecyclerViewUiEvents.OpenChooserIntent(
-                        Intent.ACTION_SEND,
-                        fieldUiModel.value,
-                        fieldUiModel.uid,
-                    ),
-                )
+                uiEventHandler.invoke(RecyclerViewUiEvents.OpenFile(fieldUiModel))
             },
             onResetButtonClicked = {
                 fieldUiModel.onClear()
