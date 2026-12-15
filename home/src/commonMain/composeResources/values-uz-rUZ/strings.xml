@@ -1,3 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-</resources>
+    <string name="menu_home">Бош саҳифа</string>
+    <string name="menu_import_shared_data">QR qurilmalarni import qilish</string>
+    <string name="menu_settings">Sozlamalar</string>
+    <string name="menu_log_out">Chiqish</string>
+    <string name="menu_about">Ҳақида</string>
+    </resources>

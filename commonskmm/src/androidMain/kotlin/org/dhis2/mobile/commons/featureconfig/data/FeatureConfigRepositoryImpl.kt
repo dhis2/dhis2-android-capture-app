@@ -55,8 +55,7 @@ class FeatureConfigRepositoryImpl(
                 d2
                     .settingModule()
                     .generalSetting()
-                    .hasExperimentalFeature(feature.name)
-                    .blockingGet()
+                    .blockingHasExperimentalFeature(feature.name) // conventions:allow no suspend: caller not suspend
             }
         } catch (e: Exception) {
             Timber.d(e.message)
