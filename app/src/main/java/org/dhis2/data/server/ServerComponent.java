@@ -8,7 +8,6 @@ import org.dhis2.commons.orgunitselector.OUTreeComponent;
 import org.dhis2.commons.orgunitselector.OUTreeModule;
 import org.dhis2.commons.resources.DhisPeriodUtils;
 import org.dhis2.data.user.UserComponent;
-import org.dhis2.data.user.UserModule;
 import org.dhis2.ui.ThemeManager;
 import org.dhis2.utils.category.CategoryDialogComponent;
 import org.dhis2.utils.category.CategoryDialogModule;
@@ -35,7 +34,7 @@ public interface ServerComponent extends Charts.Dependencies {
     ThemeManager themeManager();
 
     @NonNull
-    UserComponent plus(@NonNull UserModule userModule);
+    UserComponent userComponent();
 
     @NonNull
     GranularSyncComponent plus(@NonNull GranularSyncModule granularSyncModule);
