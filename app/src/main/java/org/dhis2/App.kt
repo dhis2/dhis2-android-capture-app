@@ -12,9 +12,6 @@ import io.reactivex.android.plugins.RxAndroidPlugins
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.exceptions.UndeliverableException
 import io.reactivex.plugins.RxJavaPlugins
-import io.sentry.SentryLevel
-import io.sentry.SentryOptions
-import io.sentry.android.core.SentryAndroid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -50,6 +47,7 @@ import org.dhis2.di.KoinInitialization.invoke
 import org.dhis2.maps.MapController
 import org.dhis2.mobile.commons.domain.invoke
 import org.dhis2.mobile.commons.network.NetworkStatusProvider
+import org.dhis2.mobile.commons.reporting.CrashReportController
 import org.dhis2.mobile.sync.domain.CheckPeriodicJobs
 import org.dhis2.usescases.crash.CrashActivity
 import org.dhis2.usescases.teiDashboard.TeiDashboardComponent
@@ -85,6 +83,7 @@ open class App :
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val networkStatusProvider: NetworkStatusProvider by inject()
     private val checkPeriodicJobs: CheckPeriodicJobs by inject()
+    private val crashReportController: CrashReportController by inject()
 
     private var fromBackGround = false
 
@@ -134,29 +133,7 @@ open class App :
     }
 
     private fun initSentry() {
-        if (BuildConfig.SENTRY_DSN.isEmpty()) {
-            Timber.w("Sentry DSN is empty. Skipping Sentry initialization.")
-            return
-        }
-        SentryAndroid.init(this) { options ->
-            options.setDsn(BuildConfig.SENTRY_DSN)
-            options.isAnrReportInDebug = true
-
-            // Add a callback that will be used before the event is sent to Sentry.
-            // With this callback, you can modify the event or, when returning null, also discard the event.
-            options.beforeSend =
-                SentryOptions.BeforeSendCallback { event, _ ->
-                    if (SentryLevel.DEBUG == event.level) null else event
-                }
-            options.environment = if (BuildConfig.DEBUG) "debug" else "production"
-            options.isDebug = BuildConfig.DEBUG
-            // Enable view hierarchy for crashes
-            options.isAttachViewHierarchy = true
-            // Enable the performance API by setting a sample-rate
-            options.setTracesSampleRate(if (BuildConfig.DEBUG) 1.0 else 0.1)
-            // Enable profiling when starting transactions
-            options.setProfilesSampleRate(if (BuildConfig.DEBUG) 1.0 else 0.1)
-        }
+        crashReportController.init()
     }
 
     private fun setUpSecurityProvider() {

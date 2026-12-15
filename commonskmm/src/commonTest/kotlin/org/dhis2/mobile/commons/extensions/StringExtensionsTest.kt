@@ -4,7 +4,6 @@ import kotlinx.coroutines.test.runTest
 import org.dhis2.mobile.commons.data.ValueParser
 import org.dhis2.mobile.commons.di.commonsModule
 import org.dhis2.mobile.commons.model.internal.ValueInfo
-import org.dhis2.mobile.commons.reporting.CrashReportController
 import org.junit.After
 import org.junit.Before
 import org.koin.core.context.startKoin
@@ -43,7 +42,6 @@ class StringExtensionsTest : KoinTest {
             }
 
             val valueParser = declareMock<ValueParser>()
-            val crashReportController = declareMock<CrashReportController>()
 
             whenever(valueParser.getValueInfo(any(), any())) doReturnConsecutively
                 listOf(
@@ -110,6 +108,23 @@ class StringExtensionsTest : KoinTest {
                 expected = "",
                 actual = "false".userFriendlyValue(dataElementUid),
             )
+        }
+
+    @Test
+    fun returnsUnparseableDatesUnchanged() =
+        runTest {
+            val invalidValue = "1985-13-45"
+            val valueParser = declareMock<ValueParser>()
+            whenever(valueParser.getValueInfo(any(), any())) doReturnConsecutively
+                listOf(
+                    defaultValueInfo.copy(isDate = true),
+                    defaultValueInfo.copy(isDateTime = true),
+                    defaultValueInfo.copy(isTime = true),
+                )
+
+            repeat(3) {
+                assertEquals(invalidValue, invalidValue.userFriendlyValue(dataElementUid))
+            }
         }
 
     private val dateTimeValueInfo =
