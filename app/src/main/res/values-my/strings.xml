@@ -38,7 +38,6 @@
     <!--TEI DASHBOARD-->
     <string name="edit">တည်းဖြတ်သည်</string>
     <string name="done_task">ပင်မစာမျက်နှာ</string>
-    <string name="log_out">ထွက်ရန်</string>
     <string name="SYNC_MANAGER">တည်ဆောက်ထားသည့်အနေအထား</string>
     <string name="settingsTwoFAStatus">အခြေအနေ</string>
     <string name="write_new_note">မှတ်စုအသစ်ရေးရန်</string>
@@ -54,7 +53,6 @@
     <string name="qr_events">Events</string>
     <string name="about">အကြောင်းအရာ</string>
     <string name="save">သိမ်းဆည်းသည်</string>
-    <string name="menu_home">ပင်မစာမျက်နှာ</string>
     <string name="qr_data_values">data တန်ဖိုးများ</string>
     <string name="dashboard_overview">အကျဥ်း</string>
     <string name="please_wait">‌ကျေးဇူးပြု၍စောင့်ပါ</string>

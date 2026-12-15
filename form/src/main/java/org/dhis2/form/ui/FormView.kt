@@ -1,10 +1,8 @@
 package org.dhis2.form.ui
 
-import android.Manifest
 import android.app.Activity.RESULT_OK
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
@@ -20,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
@@ -30,7 +27,6 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.dhis2.commons.Constants
@@ -66,14 +62,18 @@ import org.dhis2.maps.views.MapSelectorActivity
 import org.dhis2.maps.views.MapSelectorActivity.Companion.DATA_EXTRA
 import org.dhis2.maps.views.MapSelectorActivity.Companion.FIELD_UID
 import org.dhis2.maps.views.MapSelectorActivity.Companion.LOCATION_TYPE_EXTRA
+import org.dhis2.mobile.commons.coroutine.Dispatcher
 import org.dhis2.mobile.commons.extensions.fileResourcePath
-import org.dhis2.mobile.commons.files.FileHandlerImpl
+import org.dhis2.mobile.commons.files.FileShareSheet
 import org.dhis2.mobile.commons.orgunit.OrgUnitSelectorScope
+import org.dhis2.mobile.commons.resources.Res
+import org.dhis2.mobile.commons.resources.file_share_error
 import org.hisp.dhis.android.core.common.ValueType
 import org.hisp.dhis.android.core.common.ValueTypeRenderingType
+import org.jetbrains.compose.resources.getString
+import org.koin.java.KoinJavaComponent
 import timber.log.Timber
 import java.io.File
-import java.io.FileNotFoundException
 
 class FormView : Fragment() {
     private var onItemChangeListener: ((action: RowAction) -> Unit)? = null
@@ -122,23 +122,6 @@ class FormView : Fragment() {
             }
         }
 
-    private val requestStoragePermissions =
-        registerForActivityResult(
-            ActivityResultContracts.RequestPermission(),
-        ) { granted ->
-            if (granted) {
-                downloadFile(viewModel.fileUid)
-                viewModel.fileUid = null
-            } else {
-                Toast
-                    .makeText(
-                        requireContext(),
-                        requireContext().getString(R.string.storage_permission_denied),
-                        Toast.LENGTH_LONG,
-                    ).show()
-            }
-        }
-
     private var openCustomIntentLauncher =
         registerForActivityResult(
             CustomIntentActivityResultContract(),
@@ -183,7 +166,9 @@ class FormView : Fragment() {
     var scrollCallback: ((Boolean) -> Unit)? = null
     private var displayConfErrors = true
 
-    private val fileHandler by lazy { FileHandlerImpl(requireContext()) }
+    private val fileShareSheet by lazy { FileShareSheet(requireContext()) }
+
+    private val dispatcher: Dispatcher by KoinJavaComponent.inject(Dispatcher::class.java)
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -390,35 +375,6 @@ class FormView : Fragment() {
                     }
                 }
 
-            if (uiEvent.action == Intent.ACTION_SEND) {
-                shareFile(intent, currentValue.value)
-            } else {
-                startChooser(intent)
-            }
-        }
-    }
-
-    private fun shareFile(
-        intent: Intent,
-        fileUid: String,
-    ) {
-        lifecycleScope.launch {
-            val filePath =
-                withContext(Dispatchers.IO) { fileUid.fileResourcePath() } ?: return@launch
-            val contentUri =
-                FileProvider.getUriForFile(
-                    requireContext(),
-                    FormFileProvider.fileProviderAuthority,
-                    File(filePath),
-                )
-            intent.apply {
-                setDataAndType(
-                    contentUri,
-                    requireContext().contentResolver.getType(contentUri),
-                )
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                putExtra(Intent.EXTRA_STREAM, contentUri)
-            }
             startChooser(intent)
         }
     }
@@ -479,40 +435,24 @@ class FormView : Fragment() {
     }
 
     private fun openFile(event: RecyclerViewUiEvents.OpenFile) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            downloadFile(event.field.value)
-        } else {
-            viewModel.fileUid = event.field.value
-            requestStoragePermissions.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-        }
-    }
-
-    private fun downloadFile(fileUid: String?) {
-        fileUid?.let {
-            // Fragment scope: this can also run from the permission result, before the view exists
-            lifecycleScope.launch {
+        val fileUid = event.field.value ?: return
+        lifecycleScope.launch {
+            val filePath =
                 try {
-                    val filePath =
-                        withContext(Dispatchers.IO) { fileUid.fileResourcePath() }
-                            ?: throw FileNotFoundException("File resource $fileUid not found")
-                    fileHandler.copyAndOpen(File(filePath)) {
-                        Toast
-                            .makeText(
-                                requireContext(),
-                                getString(R.string.file_downloaded),
-                                Toast.LENGTH_SHORT,
-                            ).show()
-                    }
+                    withContext(dispatcher.io) { fileUid.fileResourcePath() } // conventions:allow legacy fragment, no repository
                 } catch (e: CancellationException) {
                     throw e
-                } catch (_: Exception) {
-                    Toast
-                        .makeText(
-                            requireContext(),
-                            getString(R.string.file_download_error),
-                            Toast.LENGTH_SHORT,
-                        ).show()
+                } catch (e: Exception) {
+                    Timber.w(e, "Cannot find the file resource %s", fileUid)
+                    null
                 }
+            if (filePath == null || !fileShareSheet.open(File(filePath))) {
+                Toast
+                    .makeText(
+                        requireContext(),
+                        getString(Res.string.file_share_error),
+                        Toast.LENGTH_SHORT,
+                    ).show()
             }
         }
     }
