@@ -1,7 +1,9 @@
 package org.dhis2.tracker.search.data
 
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.dhis2.commons.filters.data.FilterPresenter
+import org.dhis2.mobile.commons.coroutine.Dispatcher
 import org.dhis2.mobile.commons.error.DomainErrorMapper
 import org.dhis2.tracker.data.ProfilePictureProvider
 import org.dhis2.tracker.search.model.SearchOperator
@@ -41,6 +43,7 @@ class SearchTrackedEntityRepositoryImplTest {
                 filterPresenter = filterPresenter,
                 profilePictureProvider = profilePictureProvider,
                 domainErrorMapper = domainErrorMapper,
+                dispatcher = Dispatcher(UnconfinedTestDispatcher(), UnconfinedTestDispatcher(), UnconfinedTestDispatcher()),
             )
     }
 
@@ -89,7 +92,7 @@ class SearchTrackedEntityRepositoryImplTest {
                     .one(),
             ) doReturn mockOneRepository
 
-            whenever(mockOneRepository.blockingExists()) doReturn true
+            whenever(mockOneRepository.suspendExists()) doReturn true
 
             // When
             val result = repository.isTETypeAttribute(teType, attributeUid)
@@ -143,7 +146,7 @@ class SearchTrackedEntityRepositoryImplTest {
                     .one(),
             ) doReturn mockOneRepository
 
-            whenever(mockOneRepository.blockingExists()) doReturn false
+            whenever(mockOneRepository.suspendExists()) doReturn false
 
             // When
             val result = repository.isTETypeAttribute(teType, attributeUid)
@@ -170,7 +173,7 @@ class SearchTrackedEntityRepositoryImplTest {
                     .trackedEntityModule()
                     .trackedEntityAttributes()
                     .uid(attributeUid)
-                    .blockingGet(),
+                    .suspendGet(),
             ) doReturn attribute
 
             // When
@@ -202,7 +205,7 @@ class SearchTrackedEntityRepositoryImplTest {
                     .trackedEntityModule()
                     .trackedEntityAttributes()
                     .uid(attributeUid)
-                    .blockingGet(),
+                    .suspendGet(),
             ) doReturn attribute
 
             // When

@@ -1,7 +1,11 @@
 package org.dhis2.tracker.relationships.data
 
+import kotlinx.coroutines.withContext
 import org.dhis2.commons.date.toUi
 import org.dhis2.commons.resources.ResourceManager
+import org.dhis2.mobile.commons.coroutine.Dispatcher
+import org.dhis2.mobile.commons.error.DomainErrorMapper
+import org.dhis2.mobile.commons.error.withDomainErrorsAsResult
 import org.dhis2.mobile.commons.extensions.userFriendlyValue
 import org.dhis2.mobile.commons.providers.CustomLabelProvider
 import org.dhis2.mobile.tracker.R
@@ -15,7 +19,6 @@ import org.dhis2.tracker.relationships.model.RelationshipSection
 import org.hisp.dhis.android.core.D2
 import org.hisp.dhis.android.core.common.ObjectStyle
 import org.hisp.dhis.android.core.event.Event
-import org.hisp.dhis.android.core.maintenance.D2Error
 import org.hisp.dhis.android.core.organisationunit.OrganisationUnit
 import org.hisp.dhis.android.core.program.ProgramStage
 import org.hisp.dhis.android.core.program.ProgramType
@@ -36,6 +39,8 @@ abstract class RelationshipsRepository(
     private val resources: ResourceManager,
     private val customLabelProvider: CustomLabelProvider,
     private val programUid: String,
+    private val domainErrorMapper: DomainErrorMapper,
+    protected val dispatcher: Dispatcher,
 ) : RelationshipsRepositoryActions {
     abstract override suspend fun getRelationshipTypes(): List<RelationshipSection>
 
@@ -49,7 +54,7 @@ abstract class RelationshipsRepository(
         relationshipSide: RelationshipConstraintSide,
     ): Relationship
 
-    protected fun orgUnitInScope(orgUnitUid: String?): Boolean =
+    protected suspend fun orgUnitInScope(orgUnitUid: String?): Boolean =
         orgUnitUid?.let {
             val inCaptureScope =
                 d2
@@ -57,14 +62,14 @@ abstract class RelationshipsRepository(
                     .organisationUnits()
                     .byOrganisationUnitScope(OrganisationUnit.Scope.SCOPE_DATA_CAPTURE)
                     .uid(orgUnitUid)
-                    .blockingExists()
+                    .suspendExists()
             val inSearchScope =
                 d2
                     .organisationUnitModule()
                     .organisationUnits()
                     .byOrganisationUnitScope(OrganisationUnit.Scope.SCOPE_TEI_SEARCH)
                     .uid(orgUnitUid)
-                    .blockingExists()
+                    .suspendExists()
             inCaptureScope || inSearchScope
         } ?: false
 
@@ -92,7 +97,7 @@ abstract class RelationshipsRepository(
                         .eq(teiTypeUid)
                         .byDisplayInList()
                         .isTrue
-                        .blockingGet()
+                        .suspendGet()
                         .mapNotNull {
                             it.trackedEntityAttribute()?.uid()
                         }
@@ -111,7 +116,7 @@ abstract class RelationshipsRepository(
                         .trackedEntityModule()
                         .trackedEntityAttributes()
                         .uid(attributeUid)
-                        .blockingGet()
+                        .suspendGet()
                         ?.displayFormName()
 
                 val value =
@@ -119,7 +124,7 @@ abstract class RelationshipsRepository(
                         .trackedEntityModule()
                         .trackedEntityAttributeValues()
                         .value(attributeUid, teiUid!!)
-                        .blockingGet()
+                        .suspendGet()
                         ?.userFriendlyValue()
                 if (fieldName != null && value != null) {
                     Pair(fieldName, value)
@@ -135,7 +140,7 @@ abstract class RelationshipsRepository(
                     .trackedEntityModule()
                     .trackedEntityTypes()
                     .uid(teiTypeUid)
-                    .blockingGet()
+                    .suspendGet()
                     ?.name() ?: ""
             val relationshipLabel =
                 customLabelProvider.getCustomRelationshipLabel(
@@ -175,7 +180,7 @@ abstract class RelationshipsRepository(
                         .eq(programStageUid)
                         .byDisplayInReports()
                         .isTrue
-                        .blockingGetUids()
+                        .suspendGetUids()
                 }
 
                 else -> {
@@ -189,7 +194,7 @@ abstract class RelationshipsRepository(
                 .events()
                 .withTrackedEntityDataValues()
                 .uid(eventUid)
-                .blockingGet()
+                .suspendGet()
 
         val dataElements =
             dataElementUids?.mapNotNull { dataElementUid ->
@@ -198,7 +203,7 @@ abstract class RelationshipsRepository(
                         .dataElementModule()
                         .dataElements()
                         .uid(dataElementUid)
-                        .blockingGet()
+                        .suspendGet()
                         ?.displayName()
                 val value =
                     event
@@ -224,7 +229,7 @@ abstract class RelationshipsRepository(
                     .programModule()
                     .programStages()
                     .uid(event?.programStage())
-                    .blockingGet()
+                    .suspendGet()
             listOf(
                 Pair(
                     stage?.displayName() ?: event?.uid() ?: "",
@@ -238,49 +243,49 @@ abstract class RelationshipsRepository(
         }
     }
 
-    protected fun getTeiDefaultRes(tei: TrackedEntityInstance?): Int {
+    protected suspend fun getTeiDefaultRes(tei: TrackedEntityInstance?): Int {
         val teiType =
             d2
                 .trackedEntityModule()
                 .trackedEntityTypes()
                 .uid(tei?.trackedEntityType())
-                .blockingGet()
+                .suspendGet()
         return getTeiTypeDefaultRes(teiType?.uid())
     }
 
-    private fun getTeiTypeDefaultRes(teiTypeUid: String?): Int {
+    private suspend fun getTeiTypeDefaultRes(teiTypeUid: String?): Int {
         val teiType =
             d2
                 .trackedEntityModule()
                 .trackedEntityTypes()
                 .uid(teiTypeUid)
-                .blockingGet()
+                .suspendGet()
         return resources.getObjectStyleDrawableResource(
             teiType?.style()?.icon(),
             R.drawable.photo_temp_gray,
         )
     }
 
-    protected fun getEventDefaultRes(event: Event?): Int {
+    protected suspend fun getEventDefaultRes(event: Event?): Int {
         val stage =
             d2
                 .programModule()
                 .programStages()
                 .uid(event?.programStage())
-                .blockingGet()
+                .suspendGet()
         val program =
             d2
                 .programModule()
                 .programs()
                 .uid(event?.program())
-                .blockingGet()
+                .suspendGet()
         return resources.getObjectStyleDrawableResource(
             stage?.style()?.icon() ?: program?.style()?.icon(),
             R.drawable.photo_temp_gray,
         )
     }
 
-    protected fun getOwnerStyle(
+    protected suspend fun getOwnerStyle(
         uid: String,
         relationshipOwnerType: RelationshipOwnerType,
     ): ObjectStyle? =
@@ -291,13 +296,13 @@ abstract class RelationshipsRepository(
                         .eventModule()
                         .events()
                         .uid(uid)
-                        .blockingGet()
+                        .suspendGet()
                 val program =
                     d2
                         .programModule()
                         .programs()
                         .uid(event?.program())
-                        .blockingGet()
+                        .suspendGet()
                 if (program?.programType() == ProgramType.WITHOUT_REGISTRATION) {
                     program.style()
                 } else {
@@ -306,7 +311,7 @@ abstract class RelationshipsRepository(
                             .programModule()
                             .programStages()
                             .uid(event?.programStage())
-                            .blockingGet()
+                            .suspendGet()
                     programStage?.style()
                 }
             }
@@ -317,33 +322,35 @@ abstract class RelationshipsRepository(
                         .trackedEntityModule()
                         .trackedEntityInstances()
                         .uid(uid)
-                        .blockingGet()
+                        .suspendGet()
                 val teType =
                     d2
                         .trackedEntityModule()
                         .trackedEntityTypes()
                         .uid(tei?.trackedEntityType())
-                        .blockingGet()
+                        .suspendGet()
                 teType?.style()
             }
         }
 
-    protected fun getStage(programStageUid: String): ProgramStage? =
+    protected suspend fun getStage(programStageUid: String): ProgramStage? =
         d2
             .programModule()
             .programStages()
             .uid(programStageUid)
-            .blockingGet()
+            .suspendGet()
 
     private fun isServerVersionLessThan38(): Boolean = !d2.systemInfoModule().versionManager().isGreaterOrEqualThan(DHISVersion.V2_38)
 
     override suspend fun deleteRelationship(relationshipUid: String) {
-        d2
-            .relationshipModule()
-            .relationships()
-            .withItems()
-            .uid(relationshipUid)
-            .blockingDelete()
+        withContext(dispatcher.io) {
+            d2
+                .relationshipModule()
+                .relationships()
+                .withItems()
+                .uid(relationshipUid)
+                .suspendDelete()
+        }
     }
 
     override suspend fun addRelationship(
@@ -351,26 +358,26 @@ abstract class RelationshipsRepository(
         relationshipTypeUid: String,
         relationshipSide: RelationshipConstraintSide,
     ): Result<String> =
-        try {
-            val relationship =
-                createRelationship(
-                    selectedTeiUid,
-                    relationshipTypeUid,
-                    relationshipSide,
-                )
-            val relationshipUid = d2.relationshipModule().relationships().blockingAdd(relationship)
-            Result.success(relationshipUid)
-        } catch (error: D2Error) {
-            Result.failure(error)
+        withContext(dispatcher.io) {
+            domainErrorMapper.withDomainErrorsAsResult {
+                val relationship =
+                    createRelationship(
+                        selectedTeiUid,
+                        relationshipTypeUid,
+                        relationshipSide,
+                    )
+                val relationshipUid = d2.relationshipModule().relationships().suspendAdd(relationship)
+                Result.success(relationshipUid)
+            }
         }
 
-    protected fun getRelationshipTypeByUid(relationshipTypeUid: String?) =
+    protected suspend fun getRelationshipTypeByUid(relationshipTypeUid: String?) =
         d2
             .relationshipModule()
             .relationshipTypes()
             .withConstraints()
             .uid(relationshipTypeUid)
-            .blockingGet()
+            .suspendGet()
 
     protected suspend fun getRelationshipTitle(
         relationshipType: RelationshipType,
@@ -389,7 +396,13 @@ abstract class RelationshipsRepository(
         }
 
     override fun hasWritePermission(relationshipTypeUid: String): Boolean =
-        getRelationshipTypeByUid(relationshipTypeUid)?.let { relationshipType ->
-            d2.relationshipModule().relationshipService().hasAccessPermission(relationshipType)
-        } ?: false
+        d2
+            .relationshipModule()
+            .relationshipTypes()
+            .withConstraints()
+            .uid(relationshipTypeUid)
+            .blockingGet() // conventions:allow sync caller: app's RelationshipPresenter
+            ?.let { relationshipType ->
+                d2.relationshipModule().relationshipService().hasAccessPermission(relationshipType)
+            } ?: false
 }

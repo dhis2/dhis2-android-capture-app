@@ -30,7 +30,7 @@ internal class ValueParserImpl(
                 .options()
                 .byOptionSetUid()
                 .eq(optionSetUid)
-                .blockingGet()
+                .suspendGet()
                 .associate { it.code() to it.displayName() }
         return value
             .split(",")
@@ -50,7 +50,7 @@ internal class ValueParserImpl(
         .byCode()
         .eq(value)
         .one()
-        .blockingGet()
+        .suspendGet()
         ?.displayName() ?: value
 
     override suspend fun valueFromCoordinateAsLatLong(value: String): String {
@@ -81,7 +81,7 @@ internal class ValueParserImpl(
             .organisationUnitModule()
             .organisationUnits()
             .uid(value)
-            .blockingGet()
+            .suspendGet()
             ?.displayName() ?: value
 
     override suspend fun valueToFileName(value: String) =
@@ -89,7 +89,7 @@ internal class ValueParserImpl(
             .fileResourceModule()
             .fileResources()
             .uid(value)
-            .blockingGet()
+            .suspendGet()
             ?.name() ?: value
 
     override suspend fun valueToFilePath(value: String) =
@@ -97,10 +97,10 @@ internal class ValueParserImpl(
             .fileResourceModule()
             .fileResources()
             .uid(value)
-            .blockingGet()
+            .suspendGet()
             ?.path()
 
-    private fun getValueTypeAndOptionSetUid(uid: String) =
+    private suspend fun getValueTypeAndOptionSetUid(uid: String) =
         trackedEntityAttribute(uid)
             ?.let { Pair(it.valueType(), it.optionSet()?.uid()) }
             ?: dataElement(uid)
@@ -120,7 +120,7 @@ internal class ValueParserImpl(
                 .byCode()
                 .eq(value)
                 .one()
-                .blockingExists()
+                .suspendExists()
         val optionByNameExist =
             d2
                 .optionModule()
@@ -130,23 +130,23 @@ internal class ValueParserImpl(
                 .byDisplayName()
                 .eq(value)
                 .one()
-                .blockingExists()
+                .suspendExists()
         return optionByCodeExist || optionByNameExist
     }
 
-    private fun trackedEntityAttribute(uid: String) =
+    private suspend fun trackedEntityAttribute(uid: String) =
         d2
             .trackedEntityModule()
             .trackedEntityAttributes()
             .uid(uid)
-            .blockingGet()
+            .suspendGet()
 
-    private fun dataElement(uid: String) =
+    private suspend fun dataElement(uid: String) =
         d2
             .dataElementModule()
             .dataElements()
             .uid(uid)
-            .blockingGet()
+            .suspendGet()
 
     override suspend fun valueAsFileExists(value: String): Boolean =
         d2
@@ -155,12 +155,12 @@ internal class ValueParserImpl(
             .byUid()
             .eq(value)
             .one()
-            .blockingExists()
+            .suspendExists()
 
     override suspend fun valueAsOrgUnitExists(value: String): Boolean =
         d2
             .organisationUnitModule()
             .organisationUnits()
             .uid(value)
-            .blockingExists()
+            .suspendExists()
 }

@@ -18,7 +18,7 @@ class OptionRepositoryImpl(
                 .byOptionSetUid()
                 .eq(optionSetUid)
                 .orderBySortOrder(RepositoryScope.OrderByDirection.ASC)
-                .blockingCount()
+                .suspendCount()
         } ?: 0
 
     override suspend fun options(dataElementUid: String): List<OptionData> {
@@ -30,7 +30,7 @@ class OptionRepositoryImpl(
                 .byOptionSetUid()
                 .eq(optionSetUid)
                 .orderBySortOrder(RepositoryScope.OrderByDirection.ASC)
-                .blockingGet()
+                .suspendGet()
                 .map { option ->
                     OptionData(
                         uid = option.code() ?: option.uid(),

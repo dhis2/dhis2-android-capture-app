@@ -1,5 +1,8 @@
 package org.dhis2.mobile.sync.data
 
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.withContext
+import org.dhis2.mobile.commons.coroutine.Dispatcher
 import org.dhis2.mobile.commons.error.DomainErrorMapper
 import org.dhis2.mobile.commons.error.withDomainErrors
 import org.dhis2.mobile.sync.domain.DataSetUid
@@ -11,7 +14,10 @@ import org.hisp.dhis.android.core.D2
 internal class SyncDataValueRepositoryImpl(
     private val d2: D2,
     private val domainErrorMapper: DomainErrorMapper,
+    private val dispatcher: Dispatcher,
 ) : SyncDataValueRepository {
+    private suspend fun <T> execute(block: suspend () -> T): T = withContext(dispatcher.io) { domainErrorMapper.withDomainErrors(block) }
+
     override suspend fun uploadDataValues(
         dataSetUid: DataSetUid,
         orgUnitUid: OrgUnitUid,
@@ -19,7 +25,7 @@ internal class SyncDataValueRepositoryImpl(
         attributeOptionComboUid: CategoryOptionComboUid,
         categoryOptionComboUids: List<CategoryOptionComboUid>,
     ) {
-        domainErrorMapper.withDomainErrors {
+        execute {
             d2
                 .dataValueModule()
                 .dataValues()
@@ -31,7 +37,8 @@ internal class SyncDataValueRepositoryImpl(
                 .eq(periodId)
                 .byCategoryOptionComboUid()
                 .`in`(categoryOptionComboUids)
-                .blockingUpload()
+                .flowUpload()
+                .collect()
         }
     }
 
@@ -41,7 +48,7 @@ internal class SyncDataValueRepositoryImpl(
         periodId: PeriodId,
         attributeOptionComboUid: CategoryOptionComboUid,
     ) {
-        domainErrorMapper.withDomainErrors {
+        execute {
             d2
                 .dataSetModule()
                 .dataSetCompleteRegistrations()
@@ -53,7 +60,8 @@ internal class SyncDataValueRepositoryImpl(
                 .eq(orgUnitUid)
                 .byPeriod()
                 .eq(periodId)
-                .blockingUpload()
+                .flowUpload()
+                .collect()
         }
     }
 

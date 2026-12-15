@@ -1,15 +1,22 @@
 package org.dhis2.tracker.relationships.data
 
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.dhis2.commons.resources.ResourceManager
+import org.dhis2.mobile.commons.coroutine.Dispatcher
+import org.dhis2.mobile.commons.error.DomainError
+import org.dhis2.mobile.commons.error.DomainErrorMapper
 import org.dhis2.mobile.commons.providers.CustomLabelProvider
 import org.dhis2.tracker.data.ProfilePictureProvider
+import org.dhis2.tracker.relationships.model.RelationshipConstraintSide
 import org.dhis2.tracker.relationships.relationshipSection1
 import org.dhis2.tracker.relationships.relationshipSection2
 import org.dhis2.tracker.relationships.relationshipTypeEventToTei
 import org.dhis2.tracker.relationships.relationshipTypeTeiToTei
 import org.hisp.dhis.android.core.D2
 import org.hisp.dhis.android.core.enrollment.Enrollment
+import org.hisp.dhis.android.core.maintenance.D2Error
+import org.hisp.dhis.android.core.maintenance.D2ErrorCode
 import org.hisp.dhis.android.core.relationship.RelationshipConstraintType
 import org.hisp.dhis.android.core.relationship.RelationshipTypeWithEntitySide
 import org.hisp.dhis.android.core.trackedentity.TrackedEntityInstance
@@ -17,9 +24,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.mockito.Mockito
+import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
+import org.mockito.kotlin.wheneverBlocking
 
 class TrackerRelationshipsRepositoryTest {
     private lateinit var trackerRelationshipsRepository: TrackerRelationshipsRepository
@@ -36,27 +45,28 @@ class TrackerRelationshipsRepositoryTest {
     private val trackedEntityType = "trackedEntityType1"
     private val programUid = "programUid"
     private val customLabelProvider: CustomLabelProvider = mock()
+    private val domainErrorMapper: DomainErrorMapper = mock()
 
     @Before
     fun setup() {
-        whenever(
+        wheneverBlocking {
             d2
                 .trackedEntityModule()
                 .trackedEntityInstances()
                 .uid(teiUid)
-                .blockingGet(),
-        ) doReturn trackedEntityInstance
+                .suspendGet()
+        } doReturn trackedEntityInstance
         whenever(
             trackedEntityInstance.trackedEntityType(),
         ) doReturn trackedEntityType
 
-        whenever(
+        wheneverBlocking {
             d2
                 .enrollmentModule()
                 .enrollments()
                 .uid(enrollmentUid)
-                .blockingGet(),
-        ) doReturn enrollment
+                .suspendGet()
+        } doReturn enrollment
 
         trackerRelationshipsRepository =
             TrackerRelationshipsRepository(
@@ -67,6 +77,8 @@ class TrackerRelationshipsRepositoryTest {
                 profilePictureProvider = profilePictureProvider,
                 programUid = programUid,
                 customLabelProvider = customLabelProvider,
+                domainErrorMapper = domainErrorMapper,
+                dispatcher = Dispatcher(UnconfinedTestDispatcher(), UnconfinedTestDispatcher(), UnconfinedTestDispatcher()),
             )
     }
 
@@ -98,6 +110,29 @@ class TrackerRelationshipsRepositoryTest {
                     relationshipSection2,
                 )
             assertEquals(expectedResult, relationshipTypes)
+        }
+
+    @Test
+    fun `Should map an SDK error thrown while adding a relationship to a domain error`() =
+        runTest {
+            val d2Error =
+                D2Error
+                    .builder()
+                    .errorCode(D2ErrorCode.UNEXPECTED)
+                    .errorDescription("Relationship not saved")
+                    .build()
+            val domainError = DomainError.DataValidationError("Relationship not saved")
+            whenever(d2.relationshipModule().relationships().suspendAdd(any())).thenAnswer { throw d2Error }
+            whenever(domainErrorMapper.mapToDomainError(d2Error)) doReturn domainError
+
+            val result =
+                trackerRelationshipsRepository.addRelationship(
+                    "selectedTeiUid",
+                    "relationshipTypeUid",
+                    RelationshipConstraintSide.FROM,
+                )
+
+            assertEquals(domainError, result.exceptionOrNull())
         }
 
     private val relationshipWithEntitySideList =
