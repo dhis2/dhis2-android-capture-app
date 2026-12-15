@@ -13,6 +13,8 @@ import org.dhis2.mobile.commons.coroutine.Dispatcher
 import org.dhis2.mobile.commons.error.DomainError
 import org.dhis2.mobile.commons.error.DomainErrorMapper
 import org.dhis2.mobile.commons.providers.PreferenceProvider
+import org.dhis2.mobile.commons.providers.SECURE_PASS
+import org.dhis2.mobile.commons.providers.SECURE_SERVER_URL
 import org.dhis2.mobile.commons.reporting.AnalyticActions
 import org.dhis2.mobile.commons.reporting.CrashReportController
 import org.dhis2.mobile.commons.resources.D2ErrorMessageProvider
@@ -27,6 +29,7 @@ import org.hisp.dhis.android.core.user.oauth2.OAuth2Config
 import org.mockito.Mockito
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doThrow
+import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -50,6 +53,7 @@ class LoginRepositoryImplTest {
     private val loginErrorMessageProvider: LoginErrorMessageProvider = mock()
     private val d2ErrorMessageProvider: D2ErrorMessageProvider = mock()
     private val biometrics: BiometricActions = mock()
+    private val preferences: PreferenceProvider = mock()
     private val testDispatcher = StandardTestDispatcher()
 
     private val serverUrl = "https://test.server.org"
@@ -64,7 +68,7 @@ class LoginRepositoryImplTest {
         LoginRepositoryImpl(
             d2 = d2,
             biometrics = biometrics,
-            preferences = mock<PreferenceProvider>(),
+            preferences = preferences,
             d2ErrorMessageProvider = d2ErrorMessageProvider,
             crashReportController = mock<CrashReportController>(),
             analyticActions = mock<AnalyticActions>(),
@@ -350,6 +354,22 @@ class LoginRepositoryImplTest {
         }
         fail("Expected a DomainError to be thrown")
     }
+
+    @Test
+    fun `GIVEN a saved password WHEN biometric login is checked THEN the biometric key is checked before the saved server`() =
+        runTest {
+            // GIVEN
+            whenever(preferences.contains(SECURE_PASS)) doReturn true
+
+            // WHEN
+            repository.canLoginWithBiometrics(serverUrl)
+
+            // THEN - the key check may forget the saved login, so it must come first
+            inOrder(biometrics, preferences) {
+                verify(biometrics).hasProtectedSecret()
+                verify(preferences).getString(SECURE_SERVER_URL)
+            }
+        }
 
     @Test
     fun `GIVEN a protected password WHEN logging in with biometrics THEN the password read with biometrics is returned`() =
