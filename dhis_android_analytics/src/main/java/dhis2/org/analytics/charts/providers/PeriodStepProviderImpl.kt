@@ -5,21 +5,21 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.monthsUntil
+import kotlinx.datetime.yearsUntil
 import org.apache.commons.text.WordUtils
 import org.dhis2.commons.viewmodel.DispatcherProvider
 import org.hisp.dhis.android.core.D2
 import org.hisp.dhis.android.core.period.Period
 import org.hisp.dhis.android.core.period.PeriodType
-import org.joda.time.DateTime
-import org.joda.time.Days
-import org.joda.time.Months
-import org.joda.time.Weeks
-import org.joda.time.Years
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.regex.Pattern
 import kotlin.coroutines.CoroutineContext
+import kotlin.time.Instant
 
 class PeriodStepProviderImpl(
     val d2: D2,
@@ -166,14 +166,12 @@ class PeriodStepProviderImpl(
     override fun getPeriodDiff(
         initialPeriod: Period,
         currentPeriod: Period,
-    ): Int =
-        when (initialPeriod.periodType()) {
-            PeriodType.Daily ->
-                Days
-                    .daysBetween(
-                        DateTime(initialPeriod.startDate()),
-                        DateTime(currentPeriod.startDate()),
-                    ).days
+    ): Int {
+        val timeZone = TimeZone.currentSystemDefault()
+        val start = initialPeriod.startDate().toInstantOrNow()
+        val end = currentPeriod.startDate().toInstantOrNow()
+        return when (initialPeriod.periodType()) {
+            PeriodType.Daily -> start.daysUntil(end, timeZone)
 
             PeriodType.Weekly,
             PeriodType.WeeklyWednesday,
@@ -181,52 +179,22 @@ class PeriodStepProviderImpl(
             PeriodType.WeeklyFriday,
             PeriodType.WeeklySaturday,
             PeriodType.WeeklySunday,
-            ->
-                Weeks
-                    .weeksBetween(
-                        DateTime(initialPeriod.startDate()),
-                        DateTime(currentPeriod.startDate()),
-                    ).weeks
+            -> start.daysUntil(end, timeZone) / DAYS_PER_WEEK
 
-            PeriodType.BiWeekly ->
-                Weeks
-                    .weeksBetween(
-                        DateTime(initialPeriod.startDate()),
-                        DateTime(currentPeriod.startDate()),
-                    ).weeks / 2
+            PeriodType.BiWeekly -> start.daysUntil(end, timeZone) / DAYS_PER_WEEK / 2
 
-            PeriodType.Monthly ->
-                Months
-                    .monthsBetween(
-                        DateTime(initialPeriod.startDate()),
-                        DateTime(currentPeriod.startDate()),
-                    ).months
+            PeriodType.Monthly -> start.monthsUntil(end, timeZone)
 
-            PeriodType.BiMonthly ->
-                Months
-                    .monthsBetween(
-                        DateTime(initialPeriod.startDate()),
-                        DateTime(currentPeriod.startDate()),
-                    ).months / 2
+            PeriodType.BiMonthly -> start.monthsUntil(end, timeZone) / 2
 
             PeriodType.Quarterly,
             PeriodType.QuarterlyNov,
-            ->
-                Months
-                    .monthsBetween(
-                        DateTime(initialPeriod.startDate()),
-                        DateTime(currentPeriod.startDate()),
-                    ).months / 3
+            -> start.monthsUntil(end, timeZone) / 3
 
             PeriodType.SixMonthly,
             PeriodType.SixMonthlyApril,
             PeriodType.SixMonthlyNov,
-            ->
-                Months
-                    .monthsBetween(
-                        DateTime(initialPeriod.startDate()),
-                        DateTime(currentPeriod.startDate()),
-                    ).months / 6
+            -> start.monthsUntil(end, timeZone) / 6
 
             PeriodType.Yearly,
             PeriodType.FinancialFeb,
@@ -236,18 +204,18 @@ class PeriodStepProviderImpl(
             PeriodType.FinancialSep,
             PeriodType.FinancialOct,
             PeriodType.FinancialNov,
-            ->
-                Years
-                    .yearsBetween(
-                        DateTime(initialPeriod.startDate()),
-                        DateTime(currentPeriod.startDate()),
-                    ).years
+            -> start.yearsUntil(end, timeZone)
 
             null -> 0
         }
+    }
+
+    /** A period without a start date counts from now, as it did with Joda's `DateTime(null)`. */
+    private fun Date?.toInstantOrNow(): Instant = Instant.fromEpochMilliseconds((this ?: Date()).time)
 
     // TODO:Some of these strings need to be localized
     companion object {
+        const val DAYS_PER_WEEK = 7
         const val DATE_FORMAT_EXPRESSION = "yyyy-MM-dd"
         const val MONTHLY_FORMAT_EXPRESSION = "MMM yyyy"
         const val YEARLY_FORMAT_EXPRESSION = "yyyy"
