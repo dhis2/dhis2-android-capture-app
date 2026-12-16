@@ -67,7 +67,7 @@ import org.hisp.dhis.mobile.ui.designsystem.component.AdditionalInfoItem
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
-import org.hisp.dhis.mobile.ui.designsystem.component.ListCard
+import org.hisp.dhis.mobile.ui.designsystem.component.InfoCard
 import org.hisp.dhis.mobile.ui.designsystem.component.ListCardTitleModel
 import org.hisp.dhis.mobile.ui.designsystem.component.menu.MenuItem
 import org.hisp.dhis.mobile.ui.designsystem.component.menu.MenuItemData
@@ -92,9 +92,6 @@ const val ABOUT_SUPPORTED_ITEM_TAG = "ABOUT_SUPPORTED_ITEM"
 const val ABOUT_PRIVACY_POLICY_ITEM_TAG = "ABOUT_PRIVACY_POLICY_ITEM"
 const val ABOUT_SOURCE_CODE_ITEM_TAG = "ABOUT_SOURCE_CODE_ITEM"
 const val ABOUT_COMMUNITY_OF_PRACTICE_ITEM_TAG = "ABOUT_COMMUNITY_OF_PRACTICE_ITEM"
-
-/** Never shown: these cards are never in a loading state, but ListCard requires one. */
-private val noSyncProgressItem = AdditionalInfoItem(value = "")
 
 /**
  * Content of the About screen: details of this install, what is available on the device, links
@@ -184,28 +181,29 @@ private fun ThisInstallCard(
         title = stringResource(Res.string.about_this_install),
         testTag = ABOUT_THIS_INSTALL_CARD_TAG,
         additionalInfo = rows.map { (key, value) -> infoItem(key, value) },
-    ) {
-        Button(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = Spacing.Spacing8)
-                    .testTag(ABOUT_COPY_DETAILS_BUTTON_TAG),
-            state =
-                ButtonState(
-                    text = stringResource(Res.string.about_copy_details),
-                    style = ButtonStyle.TONAL,
-                ),
-            icon = {
-                Icon(
-                    imageVector = Icons.Outlined.ContentCopy,
-                    contentDescription = null,
-                    tint = DHIS2Theme.colorScheme.primary,
-                )
-            },
-            onClick = { onCopyBuildDetails(installDetailsText(rows)) },
-        )
-    }
+        actionButton = {
+            Button(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = Spacing.Spacing8)
+                        .testTag(ABOUT_COPY_DETAILS_BUTTON_TAG),
+                state =
+                    ButtonState(
+                        text = stringResource(Res.string.about_copy_details),
+                        style = ButtonStyle.TONAL,
+                    ),
+                icon = {
+                    Icon(
+                        imageVector = Icons.Outlined.ContentCopy,
+                        contentDescription = null,
+                        tint = DHIS2Theme.colorScheme.primary,
+                    )
+                },
+                onClick = { onCopyBuildDetails(installDetailsText(rows)) },
+            )
+        },
+    )
 }
 
 /** Rows of the "This install" card, as (label, value); also the text that "Copy details" copies. */
@@ -255,7 +253,7 @@ private fun AvailableOnDeviceCard(serverDetails: ServerDetails) {
     )
 }
 
-/** ListCard has no content slot, so the links are drawn in its action button slot. */
+/** Links about the app, as menu items in the card's additional content. */
 @Composable
 private fun AboutThisAppCard(
     onSupportedDetailsClicked: () -> Unit,
@@ -291,7 +289,7 @@ private fun AboutThisAppCard(
     }
 }
 
-/** Licence and developers as additional info; the Questions link in the action button slot. */
+/** Licence and developers as additional info; the Questions link in the additional content. */
 @Composable
 private fun LegalAndCreditsCard(onDisplayCoP: () -> Unit) {
     AboutCard(
@@ -320,18 +318,19 @@ private fun LegalAndCreditsCard(onDisplayCoP: () -> Unit) {
 }
 
 /**
- * Design system ListCard with a primary-coloured title, [additionalInfo] as key-value rows and
- * [content] drawn in the card's action button slot. The card itself does nothing when clicked.
+ * Design system InfoCard with a primary-coloured title, [additionalInfo] as key-value rows,
+ * [additionalContent] under them for what is not a key-value row, and an optional [actionButton].
+ * The card itself is not clickable.
  */
 @Composable
 private fun AboutCard(
     title: String,
     testTag: String,
     additionalInfo: List<AdditionalInfoItem> = emptyList(),
-    content: (@Composable () -> Unit)? = null,
+    actionButton: (@Composable () -> Unit)? = null,
+    additionalContent: (@Composable () -> Unit)? = null,
 ) {
-    // TODO: replace with the design system InfoCard component (ANDROAPP-8018).
-    ListCard(
+    InfoCard(
         modifier =
             Modifier
                 .fillMaxWidth()
@@ -347,12 +346,11 @@ private fun AboutCard(
                 additionalInfoColumnState =
                     rememberAdditionalInfoColumnState(
                         additionalInfoList = additionalInfo,
-                        syncProgressItem = noSyncProgressItem,
                         minItemsToShow = additionalInfo.size,
                     ),
             ),
-        actionButton = content,
-        onCardClick = {},
+        additionalContent = additionalContent,
+        actionButton = actionButton,
     )
 }
 
@@ -379,7 +377,6 @@ private fun LinkItem(
     MenuItem(
         modifier =
             Modifier
-                // TODO should be removed when InfoCard is implemented.
                 .horizontalBleed(Spacing.Spacing12)
                 .testTag(testTag),
         menuItemData =
@@ -402,7 +399,6 @@ private fun LinkItem(
 
 /** Widens the element by [bleed] on each side, drawing it past its parent's horizontal padding. */
 private fun Modifier.horizontalBleed(bleed: Dp): Modifier =
-    // TODO should be removed when InfoCard is implemented.
     layout { measurable, constraints ->
         val bleedPx = bleed.roundToPx()
         val placeable =
