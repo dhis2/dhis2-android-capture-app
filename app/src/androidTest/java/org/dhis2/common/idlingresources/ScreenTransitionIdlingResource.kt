@@ -23,15 +23,24 @@ import timber.log.Timber
 /**
  * Busy while the screen is changing, so Espresso and Compose don't act on it:
  * an activity is launching, starting or closing, or the soft keyboard is moving, still
- * closing after its dialog went away, or hid less than [SETTLE_MILLIS] ago.
- * Each busy period is capped at [MAX_BUSY_MILLIS], so it can slow a test but never hang it.
+ * closing, or hid less than [SETTLE_MILLIS] ago.
+ * A cause still busy after [MAX_BUSY_MILLIS] is logged and ignored until it clears, so the
+ * resource can slow a test but never hang it.
  */
 object ScreenTransitionIdlingResource : IdlingResource {
     private const val SETTLE_MILLIS = 300L
     private const val LAUNCH_GRACE_MILLIS = 1_000L
+    private const val KEYBOARD_HIDE_TIMEOUT_MILLIS = 2_000L
     private const val POLL_MILLIS = 50L
     private const val MAX_BUSY_MILLIS = 5_000L
     private const val NONE = -1L
+
+    private enum class Cause { LAUNCH, ACTIVITY, KEYBOARD }
+
+    private class Busy(
+        val cause: Cause,
+        val reason: String,
+    )
 
     private val TRANSITIONAL_STAGES =
         listOf(
@@ -50,12 +59,12 @@ object ScreenTransitionIdlingResource : IdlingResource {
     private var launchRequestedAt = NONE
 
     private var imeAnimating = false
+    private var hideRequestedAt = NONE
     private var quietUntil = NONE
     private var keyboardWasVisible = false
 
     private var busySince = NONE
-    private var busyReason: String? = null
-    private var gaveUp = false
+    private val ignoredCauses = mutableSetOf<Cause>()
 
     @Volatile
     private var lastIdle = true
@@ -77,7 +86,10 @@ object ScreenTransitionIdlingResource : IdlingResource {
 
     private val lifecycleCallback =
         ActivityLifecycleCallback { activity, stage ->
-            launchRequestedAt = NONE
+            // The launched activity exists; the stage checks take over from here.
+            if (stage == Stage.PRE_ON_CREATE || stage == Stage.RESTARTED) {
+                launchRequestedAt = NONE
+            }
             if (stage == Stage.RESUMED) {
                 observeKeyboard(activity)
             }
@@ -86,16 +98,8 @@ object ScreenTransitionIdlingResource : IdlingResource {
             }
         }
 
-    private val poll =
-        object : Runnable {
-            override fun run() {
-                if (isIdleNow) {
-                    callback?.onTransitionToIdle()
-                } else {
-                    handler.postDelayed(this, POLL_MILLIS)
-                }
-            }
-        }
+    // isIdleNow reschedules this while busy and reports the transition to idle.
+    private val poll = Runnable { isIdleNow() }
 
     /** Call once before each test. */
     fun start() {
@@ -126,9 +130,11 @@ object ScreenTransitionIdlingResource : IdlingResource {
         }
     }
 
-    /** Covers the frames between asking the keyboard to hide and it starting to move. */
+    /** Call on the main thread right after asking the keyboard to hide. */
     fun onKeyboardHideRequested() {
-        quietUntil = SystemClock.uptimeMillis() + SETTLE_MILLIS
+        if (isKeyboardVisible()) {
+            hideRequestedAt = SystemClock.uptimeMillis()
+        }
     }
 
     override fun getName(): String = "ScreenTransitionIdlingResource"
@@ -142,60 +148,74 @@ object ScreenTransitionIdlingResource : IdlingResource {
         if (Looper.myLooper() != Looper.getMainLooper()) return lastIdle
 
         val now = SystemClock.uptimeMillis()
-        val reason = busyReason(now)
-        val idle =
-            when {
-                reason == null -> {
-                    if (busySince != NONE) {
-                        Timber.tag("RUNNER_LOG").d("Screen settled after ${now - busySince} ms")
-                    }
-                    busySince = NONE
-                    busyReason = null
-                    gaveUp = false
-                    true
-                }
-
-                gaveUp -> true
-
-                busySince == NONE -> {
-                    busySince = now
-                    busyReason = reason
-                    false
-                }
-
-                now - busySince > MAX_BUSY_MILLIS -> {
-                    Timber
-                        .tag("RUNNER_LOG")
-                        .w("Screen still changing after $MAX_BUSY_MILLIS ms ($busyReason); not waiting")
-                    gaveUp = true
-                    launchRequestedAt = NONE
-                    imeAnimating = false
-                    quietUntil = NONE
-                    true
-                }
-
-                else -> false
+        val idle = activeBusy(now) == null
+        if (idle) {
+            if (busySince != NONE) {
+                Timber.tag("RUNNER_LOG").d("Screen settled after ${now - busySince} ms")
             }
-        if (!idle) {
+            busySince = NONE
+        } else {
+            if (busySince == NONE) busySince = now
             handler.removeCallbacks(poll)
             handler.postDelayed(poll, POLL_MILLIS)
         }
+        // Espresso only learns that a busy resource went idle through this callback, and
+        // fails the test if this method says idle first.
+        if (idle && !lastIdle) callback?.onTransitionToIdle()
         lastIdle = idle
         return idle
     }
 
-    private fun busyReason(now: Long): String? {
-        // Before the early returns, so a hide during another wait still gets its settle time.
+    private fun activeBusy(now: Long): Busy? {
+        val causes = busyCauses(now)
+        ignoredCauses.retainAll(causes.map { it.cause }.toSet())
+        var active = causes.firstOrNull { it.cause !in ignoredCauses }
+        while (active != null && busySince != NONE && now - busySince > MAX_BUSY_MILLIS) {
+            Timber
+                .tag("RUNNER_LOG")
+                .w("Screen still changing after $MAX_BUSY_MILLIS ms (${active.reason}); not waiting for it")
+            giveUp(active.cause)
+            busySince = now
+            active = causes.firstOrNull { it.cause !in ignoredCauses }
+        }
+        return active
+    }
+
+    // Clears the state behind a cause, so a stale flag cannot keep it ignored.
+    private fun giveUp(cause: Cause) {
+        ignoredCauses += cause
+        when (cause) {
+            Cause.LAUNCH -> launchRequestedAt = NONE
+            Cause.ACTIVITY -> Unit
+            Cause.KEYBOARD -> {
+                imeAnimating = false
+                hideRequestedAt = NONE
+                quietUntil = NONE
+            }
+        }
+    }
+
+    private fun busyCauses(now: Long): List<Busy> {
         val keyboardVisible = isKeyboardVisible()
         if (keyboardWasVisible && !keyboardVisible) {
             quietUntil = now + SETTLE_MILLIS
         }
         keyboardWasVisible = keyboardVisible
 
+        val causes = mutableListOf<Busy>()
         if (launchRequestedAt != NONE) {
-            if (now - launchRequestedAt < LAUNCH_GRACE_MILLIS) return "activity launch requested"
-            launchRequestedAt = NONE
+            if (now - launchRequestedAt < LAUNCH_GRACE_MILLIS) {
+                causes += Busy(Cause.LAUNCH, "activity launch requested")
+            } else {
+                launchRequestedAt = NONE
+            }
         }
+        activityReason()?.let { causes += Busy(Cause.ACTIVITY, it) }
+        keyboardReason(now, keyboardVisible)?.let { causes += Busy(Cause.KEYBOARD, it) }
+        return causes
+    }
+
+    private fun activityReason(): String? {
         val activities = ActivityLifecycleMonitorRegistry.getInstance()
         TRANSITIONAL_STAGES.forEach { stage ->
             activities.getActivitiesInStage(stage).firstOrNull()?.let {
@@ -207,10 +227,25 @@ object ScreenTransitionIdlingResource : IdlingResource {
                 return "${it.javaClass.simpleName} is closing"
             }
         }
-        if (imeAnimating) return "soft keyboard is animating"
-        if (keyboardVisible && !inputMethodManager.isAcceptingText) return "soft keyboard is closing"
-        if (now < quietUntil) return "soft keyboard is settling"
         return null
+    }
+
+    private fun keyboardReason(
+        now: Long,
+        keyboardVisible: Boolean,
+    ): String? {
+        if (hideRequestedAt != NONE) {
+            if (keyboardVisible && now - hideRequestedAt < KEYBOARD_HIDE_TIMEOUT_MILLIS) {
+                return "soft keyboard is hiding"
+            }
+            hideRequestedAt = NONE
+        }
+        return when {
+            imeAnimating -> "soft keyboard is animating"
+            keyboardVisible && !inputMethodManager.isAcceptingText -> "soft keyboard is closing"
+            now < quietUntil -> "soft keyboard is settling"
+            else -> null
+        }
     }
 
     // The activity's insets also include a keyboard opened by one of its dialogs.
@@ -258,17 +293,23 @@ object ScreenTransitionIdlingResource : IdlingResource {
     private fun stopObservingKeyboard() {
         observedDecorView?.let { ViewCompat.setWindowInsetsAnimationCallback(it, null) }
         observedDecorView = null
+        // An animation cut off here never reports its end.
+        if (imeAnimating) {
+            imeAnimating = false
+            quietUntil = SystemClock.uptimeMillis() + SETTLE_MILLIS
+        }
     }
 
     private fun reset() {
         handler.removeCallbacks(poll)
+        if (!lastIdle) callback?.onTransitionToIdle()
         launchRequestedAt = NONE
         imeAnimating = false
+        hideRequestedAt = NONE
         quietUntil = NONE
         keyboardWasVisible = false
         busySince = NONE
-        busyReason = null
-        gaveUp = false
+        ignoredCauses.clear()
         lastIdle = true
     }
 }
