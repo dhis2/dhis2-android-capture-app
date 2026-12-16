@@ -13,6 +13,7 @@ import org.dhis2.AppTest.Companion.DB_TO_IMPORT
 import org.dhis2.common.BaseRobot
 import org.dhis2.common.di.TestingInjector
 import org.dhis2.common.featureConfig.FeatureConfigRobot
+import org.dhis2.common.idlingresources.ScreenTransitionIdlingResource
 import org.dhis2.common.keystore.KeyStoreRobot
 import org.dhis2.common.keystore.KeyStoreRobot.Companion.KEYSTORE_PASSWORD
 import org.dhis2.common.keystore.KeyStoreRobot.Companion.KEYSTORE_USERNAME
@@ -130,6 +131,8 @@ open class BaseTest {
     private fun registerCountingIdlingResource() {
         IdlingResourceProvider.idlingResource = AndroidIdlingResource
         IdlingRegistry.getInstance().register(*idlingResources.toTypedArray())
+        ScreenTransitionIdlingResource.start()
+        IdlingRegistry.getInstance().register(ScreenTransitionIdlingResource)
     }
 
     private fun unregisterCountingIdlingResource() {
@@ -141,6 +144,8 @@ open class BaseTest {
         IdlingResourceProvider.idlingResource = NoOpIdlingResource
         IdlingRegistry.getInstance()
             .unregister(*idlingResources.toTypedArray())
+        IdlingRegistry.getInstance().unregister(ScreenTransitionIdlingResource)
+        ScreenTransitionIdlingResource.stop()
     }
 
     fun setupMockServer() {

@@ -30,6 +30,7 @@ import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import androidx.test.uiautomator.UiDevice
+import org.dhis2.common.idlingresources.ScreenTransitionIdlingResource
 import org.hamcrest.Matcher
 import java.lang.Thread.sleep
 
@@ -61,6 +62,9 @@ open class BaseRobot {
                     context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
                 if (view != null && imm != null) {
                     imm.hideSoftInputFromWindow(view.windowToken, 0)
+                    // The keyboard hides asynchronously and resizes the window as it goes:
+                    // the next action waits for it instead of tapping a moving view.
+                    ScreenTransitionIdlingResource.onKeyboardHideRequested()
                 }
             }
         } catch (_: Exception) {
