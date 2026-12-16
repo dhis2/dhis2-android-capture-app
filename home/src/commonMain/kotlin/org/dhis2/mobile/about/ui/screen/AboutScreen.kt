@@ -70,7 +70,6 @@ import org.dhis2.mobile.home.resources.about_version
 import org.dhis2.mobile.home.resources.about_view_org_units
 import org.dhis2.mobile.home.resources.about_whats_supported
 import org.dhis2.mobile.home.resources.button_done
-import org.dhis2.mobile.home.resources.ic_org_unit_tree
 import org.hisp.dhis.mobile.ui.designsystem.component.AdditionalInfoItem
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
@@ -83,10 +82,10 @@ import org.hisp.dhis.mobile.ui.designsystem.component.menu.MenuItemData
 import org.hisp.dhis.mobile.ui.designsystem.component.menu.MenuTrailingElement
 import org.hisp.dhis.mobile.ui.designsystem.component.state.rememberAdditionalInfoColumnState
 import org.hisp.dhis.mobile.ui.designsystem.component.state.rememberListCardState
+import org.hisp.dhis.mobile.ui.designsystem.resource.provideDHIS2Icon
 import org.hisp.dhis.mobile.ui.designsystem.theme.Border
 import org.hisp.dhis.mobile.ui.designsystem.theme.DHIS2Theme
 import org.hisp.dhis.mobile.ui.designsystem.theme.Spacing
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.dhis2.mobile.commons.resources.Res as CommonsRes
 
@@ -312,7 +311,7 @@ private fun AvailableOnDeviceCard(
                 ),
             icon = {
                 Icon(
-                    painter = painterResource(Res.drawable.ic_org_unit_tree),
+                    painter = provideDHIS2Icon("org_unit"),
                     contentDescription = null,
                     tint = DHIS2Theme.colorScheme.primary,
                 )
