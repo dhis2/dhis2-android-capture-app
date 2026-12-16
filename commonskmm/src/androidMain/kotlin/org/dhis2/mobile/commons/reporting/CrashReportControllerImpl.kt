@@ -2,7 +2,6 @@ package org.dhis2.mobile.commons.reporting
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
-import io.sentry.Breadcrumb
 import io.sentry.Sentry
 import io.sentry.SentryLevel
 import io.sentry.SentryOptions.BeforeSendCallback
@@ -24,18 +23,20 @@ class CrashReportControllerImpl(
             Timber.w("Sentry DSN is empty. Skipping Sentry initialization.")
             return
         }
-        SentryAndroid.init(context) { options: SentryAndroidOptions? ->
-            options!!.setDsn(resolvedDsn)
-            options.isAnrReportInDebug = true
-            options.beforeSend =
-                BeforeSendCallback { event, _ ->
-                    if (SentryLevel.DEBUG == event.level) null else event
-                }
+        SentryAndroid.init(context) { options: SentryAndroidOptions ->
+            options.dsn = resolvedDsn
             options.environment = if (isDebug) "debug" else "production"
             options.isDebug = isDebug
-            options.isAttachViewHierarchy = true
-            options.setTracesSampleRate(if (isDebug) 1.0 else 0.1)
-            options.setProfilesSampleRate(if (isDebug) 1.0 else 0.1)
+            options.isAnrReportInDebug = true
+
+            // Crash reports only. Tracing, profiling, session replay, screenshots, view hierarchy
+            // and default PII are off by default and must stay off. Only lifecycle breadcrumbs.
+            options.enableAllAutoBreadcrumbs(false)
+            options.isEnableActivityLifecycleBreadcrumbs = true
+            options.isEnableAppLifecycleBreadcrumbs = true
+
+            options.beforeSend =
+                BeforeSendCallback { event, _ -> if (SentryLevel.DEBUG == event.level) null else event }
         }
     }
 
@@ -43,48 +44,21 @@ class CrashReportControllerImpl(
         Sentry.close()
     }
 
-    override fun trackServer(
-        server: String?,
-        serverDhisVersion: String?,
-    ) {
+    override fun trackServer(serverDhisVersion: String?) {
         if (isCrashReportPermissionGranted()) {
             Sentry.configureScope { scope ->
-                scope.setTag(SERVER_NAME, server ?: "")
                 scope.setTag(SERVER_VERSION, serverDhisVersion ?: "")
             }
         }
     }
 
-    override fun trackError(
-        exception: Exception,
-        message: String?,
-    ) {
+    override fun trackError(exception: Exception) {
         if (isCrashReportPermissionGranted()) {
-            val breadcrumb = Breadcrumb()
-            message?.let {
-                breadcrumb.type = "Info"
-                breadcrumb.message = message
-                Sentry.addBreadcrumb(breadcrumb)
-            }
             Sentry.captureException(exception)
         }
     }
 
-    override fun addBreadCrumb(
-        category: String,
-        message: String,
-    ) {
-        if (isCrashReportPermissionGranted()) {
-            val breadcrumb = Breadcrumb()
-            breadcrumb.type = "info"
-            breadcrumb.category = category
-            breadcrumb.message = message
-            Sentry.addBreadcrumb(breadcrumb)
-        }
-    }
-
     companion object {
-        const val SERVER_NAME = "server_name"
         const val SERVER_VERSION = "server_version"
     }
 

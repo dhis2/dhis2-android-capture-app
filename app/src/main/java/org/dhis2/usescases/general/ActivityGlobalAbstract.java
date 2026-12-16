@@ -16,13 +16,11 @@ import org.dhis2.commons.ActivityResultObservable;
 import org.dhis2.commons.Constants;
 import org.dhis2.commons.dialogs.CustomDialog;
 import org.dhis2.commons.popupmenu.AppMenuHelper;
-import org.dhis2.mobile.commons.reporting.CrashReportController;
 import org.dhis2.utils.HelpManager;
 import org.dhis2.utils.OnDialogClickListener;
 import org.dhis2.utils.analytics.AnalyticsHelper;
 import org.dhis2.utils.granularsync.SyncStatusDialog;
 
-import javax.inject.Inject;
 
 import kotlin.Unit;
 
@@ -33,9 +31,6 @@ public abstract class ActivityGlobalAbstract extends SessionManagerActivity
     private static final String FRAGMENT_TAG = "SYNC";
 
     public String uuid;
-
-    @Inject
-    public CrashReportController crashReportController;
 
     private CustomDialog descriptionDialog;
 

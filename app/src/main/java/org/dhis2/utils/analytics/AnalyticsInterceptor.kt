@@ -32,6 +32,7 @@ import okhttp3.Interceptor
 import okhttp3.Request
 import okhttp3.Response
 import org.dhis2.BuildConfig
+import org.dhis2.mobile.commons.reporting.trackedApiPath
 import org.hisp.dhis.android.core.D2Manager
 
 class AnalyticsInterceptor(
@@ -60,7 +61,7 @@ class AnalyticsInterceptor(
                     override fun onSuccess(version: String) {
                         analyticHelper.trackMatomoEvent(
                             API_CALL,
-                            "${request.method}_${request.url}",
+                            "${request.method}_${trackedApiPath(request.url.pathSegments)}",
                             "${response.code}_${appVersionName}_$version",
                         )
                         dispose()
