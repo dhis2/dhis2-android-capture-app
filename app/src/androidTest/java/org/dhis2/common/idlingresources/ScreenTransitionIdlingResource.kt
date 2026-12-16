@@ -58,12 +58,20 @@ object ScreenTransitionIdlingResource : IdlingResource {
     @Volatile
     private var launchRequestedAt = NONE
 
+    @Volatile
+    private var resumedActivity: Activity? = null
+
+    // The activity on screen when the launch was requested.
+    @Volatile
+    private var launchingActivity: Activity? = null
+
     private var imeAnimating = false
     private var hideRequestedAt = NONE
     private var quietUntil = NONE
     private var keyboardWasVisible = false
 
     private var busySince = NONE
+    private val causeSince = mutableMapOf<Cause, Long>()
     private val ignoredCauses = mutableSetOf<Cause>()
 
     @Volatile
@@ -79,6 +87,7 @@ object ScreenTransitionIdlingResource : IdlingResource {
         object : ActivityMonitor() {
             // Only observes: returning null lets the start go ahead.
             override fun onStartActivity(intent: Intent): ActivityResult? {
+                launchingActivity = resumedActivity
                 launchRequestedAt = SystemClock.uptimeMillis()
                 return null
             }
@@ -86,15 +95,21 @@ object ScreenTransitionIdlingResource : IdlingResource {
 
     private val lifecycleCallback =
         ActivityLifecycleCallback { activity, stage ->
-            // The launched activity exists; the stage checks take over from here.
-            if (stage == Stage.PRE_ON_CREATE || stage == Stage.RESTARTED) {
-                launchRequestedAt = NONE
-            }
+            // The launched activity exists, so the stage checks take over. Or the launching one
+            // stopped (another app opened) or resumed (onNewIntent), so nothing will be created.
+            val launchArrived =
+                stage == Stage.PRE_ON_CREATE ||
+                    stage == Stage.RESTARTED ||
+                    (activity === launchingActivity && (stage == Stage.STOPPED || stage == Stage.RESUMED))
+            if (launchArrived) clearLaunch()
             if (stage == Stage.RESUMED) {
+                resumedActivity = activity
                 observeKeyboard(activity)
             }
-            if (stage == Stage.DESTROYED && activity.window?.decorView === observedDecorView) {
-                stopObservingKeyboard()
+            if (stage == Stage.DESTROYED) {
+                if (activity === resumedActivity) resumedActivity = null
+                if (activity === launchingActivity) launchingActivity = null
+                if (activity.window?.decorView === observedDecorView) stopObservingKeyboard()
             }
         }
 
@@ -114,7 +129,10 @@ object ScreenTransitionIdlingResource : IdlingResource {
                 .getInstance()
                 .getActivitiesInStage(Stage.RESUMED)
                 .firstOrNull()
-                ?.let { observeKeyboard(it) }
+                ?.let {
+                    resumedActivity = it
+                    observeKeyboard(it)
+                }
         }
     }
 
@@ -168,24 +186,32 @@ object ScreenTransitionIdlingResource : IdlingResource {
 
     private fun activeBusy(now: Long): Busy? {
         val causes = busyCauses(now)
-        ignoredCauses.retainAll(causes.map { it.cause }.toSet())
+        val present = causes.map { it.cause }.toSet()
+        ignoredCauses.retainAll(present)
+        // Each cause gets its own MAX_BUSY_MILLIS, counted from when it started.
+        causeSince.keys.retainAll(present)
+        present.forEach { causeSince.getOrPut(it) { now } }
         var active = causes.firstOrNull { it.cause !in ignoredCauses }
-        while (active != null && busySince != NONE && now - busySince > MAX_BUSY_MILLIS) {
+        while (active != null && now - causeSince.getValue(active.cause) > MAX_BUSY_MILLIS) {
             Timber
                 .tag("RUNNER_LOG")
                 .w("Screen still changing after $MAX_BUSY_MILLIS ms (${active.reason}); not waiting for it")
             giveUp(active.cause)
-            busySince = now
             active = causes.firstOrNull { it.cause !in ignoredCauses }
         }
         return active
+    }
+
+    private fun clearLaunch() {
+        launchRequestedAt = NONE
+        launchingActivity = null
     }
 
     // Clears the state behind a cause, so a stale flag cannot keep it ignored.
     private fun giveUp(cause: Cause) {
         ignoredCauses += cause
         when (cause) {
-            Cause.LAUNCH -> launchRequestedAt = NONE
+            Cause.LAUNCH -> clearLaunch()
             Cause.ACTIVITY -> Unit
             Cause.KEYBOARD -> {
                 imeAnimating = false
@@ -207,7 +233,7 @@ object ScreenTransitionIdlingResource : IdlingResource {
             if (now - launchRequestedAt < LAUNCH_GRACE_MILLIS) {
                 causes += Busy(Cause.LAUNCH, "activity launch requested")
             } else {
-                launchRequestedAt = NONE
+                clearLaunch()
             }
         }
         activityReason()?.let { causes += Busy(Cause.ACTIVITY, it) }
@@ -303,12 +329,14 @@ object ScreenTransitionIdlingResource : IdlingResource {
     private fun reset() {
         handler.removeCallbacks(poll)
         if (!lastIdle) callback?.onTransitionToIdle()
-        launchRequestedAt = NONE
+        clearLaunch()
+        resumedActivity = null
         imeAnimating = false
         hideRequestedAt = NONE
         quietUntil = NONE
         keyboardWasVisible = false
         busySince = NONE
+        causeSince.clear()
         ignoredCauses.clear()
         lastIdle = true
     }
