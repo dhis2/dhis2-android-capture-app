@@ -4,6 +4,7 @@ import junit.framework.Assert.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.dhis2.commons.filters.FilterManager
 import org.dhis2.mobile.commons.error.DomainError
+import org.dhis2.mobile.commons.reporting.CrashReportController
 import org.dhis2.mobile.home.data.HomeRepository
 import org.junit.Before
 import org.junit.Test
@@ -11,6 +12,7 @@ import org.mockito.Mockito.mock
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.given
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.mockito.kotlin.willAnswer
@@ -19,6 +21,7 @@ import kotlin.io.path.createTempFile
 class DeleteAccountTest {
     private val filterManager: FilterManager = mock()
     private val repository: HomeRepository = mock()
+    private val crashReportController: CrashReportController = mock()
     private lateinit var deleteAccount: DeleteAccount
 
     @Before
@@ -27,6 +30,7 @@ class DeleteAccountTest {
             DeleteAccount(
                 filterManager = filterManager,
                 repository = repository,
+                crashReportController = crashReportController,
             )
     }
 
@@ -42,6 +46,7 @@ class DeleteAccountTest {
                 verify(repository).clearPreferences()
                 verify(repository).wipeAll()
                 verify(repository).deleteCurrentAccount()
+                verify(crashReportController).clearServer()
                 assertTrue(isSuccess)
                 assertTrue(getOrNull() == 3)
             }
@@ -59,6 +64,7 @@ class DeleteAccountTest {
                 verify(repository).clearPreferences()
                 verify(repository).wipeAll()
                 verify(repository).deleteCurrentAccount()
+                verify(crashReportController, never()).clearServer()
                 assertTrue(isFailure)
             }
         }

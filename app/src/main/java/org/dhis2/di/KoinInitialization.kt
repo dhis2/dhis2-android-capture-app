@@ -35,6 +35,7 @@ object KoinInitialization {
             properties(
                 mapOf(
                     "sentryDsn" to BuildConfig.SENTRY_DSN,
+                    "appFlavor" to BuildConfig.FLAVOR,
                     "isTrainingFlavor" to (BuildConfig.FLAVOR == "dhis2Training"),
                     "openIdType" to BuildConfig.OPEN_ID_TYPE,
                     "openIdServer" to BuildConfig.OPEN_ID_SERVER,

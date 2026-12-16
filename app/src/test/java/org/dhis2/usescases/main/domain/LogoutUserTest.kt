@@ -4,6 +4,7 @@ import kotlinx.coroutines.test.runTest
 import org.dhis2.commons.filters.FilterManager
 import org.dhis2.mobile.commons.domain.invoke
 import org.dhis2.mobile.commons.error.DomainError
+import org.dhis2.mobile.commons.reporting.CrashReportController
 import org.dhis2.mobile.home.data.HomeRepository
 import org.dhis2.mobile.sync.data.SyncBackgroundJobAction
 import org.dhis2.mobile.sync.domain.SyncStatusController
@@ -22,6 +23,7 @@ class LogoutUserTest {
     private val syncStatusController: SyncStatusController = mock()
     private val syncBackgroundJobAction: SyncBackgroundJobAction = mock()
     private val filterManager: FilterManager = mock()
+    private val crashReportController: CrashReportController = mock()
 
     private lateinit var logoutUser: LogoutUser
 
@@ -33,6 +35,7 @@ class LogoutUserTest {
                 syncBackgroundJobAction,
                 syncStatusController,
                 filterManager,
+                crashReportController,
             )
     }
 
@@ -48,6 +51,7 @@ class LogoutUserTest {
             verify(repository).clearPin()
             verify(repository).logOut()
             verify(repository).accountsCount()
+            verify(crashReportController).clearServer()
 
             assertTrue(result.isSuccess && result.getOrNull() == 1)
         }
@@ -64,6 +68,7 @@ class LogoutUserTest {
             verify(repository).clearPin()
             verify(repository, never()).logOut()
             verify(repository, never()).accountsCount()
+            verify(crashReportController, never()).clearServer()
 
             assertTrue(result.isFailure && result.exceptionOrNull() == testException)
         }

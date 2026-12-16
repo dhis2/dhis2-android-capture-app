@@ -285,6 +285,18 @@ class LoginRepositoryImpl(
             }
         }
 
+    override suspend fun trackServer() {
+        withContext(dispatcher.io) {
+            val version =
+                d2
+                    .systemInfoModule()
+                    .systemInfo()
+                    .suspendGet()
+                    ?.version()
+            crashReportController.trackServer(version)
+        }
+    }
+
     private fun hasEnabledBiometricsPermission(): Boolean =
         try {
             preferences.getBoolean(BIOMETRICS_PERMISSION, false)

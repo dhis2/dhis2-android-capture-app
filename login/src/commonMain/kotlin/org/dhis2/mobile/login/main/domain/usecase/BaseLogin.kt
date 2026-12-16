@@ -17,6 +17,7 @@ abstract class BaseLogin(
                 repository.updateAvailableUsers(username)
                 repository.updateServerUrls(serverUrl)
                 checkDeleteBiometrics()
+                repository.trackServer()
             }
             LoginResult.Success(
                 displayTrackingMessage = repository.displayTrackingMessage(),

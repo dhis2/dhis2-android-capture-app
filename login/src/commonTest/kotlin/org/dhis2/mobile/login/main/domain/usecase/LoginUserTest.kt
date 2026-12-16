@@ -46,6 +46,8 @@ class LoginUserTest {
             verify(repository).updateAvailableUsers(username)
             verify(repository).updateServerUrls(serverUrl)
             verify(repository).numberOfAccounts()
+            // The server is reported again for every login, not only when the consent dialog shows
+            verify(repository).trackServer()
             // Biometric credentials should NOT be deleted when numberOfAccounts < 2
             verify(repository, never()).deleteBiometricCredentials()
         }
@@ -114,6 +116,7 @@ class LoginUserTest {
             verify(repository, never()).updateServerUrls(any())
             verify(repository, never()).numberOfAccounts()
             verify(repository, never()).deleteBiometricCredentials()
+            verify(repository, never()).trackServer()
         }
 
     @Test

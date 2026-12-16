@@ -5,6 +5,8 @@ import android.content.pm.ApplicationInfo
 import io.sentry.Breadcrumb
 import io.sentry.Sentry
 import io.sentry.SentryLevel
+import io.sentry.SentryMetricsEvent
+import io.sentry.SentryOptions
 import io.sentry.SentryOptions.BeforeSendCallback
 import io.sentry.android.core.SentryAndroid
 import io.sentry.android.core.SentryAndroidOptions
@@ -17,6 +19,7 @@ class CrashReportControllerImpl(
     private val context: Context,
     private val sentryDsn: String,
     private val isDebug: Boolean = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0,
+    private val appFlavor: AppFlavor? = null,
 ) : CrashReportController {
     override fun init() {
         val resolvedDsn = resolveSentryDsn()
@@ -36,7 +39,13 @@ class CrashReportControllerImpl(
             options.isAttachViewHierarchy = true
             options.setTracesSampleRate(if (isDebug) 1.0 else 0.1)
             options.setProfilesSampleRate(if (isDebug) 1.0 else 0.1)
+            options.metrics.beforeSend =
+                SentryOptions.Metrics.BeforeSendMetricCallback { metric, _ ->
+                    filterMetric(metric, consentGranted = isCrashReportPermissionGranted())
+                }
         }
+        // Scope attributes: added to every metric (and log) sent from now on.
+        appFlavor?.let { Sentry.setAttribute(MetricAttributes.APP_FLAVOR, it.value) }
     }
 
     override fun close() {
@@ -48,7 +57,24 @@ class CrashReportControllerImpl(
             Sentry.configureScope { scope ->
                 scope.setTag(SERVER_VERSION, serverDhisVersion ?: "")
             }
+            if (serverDhisVersion.isNullOrBlank()) {
+                clearServerAttributes()
+            } else {
+                // Tags only reach errors; metrics read scope attributes.
+                Sentry.setAttribute(MetricAttributes.SERVER_VERSION, minorVersion(serverDhisVersion))
+                Sentry.setAttribute(MetricAttributes.SERVER_VERSION_FULL, serverDhisVersion)
+            }
         }
+    }
+
+    override fun clearServer() {
+        Sentry.configureScope { scope -> scope.removeTag(SERVER_VERSION) }
+        clearServerAttributes()
+    }
+
+    private fun clearServerAttributes() {
+        Sentry.removeAttribute(MetricAttributes.SERVER_VERSION)
+        Sentry.removeAttribute(MetricAttributes.SERVER_VERSION_FULL)
     }
 
     override fun trackError(
@@ -119,3 +145,27 @@ class CrashReportControllerImpl(
         }
     }
 }
+
+/**
+ * Attributes Sentry adds to every metric that are not wanted there: `user.id` is a persistent
+ * per-install identifier (kept on errors for crash-free user stats), `user.name` / `user.email`
+ * would only appear if `Sentry.setUser` were ever called, and `device.family` duplicates
+ * `device.model`.
+ */
+internal val METRIC_ATTRIBUTES_NOT_SENT = setOf("user.id", "user.name", "user.email", "device.family")
+
+/**
+ * What the metrics `beforeSend` does: drops the metric without consent, otherwise removes
+ * [METRIC_ATTRIBUTES_NOT_SENT]. Event processors have already run, so the map is what gets sent.
+ */
+internal fun filterMetric(
+    metric: SentryMetricsEvent,
+    consentGranted: Boolean,
+): SentryMetricsEvent? {
+    if (!consentGranted) return null
+    metric.attributes?.keys?.removeAll(METRIC_ATTRIBUTES_NOT_SENT)
+    return metric
+}
+
+/** "2.41.3" becomes "2.41", so charts group by minor version rather than one row per patch. */
+internal fun minorVersion(fullVersion: String): String = fullVersion.split('.').take(2).joinToString(".")
