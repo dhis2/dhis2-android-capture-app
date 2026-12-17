@@ -21,6 +21,11 @@ class NoFormScriptsTest {
     }
 
     @Test
+    fun `an image embedded as a data URL is accepted`() {
+        assertNull(rule.check("<img src=\"data:image/png;base64,iVBORw0KGgo=\" alt=\"logo\">"))
+    }
+
+    @Test
     fun `a script tag is rejected`() {
         assertUnsupported("<SCRIPT src=\"form.js\"></SCRIPT>")
         assertUnsupported("< script>alert(1)</script>")
@@ -30,6 +35,8 @@ class NoFormScriptsTest {
     fun `elements that embed or redirect to another document are rejected`() {
         listOf(
             "<iframe src=\"x\"></iframe>",
+            "<frameset><frame src=\"x\"></frameset>",
+            "<applet code=\"x\"></applet>",
             "<object data=\"x\"></object>",
             "<embed src=\"x\">",
             "<base href=\"https://evil\">",
@@ -57,6 +64,10 @@ class NoFormScriptsTest {
             "<a href=\"java\tscript:alert(1)\">x</a>",
             "<a href=\"&#106;avascript:alert(1)\">x</a>",
             "<a href=\"&#x6A;avascript&colon;alert(1)\">x</a>",
+            "<a href=\"&#106avascript:alert(1)\">x</a>",
+            "<a href=\"java&Tab;script:alert(1)\">x</a>",
+            "<a href=\"java&NewLine;script:alert(1)\">x</a>",
+            "<a href=\"data:text&sol;html,x\">x</a>",
             "<a href=\"vbscript:msgbox\">x</a>",
             "<a href=\"data:text/html;base64,PHNjcmlwdD4=\">x</a>",
         ).forEach(::assertUnsupported)

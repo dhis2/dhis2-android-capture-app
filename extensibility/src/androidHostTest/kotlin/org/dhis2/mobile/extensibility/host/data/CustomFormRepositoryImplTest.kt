@@ -36,6 +36,13 @@ class CustomFormRepositoryImplTest {
 
     private val dataSetUid = "BfMAe6Itzgt"
     private val formUid = "dataEntryFormUid"
+    private val d2Error =
+        D2Error
+            .builder()
+            .errorCode(D2ErrorCode.UNEXPECTED)
+            .errorDescription("db")
+            .build()
+    private val domainError = DomainError.DatabaseError("db")
 
     @Test
     fun `a data set whose form type is not custom has no custom form`() =
@@ -80,19 +87,23 @@ class CustomFormRepositoryImplTest {
         }
 
     @Test
-    fun `an SDK error reading the form becomes a domain error`() =
+    fun `an SDK error reading the data set becomes a domain error`() =
         runTest(testDispatcher) {
-            val d2Error =
-                D2Error
-                    .builder()
-                    .errorCode(D2ErrorCode.UNEXPECTED)
-                    .errorDescription("db")
-                    .build()
-            val domainError = DomainError.DatabaseError("db")
             whenever(storedDataSet()).thenAnswer { throw d2Error }
             whenever(domainErrorMapper.mapToDomainError(d2Error)).thenReturn(domainError)
 
             val thrown = assertFailsWith<DomainError> { repository.customFormHtml(dataSetUid) }
+
+            assertEquals(domainError, thrown)
+        }
+
+    @Test
+    fun `an SDK error reading the account becomes a domain error`() =
+        runTest(testDispatcher) {
+            whenever(d2.userModule().accountManager().suspendGetCurrentAccount()).thenAnswer { throw d2Error }
+            whenever(domainErrorMapper.mapToDomainError(d2Error)).thenReturn(domainError)
+
+            val thrown = assertFailsWith<DomainError> { repository.isSecureServer() }
 
             assertEquals(domainError, thrown)
         }
