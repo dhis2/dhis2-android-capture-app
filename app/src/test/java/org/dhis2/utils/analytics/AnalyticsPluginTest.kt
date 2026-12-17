@@ -5,6 +5,8 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.dhis2.mobile.commons.reporting.AnalyticActions
 import org.hisp.dhis.android.core.D2
@@ -25,9 +27,17 @@ class AnalyticsPluginTest {
     private val analyticActions: AnalyticActions = mock()
     private val d2: D2 = mock(defaultAnswer = Mockito.RETURNS_DEEP_STUBS)
 
-    private fun client(status: HttpStatusCode) =
+    /** Tracks on the test scope, so [advanceUntilIdle] runs what the plugin launched. */
+    private fun TestScope.client(status: HttpStatusCode) =
         HttpClient(MockEngine { respond("", status) }) {
-            install(AnalyticsPlugin(analyticActions, appVersionName = "3.6.0", d2 = { d2 }).instance)
+            install(
+                AnalyticsPlugin(
+                    analyticActions,
+                    scope = this@client,
+                    appVersionName = "3.6.0",
+                    d2 = { d2 },
+                ).instance,
+            )
         }
 
     private suspend fun givenSession(
@@ -45,6 +55,7 @@ class AnalyticsPluginTest {
             givenSession(logged = true, serverVersion = "2.42.1")
 
             client(HttpStatusCode.NotFound).get(API_URL)
+            advanceUntilIdle()
 
             // The event names the call and carries the code and both versions
             verify(analyticActions).trackMatomoEvent(API_CALL, "GET_/api/me", "404_3.6.0_2.42.1")
@@ -56,6 +67,7 @@ class AnalyticsPluginTest {
             givenSession(logged = true, serverVersion = "2.42.1")
 
             client(HttpStatusCode.Conflict).get("https://test.server.org/api/trackedEntities/aBcDeFgHiJk?filter=name:eq:Jane")
+            advanceUntilIdle()
 
             // Neither the identifier nor the query reaches Matomo
             verify(analyticActions).trackMatomoEvent(API_CALL, "GET_/api/trackedEntities/*", "409_3.6.0_2.42.1")
@@ -67,6 +79,7 @@ class AnalyticsPluginTest {
             givenSession(logged = true, serverVersion = "2.42.1")
 
             client(HttpStatusCode.OK).get(API_URL)
+            advanceUntilIdle()
 
             verify(analyticActions, never()).trackMatomoEvent(any(), any(), any())
         }
@@ -78,20 +91,34 @@ class AnalyticsPluginTest {
             givenSession(logged = false, serverVersion = "2.42.1")
 
             client(HttpStatusCode.Unauthorized).get(API_URL)
+            advanceUntilIdle()
 
             verify(analyticActions, never()).trackMatomoEvent(any(), any(), any())
         }
 
     @Test
-    fun `should still return the response when the event cannot be built`() =
+    fun `should not track errors while the server version is unknown`() =
+        runTest {
+            // No system info has been downloaded yet
+            givenSession(logged = true, serverVersion = null)
+
+            client(HttpStatusCode.NotFound).get(API_URL)
+            advanceUntilIdle()
+
+            verify(analyticActions, never()).trackMatomoEvent(any(), any(), any())
+        }
+
+    @Test
+    fun `should still return the response when tracking fails`() =
         runTest {
             // The server version cannot be read
-            givenSession(logged = true, serverVersion = null)
+            givenSession(logged = true, serverVersion = "2.42.1")
             whenever(d2.systemInfoModule().systemInfo().suspendGet()).thenAnswer { error("No system info") }
 
             val response = client(HttpStatusCode.InternalServerError).get(API_URL)
+            advanceUntilIdle()
 
-            // Analytics never breaks the call it reports on
+            // Analytics never breaks the call it reports on, nor the scope it tracks on
             assertEquals(HttpStatusCode.InternalServerError, response.status)
             verify(analyticActions, never()).trackMatomoEvent(any(), any(), any())
         }
