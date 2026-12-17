@@ -425,8 +425,7 @@ internal class DataSetTableRobot(
 
     fun checkItemWithTextIsNotDisplayed(text: String) {
         assertTableIsDisplayed()
-        composeTestRule.onNodeWithText(text, substring = true, useUnmergedTree = true)
-            .assertDoesNotExist()
+        composeTestRule.waitUntilDoesNotExist(hasText(text, substring = true), TIMEOUT)
     }
 
     fun assertTableRows(rowTestTags: List<CellData>) {
