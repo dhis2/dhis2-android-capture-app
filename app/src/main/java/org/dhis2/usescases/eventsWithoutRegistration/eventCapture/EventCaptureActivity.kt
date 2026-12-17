@@ -1,12 +1,12 @@
 package org.dhis2.usescases.eventsWithoutRegistration.eventCapture
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import androidx.activity.addCallback
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -123,6 +123,8 @@ class EventCaptureActivity :
         super.onCreate(savedInstanceState)
         binding = DataBindingUtil.setContentView(this, R.layout.activity_event_capture)
         binding.presenter = presenter
+        // With predictive back (targetSdk 36+) the system back no longer calls onBackPressed()
+        onBackPressedDispatcher.addCallback(this) { finishEditMode() }
         eventViewPager =
             when {
                 this.isLandscape() -> binding.eventViewLandPager
@@ -346,12 +348,6 @@ class EventCaptureActivity :
     }
 
     override fun goBack() {
-        onBackPressed()
-    }
-
-    @SuppressLint("MissingSuperCall")
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
         finishEditMode()
     }
 
