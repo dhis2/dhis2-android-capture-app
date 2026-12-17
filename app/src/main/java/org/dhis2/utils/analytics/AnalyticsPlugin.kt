@@ -28,8 +28,8 @@ package org.dhis2.utils.analytics
 import io.ktor.client.plugins.api.ClientPlugin
 import io.ktor.client.plugins.api.Send
 import io.ktor.client.plugins.api.createClientPlugin
-import io.ktor.client.request.HttpRequest
-import io.ktor.client.statement.HttpResponse
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import org.dhis2.BuildConfig
 import org.dhis2.mobile.commons.reporting.AnalyticActions
 import org.hisp.dhis.android.core.D2
@@ -42,9 +42,13 @@ import kotlin.coroutines.cancellation.CancellationException
  *
  * The SDK installs it after its own authenticator, so it sees each request as it is sent,
  * including the retries after a token refresh.
+ *
+ * The event is tracked on [scope], after the call is handed back: tracking reads the database,
+ * and a call made while the SDK holds a database transaction must not wait for it.
  */
 class AnalyticsPlugin(
     private val analyticHelper: AnalyticActions,
+    private val scope: CoroutineScope,
     private val appVersionName: String = BuildConfig.VERSION_NAME,
     private val d2: () -> D2 = D2Manager::getD2,
 ) {
@@ -55,7 +59,10 @@ class AnalyticsPlugin(
                 val response = call.response
 
                 if (response.status.value >= 400) {
-                    trackMatomoEvent(call.request, response)
+                    val method = call.request.method.value
+                    val url = call.request.url.toString()
+                    val code = response.status.value
+                    scope.launch { trackMatomoEvent(method, url, code) }
                 }
                 call
             }
@@ -65,16 +72,17 @@ class AnalyticsPlugin(
      * Never fails the call it reports: an error here only means the event is not tracked.
      */
     private suspend fun trackMatomoEvent(
-        request: HttpRequest,
-        response: HttpResponse,
+        method: String,
+        url: String,
+        code: Int,
     ) {
         try {
             if (!isLogged()) return
             val version = getDhis2Version() ?: return
             analyticHelper.trackMatomoEvent(
                 API_CALL,
-                "${request.method.value}_${request.url}",
-                "${response.status.value}_${appVersionName}_$version",
+                "${method}_$url",
+                "${code}_${appVersionName}_$version",
             )
         } catch (cancellation: CancellationException) {
             throw cancellation

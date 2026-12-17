@@ -9,6 +9,8 @@ import dhis2.org.analytics.charts.di.ChartsComponent
 import dhis2.org.analytics.charts.di.DaggerChartsComponent
 import dhis2.org.analytics.charts.domain.GetEnrollmentAnalyticsUseCase
 import io.ktor.client.plugins.api.ClientPlugin
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import okhttp3.Interceptor
 import org.dhis2.BuildConfig
 import org.dhis2.R
@@ -32,6 +34,7 @@ import org.dhis2.form.data.UniqueAttributeController
 import org.dhis2.metadata.usecases.DataSetConfiguration
 import org.dhis2.metadata.usecases.ProgramConfiguration
 import org.dhis2.metadata.usecases.TrackedEntityTypeConfiguration
+import org.dhis2.mobile.commons.coroutine.Dispatcher
 import org.dhis2.mobile.commons.providers.CustomLabelProvider
 import org.dhis2.mobile.commons.providers.CustomLabelProviderImpl
 import org.dhis2.mobile.commons.reporting.CrashReportController
@@ -200,6 +203,8 @@ class ServerModule {
             listOf(
                 AnalyticsPlugin(
                     AnalyticsHelper(context.app().appComponent().matomoController()),
+                    // Built before Koin starts, so it cannot take the injected Dispatcher
+                    scope = CoroutineScope(SupervisorJob() + Dispatcher().io),
                 ).instance.asNetworkPlugin(),
             )
 
