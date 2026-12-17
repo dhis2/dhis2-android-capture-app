@@ -1030,6 +1030,7 @@ class FormViewModel(
                         )
                     displayResult(result)
                 }
+                repository.restoreClearedAttributeOptionCombo()
             }
             _actionsChannel.send(FormActions.OnFinish)
         }

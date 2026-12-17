@@ -239,9 +239,11 @@ class FormResultDialogProvider(
         onCompleteFields: List<FieldWithIssue>,
         hasIncompleteCategoryCombo: Boolean,
     ) = when {
+        // Nothing is saved without a valid attribute option combo, whatever else is pending
+        hasIncompleteCategoryCombo -> DialogType.ERROR
         onCompleteFields.any { it.issueType == IssueType.ERROR_ON_COMPLETE } ->
             DialogType.COMPLETE_ERROR
-        errorFields.isNotEmpty() || hasIncompleteCategoryCombo -> DialogType.ERROR
+        errorFields.isNotEmpty() -> DialogType.ERROR
         mandatoryFields.isNotEmpty() -> DialogType.MANDATORY
         warningFields.isNotEmpty() ||
             onCompleteFields.any { it.issueType == IssueType.WARNING_ON_COMPLETE } ->

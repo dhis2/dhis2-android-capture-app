@@ -253,7 +253,7 @@ class FormViewModelTest {
         }
 
     @Test
-    fun `Should restore changed values before leaving the form when discarding`() =
+    fun `Should restore changed values and a cleared attribute option combo before leaving the form when discarding`() =
         runTest {
             val changedField: FieldUiModel =
                 mock {
@@ -267,6 +267,7 @@ class FormViewModelTest {
             advanceUntilIdle()
 
             verify(repository).save("field-uid", "original", null)
+            verify(repository).restoreClearedAttributeOptionCombo()
             assertEquals(FormViewModel.FormActions.OnFinish, viewModel.actionsChannel.first())
         }
 

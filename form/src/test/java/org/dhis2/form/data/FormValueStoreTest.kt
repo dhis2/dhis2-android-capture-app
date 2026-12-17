@@ -1,5 +1,6 @@
 package org.dhis2.form.data
 
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import okio.Path
 import okio.Path.Companion.toPath
@@ -26,6 +27,7 @@ import org.hisp.dhis.android.core.common.FeatureType
 import org.hisp.dhis.android.core.common.ObjectWithUid
 import org.hisp.dhis.android.core.common.ValueType
 import org.hisp.dhis.android.core.dataelement.DataElement
+import org.hisp.dhis.android.core.datastore.KeyValuePair
 import org.hisp.dhis.android.core.enrollment.Enrollment
 import org.hisp.dhis.android.core.enrollment.EnrollmentObjectRepository
 import org.hisp.dhis.android.core.event.Event
@@ -55,6 +57,7 @@ import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyBlocking
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 import org.mockito.kotlin.wheneverBlocking
@@ -1715,6 +1718,87 @@ class FormValueStoreTest {
             verify(eventRepository, never()).setAttributeOptionComboUid(null)
             assertTrue(selections.isEmpty())
         }
+
+    @Test
+    fun `should remember the cleared attribute option combo with the date and org unit the event had`() {
+        givenEventAttributeOptionCombo(
+            eventDate = date(2025, 12, 25),
+            options = listOf(categoryOption(startDate = date(2025, 12, 26))),
+        )
+        givenCategoryOptionErrors()
+        val previousEvent: Event =
+            mock {
+                on { attributeOptionCombo() } doReturn AOC_UID
+                on { eventDate() } doReturn date(2026, 12, 9)
+                on { organisationUnit() } doReturn "orgUnitUid"
+            }
+        val event = runBlocking { eventRepository.suspendGet() }
+        wheneverBlocking { eventRepository.suspendGet() }.doReturn(previousEvent, event)
+
+        deValueStore.save(EventRepository.EVENT_REPORT_DATE_UID, "2025-12-25", null)
+
+        verifyBlocking(clearedAttributeOptionComboRecord()) {
+            suspendSet("$AOC_UID;${date(2026, 12, 9).time};orgUnitUid")
+        }
+    }
+
+    @Test
+    fun `should restore the cleared attribute option combo with the date and org unit it was valid for`() =
+        runTest {
+            val eventDate = date(2026, 12, 9)
+            givenClearedAttributeOptionComboRecord("$AOC_UID;${eventDate.time};orgUnitUid")
+            val event: Event = mock { on { attributeOptionCombo() } doReturn null }
+            wheneverBlocking { eventRepository.suspendGet() } doReturn event
+
+            deValueStore.restoreClearedAttributeOptionCombo()
+
+            verify(eventRepository).setEventDate(eventDate)
+            verify(eventRepository).setOrganisationUnitUid("orgUnitUid")
+            verify(eventRepository).setAttributeOptionComboUid(AOC_UID)
+            verifyBlocking(clearedAttributeOptionComboRecord()) { suspendDeleteIfExist() }
+        }
+
+    @Test
+    fun `should not restore the cleared attribute option combo when the event has a new one`() =
+        runTest {
+            givenClearedAttributeOptionComboRecord("$AOC_UID;${date(2026, 12, 9).time};orgUnitUid")
+            val event: Event = mock { on { attributeOptionCombo() } doReturn "newAocUid" }
+            wheneverBlocking { eventRepository.suspendGet() } doReturn event
+
+            deValueStore.restoreClearedAttributeOptionCombo()
+
+            verify(eventRepository, never()).setAttributeOptionComboUid(any())
+            verifyBlocking(clearedAttributeOptionComboRecord()) { suspendDeleteIfExist() }
+        }
+
+    @Test
+    fun `should forget the cleared attribute option combo when the user selects a valid one`() {
+        mockGetCategoryOptionComboUid(
+            categoryComboUid = CATEGORY_COMBO_UID,
+            categoryOptionsUids = listOf(OPTION_UID, VALID_OPTION_UID),
+            categoryOptionComboUid = "newAocUid",
+        )
+
+        deValueStore.save(CATEGORY_COMBO_FIELD_UID, "$OPTION_UID,$VALID_OPTION_UID", null)
+
+        verify(eventRepository).setAttributeOptionComboUid("newAocUid")
+        verifyBlocking(clearedAttributeOptionComboRecord()) { suspendDeleteIfExist() }
+    }
+
+    private fun clearedAttributeOptionComboRecord() =
+        d2
+            .dataStoreModule()
+            .localDataStore()
+            .value("cleared_attribute_option_combo_recordUid")
+
+    private fun givenClearedAttributeOptionComboRecord(value: String) {
+        wheneverBlocking { clearedAttributeOptionComboRecord().suspendGet() } doReturn
+            KeyValuePair
+                .builder()
+                .key("cleared_attribute_option_combo_recordUid")
+                .value(value)
+                .build()
+    }
 
     private fun givenCategoryOptionErrors() {
         whenever(

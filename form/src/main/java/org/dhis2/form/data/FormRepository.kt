@@ -24,6 +24,12 @@ interface FormRepository {
 
     fun backupOfChangedItems(): List<FieldUiModel>
 
+    /**
+     * Puts back the attribute option combo the form cleared, with the event date and org unit it
+     * was valid for, if the user leaves without selecting a valid one.
+     */
+    suspend fun restoreClearedAttributeOptionCombo()
+
     fun updateErrorList(action: RowAction)
 
     fun save(

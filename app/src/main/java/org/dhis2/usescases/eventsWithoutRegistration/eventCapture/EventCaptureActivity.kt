@@ -306,13 +306,14 @@ class EventCaptureActivity :
     }
 
     private fun runIfCurrentEventCanBeSynced(onAllowed: () -> Unit) {
-        // The form fragment lives in R.id.event_form (landscape) or in the view pager (portrait)
+        formFragment()?.checkFormCanBeClosed(onAllowed, allowDiscard = false) ?: onAllowed()
+    }
+
+    // The form fragment lives in R.id.event_form (landscape) or in the view pager (portrait)
+    private fun formFragment() =
         supportFragmentManager.fragments
             .filterIsInstance<EventCaptureFormFragment>()
             .firstOrNull()
-            ?.checkFormCanBeClosed(onAllowed, allowDiscard = false)
-            ?: onAllowed()
-    }
 
     fun openDetails() {
         presenter.onNavigationPageChanged(NavigationPage.DETAILS)
@@ -382,7 +383,9 @@ class EventCaptureActivity :
         } else if (isFormScreen()) {
             presenter.emitAction(EventCaptureAction.ON_BACK)
         } else {
-            finishDataEntry()
+            // Leaving from another tab runs the same checks as leaving from the form
+            binding.eventViewPager?.currentItem = 0
+            formFragment()?.checkFormCanBeClosed({ finishDataEntry() }) ?: finishDataEntry()
         }
     }
 

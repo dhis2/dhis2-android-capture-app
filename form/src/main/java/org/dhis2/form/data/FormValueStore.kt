@@ -41,6 +41,10 @@ import org.hisp.dhis.android.core.event.EventObjectRepository
 import org.hisp.dhis.android.core.event.EventStatus
 import org.hisp.dhis.android.core.maintenance.D2Error
 import timber.log.Timber
+import java.util.Date
+
+private const val CLEARED_ATTRIBUTE_OPTION_COMBO_KEY = "cleared_attribute_option_combo_"
+private const val RECORD_SEPARATOR = ";"
 
 class FormValueStore(
     private val d2: D2,
@@ -93,11 +97,12 @@ class FormValueStore(
             EVENT_REPORT_DATE_UID -> {
                 val storeResult =
                     value?.toDate()?.let {
+                        val previousEvent = runBlocking { eventRepository?.suspendGet() }
                         eventRepository?.setEventDate(it)
                         StoreResult(
                             EVENT_REPORT_DATE_UID,
                             ValueStoreResult.VALUE_CHANGED,
-                            invalidCategorySelections = runBlocking { clearInvalidAttributeOptionCombo() },
+                            invalidCategorySelections = runBlocking { clearInvalidAttributeOptionCombo(previousEvent) },
                         )
                     } ?: StoreResult(
                         EVENT_REPORT_DATE_UID,
@@ -110,11 +115,12 @@ class FormValueStore(
             EVENT_ORG_UNIT_UID -> {
                 val storeResult =
                     value?.takeIf { it.isNotEmpty() }?.let {
+                        val previousEvent = runBlocking { eventRepository?.suspendGet() }
                         eventRepository?.setOrganisationUnitUid(it)
                         StoreResult(
                             EVENT_ORG_UNIT_UID,
                             ValueStoreResult.VALUE_CHANGED,
-                            invalidCategorySelections = runBlocking { clearInvalidAttributeOptionCombo() },
+                            invalidCategorySelections = runBlocking { clearInvalidAttributeOptionCombo(previousEvent) },
                         )
                     } ?: StoreResult(
                         EVENT_ORG_UNIT_UID,
@@ -146,9 +152,13 @@ class FormValueStore(
      * Options of a read-only selection (one the user can't write to) are never reported, so their
      * attribute option combo is kept.
      *
+     * The cleared attribute option combo is also stored with the date and org unit of
+     * [previousEvent], the event before this change, so [restoreClearedAttributeOptionCombo] can
+     * put them back if the user leaves without a valid selection.
+     *
      * @return the invalid selection of the category combo field, by field uid.
      */
-    private suspend fun clearInvalidAttributeOptionCombo(): Map<String, InvalidCategorySelection> {
+    private suspend fun clearInvalidAttributeOptionCombo(previousEvent: Event? = null): Map<String, InvalidCategorySelection> {
         val event = eventRepository?.suspendGet() ?: return emptyMap()
         val attributeOptionComboUid =
             event.attributeOptionCombo() ?: clearedAttributeOptionComboUid ?: return emptyMap()
@@ -175,13 +185,24 @@ class FormValueStore(
             if (event.attributeOptionCombo() == null) {
                 eventRepository.setAttributeOptionComboUid(attributeOptionComboUid)
             }
-            clearedAttributeOptionComboUid = null
-            pickedCategoryOptionUids = null
+            forgetClearedAttributeOptionCombo()
             return emptyMap()
         }
         if (event.attributeOptionCombo() != null) {
             eventRepository.setAttributeOptionComboUid(null)
             pickedCategoryOptionUids = null
+            val before = previousEvent ?: event
+            clearedAttributeOptionComboRecord().suspendSet(
+                listOf(
+                    attributeOptionComboUid,
+                    before
+                        .eventDate()
+                        ?.time
+                        ?.toString()
+                        .orEmpty(),
+                    before.organisationUnit().orEmpty(),
+                ).joinToString(RECORD_SEPARATOR),
+            )
         }
         clearedAttributeOptionComboUid = attributeOptionComboUid
 
@@ -299,6 +320,41 @@ class FormValueStore(
         return if (lockedByCategoryCombo) clearInvalidAttributeOptionCombo() else emptyMap()
     }
 
+    /**
+     * Puts back the attribute option combo this store cleared, with the date and org unit the event
+     * had before, when the event still has no attribute option combo: the user left the form, or
+     * the app was closed, without selecting a valid one.
+     */
+    suspend fun restoreClearedAttributeOptionCombo() {
+        if (entryMode != EntryMode.DE) return
+        val record =
+            clearedAttributeOptionComboRecord()
+                .suspendGet()
+                ?.value()
+                ?.split(RECORD_SEPARATOR)
+                ?.takeIf { it.size == 3 }
+        if (record != null && eventRepository?.suspendGet()?.attributeOptionCombo() == null) {
+            val (attributeOptionComboUid, eventDate, orgUnitUid) = record
+            eventDate.toLongOrNull()?.let { eventRepository?.setEventDate(Date(it)) }
+            orgUnitUid.takeIf { it.isNotEmpty() }?.let { eventRepository?.setOrganisationUnitUid(it) }
+            eventRepository?.setAttributeOptionComboUid(attributeOptionComboUid)
+        }
+        forgetClearedAttributeOptionCombo()
+    }
+
+    private suspend fun forgetClearedAttributeOptionCombo() {
+        clearedAttributeOptionComboUid = null
+        pickedCategoryOptionUids = null
+        clearedAttributeOptionComboRecord().suspendDeleteIfExist()
+    }
+
+    /** Outlives the form, so a cleared attribute option combo can be restored after the app is closed. */
+    private fun clearedAttributeOptionComboRecord() =
+        d2
+            .dataStoreModule()
+            .localDataStore()
+            .value("$CLEARED_ATTRIBUTE_OPTION_COMBO_KEY$recordUid")
+
     fun eventState(): EventStatus? =
         d2
             .eventModule()
@@ -373,8 +429,7 @@ class FormValueStore(
         val storeResult =
             categoryOptionComboUid?.let {
                 eventRepository?.setAttributeOptionComboUid(categoryOptionComboUid)
-                clearedAttributeOptionComboUid = null
-                pickedCategoryOptionUids = null
+                runBlocking { forgetClearedAttributeOptionCombo() }
                 StoreResult(
                     EVENT_CATEGORY_COMBO_UID,
                     ValueStoreResult.VALUE_CHANGED,

@@ -53,12 +53,18 @@ class FormRepositoryImpl(
     private var ruleEffectsResult: RuleUtilsProviderResult? = null
     private var runDataIntegrity: Boolean = false
     private var backupList: List<FieldUiModel> = emptyList()
+    private var isFirstLoad = true
     private val fieldsWithOptionEffects = mutableListOf<FieldUiModel>()
 
     private val disableCollapsableSections: Boolean? =
         dataEntryRepository.disableCollapsableSections()
 
     override suspend fun fetchFormItems(shouldOpenErrorLocation: Boolean): List<FieldUiModel> {
+        if (isFirstLoad) {
+            // The last session may have ended without a valid attribute option combo
+            formValueStore.restoreClearedAttributeOptionCombo()
+            isFirstLoad = false
+        }
         invalidCategorySelections.putAll(formValueStore.recoverInvalidAttributeOptionCombo())
         itemList = dataEntryRepository.list().blockingFirst() ?: emptyList()
         itemList = itemList.withInvalidCategorySelections()
@@ -456,6 +462,10 @@ class FormRepositoryImpl(
 
     override fun backupOfChangedItems() = backupList.minus(itemList.applyRuleEffects())
 
+    override suspend fun restoreClearedAttributeOptionCombo() { // conventions:allow no Dispatcher here yet; called on io
+        formValueStore.restoreClearedAttributeOptionCombo()
+    }
+
     private suspend fun getFieldsWithError() =
         itemsWithError
             .mapNotNull { errorItem ->
@@ -649,7 +659,7 @@ class FormRepositoryImpl(
     private suspend fun updateField(fieldUiModel: FieldUiModel): FieldUiModel {
         val needsMandatoryWarning = hasMandatoryWarnings(fieldUiModel)
         if (needsMandatoryWarning) {
-            mandatoryItemsWithoutValue[fieldUiModel.label] = fieldUiModel.programStageSection ?: ""
+            addMandatoryItemWithoutValue(fieldUiModel)
         }
 
         return dataEntryRepository.updateField(
@@ -661,6 +671,18 @@ class FormRepositoryImpl(
             ruleEffectsResult?.optionGroupsToHide(fieldUiModel.uid) ?: emptyList(),
             ruleEffectsResult?.optionGroupsToShow(fieldUiModel.uid) ?: emptyList(),
         )
+    }
+
+    /**
+     * The map is keyed by label, so a field labelled like an event detail or the category combo
+     * must not replace its section: the result dialog uses it to block saving.
+     */
+    private fun addMandatoryItemWithoutValue(item: FieldUiModel) {
+        val eventSections =
+            listOf(EventRepository.EVENT_DETAILS_SECTION_UID, EventRepository.EVENT_CATEGORY_COMBO_SECTION_UID)
+        if (mandatoryItemsWithoutValue[item.label] !in eventSections) {
+            mandatoryItemsWithoutValue[item.label] = item.programStageSection ?: ""
+        }
     }
 
     /**
@@ -796,7 +818,7 @@ class FormRepositoryImpl(
         val mergedList =
             this.map { item ->
                 if (hasMandatoryWarnings(item)) {
-                    mandatoryItemsWithoutValue[item.label] = item.programStageSection ?: ""
+                    addMandatoryItemWithoutValue(item)
                 }
                 fieldsWithError.find { it.id == item.uid }?.let { action ->
                     val error =
