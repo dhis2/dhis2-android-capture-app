@@ -30,6 +30,8 @@ import io.ktor.client.plugins.api.Send
 import io.ktor.client.plugins.api.createClientPlugin
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.dhis2.BuildConfig
 import org.dhis2.mobile.commons.reporting.AnalyticActions
 import org.dhis2.mobile.commons.reporting.trackedApiPath
@@ -47,7 +49,9 @@ import kotlin.coroutines.cancellation.CancellationException
  * including the retries after a token refresh.
  *
  * The event is tracked on [scope], after the call is handed back: tracking reads the database,
- * and a call made while the SDK holds a database transaction must not wait for it.
+ * and a call made while the SDK holds a database transaction must not wait for it. Events are
+ * tracked one at a time, and the ones in the queue wait without holding a thread, so a burst of
+ * failed calls cannot take the io threads the SDK needs to finish that transaction.
  */
 class AnalyticsPlugin(
     private val analyticHelper: AnalyticActions,
@@ -55,6 +59,8 @@ class AnalyticsPlugin(
     private val appVersionName: String = BuildConfig.VERSION_NAME,
     private val d2: () -> D2 = D2Manager::getD2,
 ) {
+    private val tracking = Mutex()
+
     val instance: ClientPlugin<Unit> =
         createClientPlugin("Analytics") {
             on(Send) { request ->
@@ -65,7 +71,7 @@ class AnalyticsPlugin(
                     val method = call.request.method.value
                     val path = trackedApiPath(call.request.url.segments)
                     val code = response.status.value
-                    scope.launch { trackMatomoEvent(method, path, code) }
+                    scope.launch { tracking.withLock { trackMatomoEvent(method, path, code) } }
                 }
                 call
             }
