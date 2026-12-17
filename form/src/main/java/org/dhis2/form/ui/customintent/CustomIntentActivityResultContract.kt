@@ -160,7 +160,7 @@ class CustomIntentActivityResultContract : ActivityResultContract<CustomIntentIn
         }
     }
 
-    fun getComplexObject(jsonString: String): JsonObject? =
+    private fun getComplexObject(jsonString: String): JsonObject? =
         try {
             val gson = Gson()
             gson.fromJson(jsonString, JsonObject::class.java)
@@ -169,7 +169,7 @@ class CustomIntentActivityResultContract : ActivityResultContract<CustomIntentIn
             null
         }
 
-    fun getListOfObjects(jsonString: String): List<JsonObject>? =
+    private fun getListOfObjects(jsonString: String): List<JsonObject>? =
         try {
             val gson = Gson()
             val listType =

@@ -3,7 +3,7 @@ package org.dhis2.maps.geometry.polygon
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
-import com.google.gson.Gson
+import org.dhis2.mobile.commons.serialization.appJson
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Point
@@ -43,7 +43,7 @@ class PolygonViewModel : ViewModel() {
 
         return if (list[0].size > 2) {
             list[0].distinct()
-            Gson().toJson(list)
+            appJson.encodeToString(list)
         } else {
             onMessage("Polygon must contains at least 4 points.")
             null

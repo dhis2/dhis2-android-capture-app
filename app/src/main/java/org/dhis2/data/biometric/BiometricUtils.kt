@@ -15,6 +15,7 @@ import org.dhis2.mobile.commons.biometrics.BiometricActions
 import org.dhis2.mobile.commons.biometrics.CiphertextWrapper
 import org.dhis2.mobile.commons.providers.BIOMETRIC_CREDENTIALS
 import org.dhis2.mobile.commons.providers.PreferenceProvider
+import org.dhis2.mobile.commons.providers.SAVED_LOGIN_KEYS
 import java.nio.charset.Charset
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -47,12 +48,22 @@ class BiometricAuthenticator(
         }
     }
 
-    override fun hasProtectedSecret(): Boolean = cryptographyManager.isKeyReady()
+    /** A key whose credentials can't be read is forgotten with the saved login, so biometrics are offered again. */
+    override fun hasProtectedSecret(): Boolean =
+        when {
+            !cryptographyManager.isKeyReady() -> false
+            preferences.getBiometricCredentials() != null -> true
+            else -> {
+                deleteSecret()
+                SAVED_LOGIN_KEYS.forEach(preferences::removeValue)
+                false
+            }
+        }
 
     context(context: PlatformContext)
     override suspend fun protectSecret(secret: String): Result<Unit> =
         authenticateWith(cryptographyManager.getInitializedCipherForEncryption()).map { cipher ->
-            preferences.saveAsJson(BIOMETRIC_CREDENTIALS, cryptographyManager.encryptData(secret, cipher))
+            preferences.saveBiometricCredentials(cryptographyManager.encryptData(secret, cipher))
         }
 
     context(context: PlatformContext)

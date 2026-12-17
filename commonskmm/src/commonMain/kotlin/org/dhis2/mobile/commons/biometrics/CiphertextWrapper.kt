@@ -1,5 +1,8 @@
 package org.dhis2.mobile.commons.biometrics
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class CiphertextWrapper(
     val ciphertext: ByteArray,
     val initializationVector: ByteArray,
