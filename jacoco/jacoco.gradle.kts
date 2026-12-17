@@ -38,8 +38,8 @@ val excludes = setOf(
     "**/*Test*.*",
 )
 
-// The Sentry plugin rewrites app classes through AGP's ASM pipeline, and tests run
-// against the rewritten bytes. JaCoCo only credits classes whose checksum matches, so the
+// When the Sentry plugin's tracing instrumentation is on, it rewrites app classes through
+// AGP's ASM pipeline and tests run against the rewritten bytes. JaCoCo only credits classes whose checksum matches, so the
 // report reads the rewritten classes when they exist. Resolved lazily: the directory is
 // only there once the transform has run.
 fun reportClasses() = provider {
@@ -109,23 +109,42 @@ pluginManager.withPlugin("com.android.application") {
         group = "Coverage"
         description = "Stage the classes packaged in the dhis2Debug APK, per module"
 
+        // AGP only registers the ASM transform when a plugin adds a class visitor. With the
+        // Sentry plugin's tracing instrumentation off there is none, and the APK packages the
+        // classes exactly as compiled. Checked here, once AGP has registered its tasks.
+        val asmTask = "transformDhis2DebugClassesWithAsm"
+        val asmInstrumented = asmTask in tasks.names
+
         val projectJars = configurations.named("dhis2DebugRuntimeClasspath").map { config ->
             config.incoming.artifactView {
                 attributes {
-                    attribute(
-                        ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE,
-                        "android-asm-instrumented-jars",
-                    )
-                    attribute(Attribute.of("asm-transformed-variant", String::class.java), "dhis2Debug")
+                    if (asmInstrumented) {
+                        attribute(
+                            ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE,
+                            "android-asm-instrumented-jars",
+                        )
+                        attribute(Attribute.of("asm-transformed-variant", String::class.java), "dhis2Debug")
+                    } else {
+                        attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "android-classes-jar")
+                    }
                 }
                 componentFilter { it is ProjectComponentIdentifier }
             }.artifacts
         }
-        val appClasses = file(
-            "${buildDir}/intermediates/classes/dhis2Debug/transformDhis2DebugClassesWithAsm/dirs",
-        )
+        val appClasses = if (asmInstrumented) {
+            files("${buildDir}/intermediates/classes/dhis2Debug/$asmTask/dirs")
+        } else {
+            files(
+                "${buildDir}/intermediates/javac/dhis2Debug/compileDhis2DebugJavaWithJavac/classes",
+                "${buildDir}/intermediates/built_in_kotlinc/dhis2Debug/compileDhis2DebugKotlin/classes",
+            )
+        }
 
-        dependsOn("transformDhis2DebugClassesWithAsm")
+        if (asmInstrumented) {
+            dependsOn(asmTask)
+        } else {
+            dependsOn("compileDhis2DebugJavaWithJavac", "compileDhis2DebugKotlin")
+        }
         inputs.files(projectJars.map { it.artifactFiles })
         outputs.dir(instrumentedClassesDir)
 
