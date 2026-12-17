@@ -5,6 +5,7 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -16,8 +17,10 @@ import org.junit.Test
 import org.mockito.Mockito
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -71,6 +74,49 @@ class AnalyticsPluginTest {
 
             // Neither the identifier nor the query reaches Matomo
             verify(analyticActions).trackMatomoEvent(API_CALL, "GET_/api/trackedEntities/*", "409_3.6.0_2.42.1")
+        }
+
+    @Test
+    fun `should hand the call back before tracking it`() =
+        runTest {
+            // Tracking reads the database, which may be busy in an SDK transaction
+            givenSession(logged = true, serverVersion = "2.42.1")
+            val database = CompletableDeferred<Boolean>()
+            whenever(d2.userModule().suspendIsLogged()) doSuspendableAnswer { database.await() }
+
+            val response = client(HttpStatusCode.NotFound).get(API_URL)
+
+            // The call is answered while tracking still waits
+            assertEquals(HttpStatusCode.NotFound, response.status)
+            verify(analyticActions, never()).trackMatomoEvent(any(), any(), any())
+
+            // AND - the event goes out once the database answers
+            database.complete(true)
+            advanceUntilIdle()
+            verify(analyticActions).trackMatomoEvent(API_CALL, "GET_/api/me", "404_3.6.0_2.42.1")
+        }
+
+    @Test
+    fun `should track one failed call at a time`() =
+        runTest {
+            // The database is busy, and two calls fail meanwhile
+            givenSession(logged = true, serverVersion = "2.42.1")
+            val database = CompletableDeferred<Boolean>()
+            whenever(d2.userModule().suspendIsLogged()) doSuspendableAnswer { database.await() }
+            val client = client(HttpStatusCode.NotFound)
+
+            client.get(API_URL)
+            client.get(API_URL)
+            advanceUntilIdle()
+
+            // The second event waits for the first instead of reading the database too
+            verify(d2.userModule(), times(1)).suspendIsLogged()
+
+            // AND - both go out once the database answers
+            database.complete(true)
+            advanceUntilIdle()
+            verify(d2.userModule(), times(2)).suspendIsLogged()
+            verify(analyticActions, times(2)).trackMatomoEvent(API_CALL, "GET_/api/me", "404_3.6.0_2.42.1")
         }
 
     @Test
