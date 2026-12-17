@@ -55,6 +55,12 @@ class LazyActivityScenarioRule<A : Activity> : ExternalResource {
         } catch (e: TimeoutException) {
             logMainThread()
             finishActivities()
+            // Let the abandoned close() end too, or it can act on the next test's screen.
+            try {
+                closing.get(CLOSE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            } catch (_: ExecutionException) {
+            } catch (_: TimeoutException) {
+            }
             throw AssertionError(
                 "Activity did not close within $CLOSE_TIMEOUT_SECONDS s: the main thread never went idle",
                 e,
