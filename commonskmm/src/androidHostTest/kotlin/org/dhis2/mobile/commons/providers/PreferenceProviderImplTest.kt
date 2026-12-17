@@ -48,20 +48,26 @@ class PreferenceProviderImplTest {
         assertNull(provider.getBiometricCredentials())
     }
 
-    /**
-     * R8 renamed the fields of [CiphertextWrapper] in release builds, so release devices hold
-     * `{"a":[…],"b":[…]}`. Read here, it gives no ciphertext and must not crash.
-     */
+    /** Release builds up to 3.5.1 stored the credentials with the field names R8 gave them. */
     @Test
-    fun `credentials stored by an obfuscated release build give no ciphertext`() {
-        sharedPreferences.values[BIOMETRIC_CREDENTIALS] = """{"a":[12,-3],"b":[1,2,3]}"""
+    fun `reads biometric credentials stored by an obfuscated release build`() {
+        sharedPreferences.values[BIOMETRIC_CREDENTIALS] = OBFUSCATED_CREDENTIALS
 
-        assertNull(provider.getBiometricCredentials()?.ciphertext)
+        assertEquals(CIPHERTEXT_WRAPPER, provider.getBiometricCredentials())
     }
 
     @Test
-    fun `credentials stored by an obfuscated release build read as no credentials`() {
-        sharedPreferences.values[BIOMETRIC_CREDENTIALS] = """{"a":[12,-3],"b":[1,2,3]}"""
+    fun `stores credentials read from an obfuscated release build with the field names`() {
+        sharedPreferences.values[BIOMETRIC_CREDENTIALS] = OBFUSCATED_CREDENTIALS
+
+        provider.saveBiometricCredentials(provider.getBiometricCredentials()!!)
+
+        assertJsonEquals(STORED_CREDENTIALS, sharedPreferences.values[BIOMETRIC_CREDENTIALS] as String)
+    }
+
+    @Test
+    fun `incomplete biometric credentials read as no credentials`() {
+        sharedPreferences.values[BIOMETRIC_CREDENTIALS] = """{"a":[12,-3]}"""
 
         assertNull(provider.getBiometricCredentials())
     }
@@ -91,5 +97,6 @@ class PreferenceProviderImplTest {
                 initializationVector = byteArrayOf(1, 2, 3),
             )
         const val STORED_CREDENTIALS = """{"ciphertext":[12,-3,127,-128,0],"initializationVector":[1,2,3]}"""
+        const val OBFUSCATED_CREDENTIALS = """{"a":[12,-3,127,-128,0],"b":[1,2,3]}"""
     }
 }

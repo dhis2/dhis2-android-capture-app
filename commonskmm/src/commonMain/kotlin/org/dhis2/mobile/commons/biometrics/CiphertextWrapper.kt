@@ -1,11 +1,22 @@
 package org.dhis2.mobile.commons.biometrics
 
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonNames
 
+/**
+ * Encrypted biometric credentials, stored as JSON in the shared preferences.
+ *
+ * Release builds up to 3.5.1 stored them with Gson after R8 had renamed the fields, as
+ * `{"a":[…],"b":[…]}`. The alternative names read those credentials, so biometric login
+ * keeps working after the update. Keep them: credentials are written again only when
+ * biometric login is set up, so devices keep the old keys indefinitely.
+ */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class CiphertextWrapper(
-    val ciphertext: ByteArray,
-    val initializationVector: ByteArray,
+    @JsonNames("a") val ciphertext: ByteArray,
+    @JsonNames("b") val initializationVector: ByteArray,
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
