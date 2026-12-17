@@ -377,6 +377,7 @@ dependencies {
     testImplementation(libs.test.kotlinCoroutines)
     testImplementation(libs.test.turbine)
     testImplementation(libs.test.androidx.paging)
+    testImplementation(libs.ktor.client.mock)
     androidTestUtil(libs.test.orchestrator)
 
     androidTestImplementation(platform(libs.androidx.compose.bom))
