@@ -83,6 +83,7 @@ import org.dhis2.mobile.aggregates.ui.inputs.ResizeAction
 import org.dhis2.mobile.aggregates.ui.snackbar.DataSetSnackbarHost
 import org.dhis2.mobile.aggregates.ui.snackbar.SnackbarController
 import org.dhis2.mobile.aggregates.ui.states.CellSelectionState
+import org.dhis2.mobile.aggregates.ui.states.DataSetBodyState
 import org.dhis2.mobile.aggregates.ui.states.DataSetScreenState
 import org.dhis2.mobile.aggregates.ui.states.DataSetSectionTable
 import org.dhis2.mobile.aggregates.ui.viewModel.DataSetTableViewModel
@@ -305,7 +306,24 @@ fun DataSetInstanceScreen(
                     .padding(paddingValues),
             propagateMinConstraints = true,
         ) {
-            if (allowTwoPane) {
+            val loadedState = dataSetScreenState as? DataSetScreenState.Loaded
+            val bodyState = loadedState?.body
+            if (bodyState is DataSetBodyState.Replaced) {
+                // The same frame and instance details as a table, so the user still sees which
+                // period and org unit the replaced body edits.
+                DataSetBodyPane(dataSetDetails = loadedState.dataSetDetails) {
+                    bodyState.body.Content(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = fabSizeDp),
+                        editable = loadedState.dataSetDetails.edition.editable,
+                        reloadKey = bodyState.reloadKey,
+                        valuesKey = bodyState.valuesKey,
+                        saveValue = dataSetTableViewModel::saveBodyValue,
+                        openInput = dataSetTableViewModel::openBodyInput,
+                        onFailed = dataSetTableViewModel::onBodyFailed,
+                    )
+                }
+            } else if (allowTwoPane) {
                 TwoPaneLayout(
                     modifier =
                         Modifier
@@ -589,6 +607,18 @@ private fun nonEditableReasonLabel(edition: DataSetEdition) =
  * @param dataSetDetails: Data set details
  * @param onSectionSelected: Callback function to be invoked when a section is selected
  * */
+
+@Composable
+private fun DataSetBodyPane(
+    dataSetDetails: DataSetDetails,
+    body: @Composable () -> Unit,
+) {
+    Column(Modifier.fillMaxSize()) {
+        DataSetDetails(modifier = Modifier.fillMaxWidth(), dataSetDetails = dataSetDetails)
+        Box(Modifier.weight(1f).background(MaterialTheme.colorScheme.surfaceBright)) { body() }
+    }
+}
+
 @Composable
 private fun DataSetSinglePane(
     modifier: Modifier = Modifier,
