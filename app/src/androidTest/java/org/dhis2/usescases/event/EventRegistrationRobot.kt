@@ -183,7 +183,7 @@ class EventRegistrationRobot(val composeTestRule: ComposeTestRule) : BaseRobot()
 
     /** Taps the reset (x) button of the dropdown field titled [label], leaving it empty. */
     fun clearDropdown(label: String) {
-        scrollFormTo(hasText(label, substring = true))
+        checkDropdownHasValue(label)
         composeTestRule.onNode(dropdownResetButton(label), useUnmergedTree = true).performClick()
         composeTestRule.waitForIdle()
     }

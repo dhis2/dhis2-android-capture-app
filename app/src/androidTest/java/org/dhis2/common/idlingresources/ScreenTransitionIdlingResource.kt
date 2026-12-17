@@ -49,7 +49,9 @@ object ScreenTransitionIdlingResource : IdlingResource {
             Stage.STARTED,
             Stage.RESTARTED,
         )
-    private val CLOSING_STAGES = listOf(Stage.PAUSED, Stage.STOPPED)
+
+    // An activity that called finish() stays RESUMED until the system pauses it.
+    private val CLOSING_STAGES = listOf(Stage.RESUMED, Stage.PAUSED, Stage.STOPPED)
 
     private val handler = Handler(Looper.getMainLooper())
     private var callback: IdlingResource.ResourceCallback? = null
