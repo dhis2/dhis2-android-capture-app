@@ -1,6 +1,7 @@
 package org.dhis2.mobile.about.di
 
 import org.dhis2.mobile.about.domain.usecase.GetAboutDetails
+import org.dhis2.mobile.about.domain.usecase.GetAvailableOrgUnits
 import org.dhis2.mobile.about.ui.viewmodel.AboutViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
@@ -18,5 +19,6 @@ val aboutModule =
     module {
         includes(aboutDataModule)
         factoryOf(::GetAboutDetails)
+        factoryOf(::GetAvailableOrgUnits)
         viewModelOf(::AboutViewModel)
     }

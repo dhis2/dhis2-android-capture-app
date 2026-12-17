@@ -3,10 +3,13 @@ package org.dhis2.mobile.about.data
 import org.dhis2.mobile.about.domain.model.AppVersion
 import org.dhis2.mobile.about.domain.model.SDKVersion
 import org.dhis2.mobile.about.domain.model.ServerDetails
+import org.dhis2.mobile.commons.model.internal.DomainOrgUnit
 
 /** Sample details for platforms without the DHIS2 SDK (desktop, iOS). */
 internal class FakeAboutRepository : AboutRepository {
     override suspend fun serverDetails(): ServerDetails = mockServerDetails // conventions:allow mock, no I/O
+
+    override suspend fun serverOrgUnits(): List<DomainOrgUnit> = listOf()
 }
 
 internal val mockServerDetails =
