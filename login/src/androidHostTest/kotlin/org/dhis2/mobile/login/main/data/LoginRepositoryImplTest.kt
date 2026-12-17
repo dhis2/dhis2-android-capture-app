@@ -49,6 +49,7 @@ class LoginRepositoryImplTest {
     private val domainErrorMapper: DomainErrorMapper = mock()
     private val loginErrorMessageProvider: LoginErrorMessageProvider = mock()
     private val d2ErrorMessageProvider: D2ErrorMessageProvider = mock()
+    private val crashReportController: CrashReportController = mock()
     private val testDispatcher = StandardTestDispatcher()
 
     private val serverUrl = "https://test.server.org"
@@ -66,7 +67,7 @@ class LoginRepositoryImplTest {
             cryptographyManager = mock<CryptographicActions>(),
             preferences = mock<PreferenceProvider>(),
             d2ErrorMessageProvider = d2ErrorMessageProvider,
-            crashReportController = mock<CrashReportController>(),
+            crashReportController = crashReportController,
             analyticActions = mock<AnalyticActions>(),
             openIdController = mock<OpenIdController>(),
             dispatcher = Dispatcher(testDispatcher, testDispatcher, testDispatcher),
@@ -85,6 +86,28 @@ class LoginRepositoryImplTest {
     fun tearDown() {
         Dispatchers.resetMain()
     }
+
+    @Test
+    fun `GIVEN tracking consent WHEN it is granted THEN crash reporting starts`() =
+        runTest {
+            // WHEN
+            repository.updateTrackingPermissions(true)
+
+            // THEN
+            verify(crashReportController).init()
+            verify(crashReportController, never()).close()
+        }
+
+    @Test
+    fun `GIVEN tracking consent WHEN it is revoked THEN crash reporting stops`() =
+        runTest {
+            // WHEN
+            repository.updateTrackingPermissions(false)
+
+            // THEN - an already running crash reporter must not send anything else
+            verify(crashReportController).close()
+            verify(crashReportController, never()).init()
+        }
 
     @Test
     fun `GIVEN a device holding a client registration WHEN it is checked THEN it is reported as registered`() =

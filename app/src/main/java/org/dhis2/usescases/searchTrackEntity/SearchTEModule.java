@@ -60,7 +60,6 @@ import org.dhis2.mobile.commons.error.DomainErrorMapper;
 import org.dhis2.mobile.commons.network.NetworkStatusProvider;
 import org.dhis2.mobile.commons.network.NetworkStatusProviderImpl;
 import org.dhis2.mobile.commons.providers.CustomLabelProvider;
-import org.dhis2.mobile.commons.reporting.CrashReportController;
 import org.dhis2.mobile.commons.resources.D2ErrorMessageProvider;
 import org.dhis2.mobile.commons.resources.D2ErrorMessageProviderImpl;
 import org.dhis2.mobile.sync.domain.SyncStatusController;
@@ -164,7 +163,6 @@ public class SearchTEModule {
                                       FilterPresenter filterPresenter,
                                       ResourceManager resources,
                                       Charts charts,
-                                      CrashReportController crashReportController,
                                       NetworkStatusProvider networkStatusProvider,
                                       SearchTEIRepository searchTEIRepository,
                                       ThemeManager themeManager,
@@ -177,7 +175,6 @@ public class SearchTEModule {
                 filterPresenter,
                 resources,
                 charts,
-                crashReportController,
                 networkStatusProvider,
                 searchTEIRepository,
                 themeManager,
@@ -229,11 +226,8 @@ public class SearchTEModule {
 
     @Provides
     @PerActivity
-    SearchTEIRepository searchTEIRepository(
-            D2 d2,
-            CrashReportController crashReportController
-    ) {
-        return new SearchTEIRepositoryImpl(d2, new DhisEnrollmentUtils(d2), crashReportController);
+    SearchTEIRepository searchTEIRepository(D2 d2) {
+        return new SearchTEIRepositoryImpl(d2, new DhisEnrollmentUtils(d2));
     }
 
     @Provides

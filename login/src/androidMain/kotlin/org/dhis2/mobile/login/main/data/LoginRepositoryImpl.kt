@@ -357,7 +357,6 @@ class LoginRepositoryImpl(
                 .value(DATA_STORE_ANALYTICS_PERMISSION_KEY)
                 .blockingSet(granted.toString())
             if (granted) {
-                val currentAccount = d2.userModule().accountManager().getCurrentAccount()
                 val systemInfo = d2.systemInfoModule().systemInfo().blockingGet()
 
                 analyticActions.trackMatomoEvent(
@@ -366,10 +365,9 @@ class LoginRepositoryImpl(
                     systemInfo?.version() ?: "",
                 )
                 crashReportController.init()
-                crashReportController.trackServer(
-                    currentAccount?.serverUrl(),
-                    systemInfo?.version(),
-                )
+                crashReportController.trackServer(systemInfo?.version())
+            } else {
+                crashReportController.close()
             }
         }
     }

@@ -12,7 +12,6 @@ import org.dhis2.mobile.commons.dates.dateFormat
 import org.dhis2.mobile.commons.dates.dateTimeFormat
 import org.dhis2.mobile.commons.dates.timeFormat
 import org.dhis2.mobile.commons.model.internal.ValueInfo
-import org.dhis2.mobile.commons.reporting.CrashReportController
 import org.hisp.dhis.mobile.ui.designsystem.component.AgeInputType
 import org.hisp.dhis.mobile.ui.designsystem.component.TimeUnitValues
 import org.koin.mp.KoinPlatform.getKoin
@@ -93,27 +92,24 @@ internal suspend fun String.toUserFriendlyValue(
  */
 suspend fun String.fileResourcePath(): String? = getKoin().get<ValueParser>().valueToFilePath(this)
 
-private fun String.toDateTimeFormat(crashReportController: CrashReportController = getKoin().get<CrashReportController>()) =
+private fun String.toDateTimeFormat() =
     try {
         LocalDateTime.parse(this).format(dateTimeFormat)
-    } catch (e: Exception) {
-        crashReportController.trackError(e, e.message)
+    } catch (_: Exception) {
         this
     }
 
-private fun String.toDateFormat(crashReportController: CrashReportController = getKoin().get<CrashReportController>()) =
+private fun String.toDateFormat() =
     try {
         LocalDate.parse(this).format(dateFormat)
-    } catch (e: Exception) {
-        crashReportController.trackError(e, e.message)
+    } catch (_: Exception) {
         this
     }
 
-private fun String.toTimeFormat(crashReportController: CrashReportController = getKoin().get<CrashReportController>()) =
+private fun String.toTimeFormat() =
     try {
         LocalTime.parse(this).format(timeFormat)
-    } catch (e: Exception) {
-        crashReportController.trackError(e, e.message)
+    } catch (_: Exception) {
         this
     }
 
