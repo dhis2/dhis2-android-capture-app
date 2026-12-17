@@ -8,12 +8,15 @@ import org.hisp.dhis.android.core.D2
 import org.hisp.dhis.android.core.arch.helpers.ResourceContext
 import org.hisp.dhis.android.core.category.CategoryCombo
 import org.hisp.dhis.android.core.category.CategoryOption
+import org.hisp.dhis.android.core.category.CategoryOptionCollectionRepository
 import org.hisp.dhis.android.core.category.CategoryOptionCombo
+import org.hisp.dhis.android.core.category.CategoryOptionComboCollectionRepository
 import org.hisp.dhis.android.core.common.ObjectWithUid
 import org.hisp.dhis.android.core.common.ValueType
 import org.hisp.dhis.android.core.dataelement.DataElement
 import org.hisp.dhis.android.core.dataset.DataSet
 import org.hisp.dhis.android.core.dataset.DataSetEditableStatus
+import org.hisp.dhis.android.core.dataset.DataSetElement
 import org.hisp.dhis.android.core.dataset.DataSetNonEditableReason
 import org.hisp.dhis.android.core.period.Period
 import org.hisp.dhis.android.core.period.PeriodType
@@ -473,5 +476,71 @@ class DataSetInstanceRepositoryImplTest {
             assertFailsWith<CancellationException> {
                 repository.uploadFile("/staged/file.png", "dataElementUid", dataSetUid, isImage = true)
             }
+        }
+
+    @Test
+    fun `the configuration keeps the category option combos of each category combo`() =
+        runTest {
+            val dataSetElement: DataSetElement =
+                mock {
+                    on { dataElement() } doReturn ObjectWithUid.create("dataElementUid")
+                }
+            val dataSetWithElements: DataSet =
+                mock {
+                    on { dataSetElements() } doReturn listOf(dataSetElement)
+                }
+            val dataElement: DataElement =
+                mock {
+                    on { uid() } doReturn "dataElementUid"
+                    on { categoryCombo() } doReturn ObjectWithUid.create("catComboUid")
+                    on { valueType() } doReturn ValueType.NUMBER
+                }
+            val categoryOptionCombo: CategoryOptionCombo =
+                mock {
+                    on { uid } doReturn "cocUid"
+                    on { categoryOptions } doReturn emptyList()
+                }
+            val categoryOptionComboRepository: CategoryOptionComboCollectionRepository = mock()
+            val categoryOptionRepository: CategoryOptionCollectionRepository = mock()
+            whenever(
+                d2
+                    .dataSetModule()
+                    .dataSets()
+                    .withDataSetElements()
+                    .withCompulsoryDataElementOperands()
+                    .uid(dataSetUid)
+                    .suspendGet(),
+            ) doReturn dataSetWithElements
+            whenever(
+                d2
+                    .dataElementModule()
+                    .dataElements()
+                    .uid("dataElementUid")
+                    .suspendGet(),
+            ) doReturn dataElement
+            whenever(
+                d2
+                    .categoryModule()
+                    .categoryOptionCombos()
+                    .withCategoryOptions()
+                    .byCategoryComboUid()
+                    .eq("catComboUid"),
+            ) doReturn categoryOptionComboRepository
+            whenever(categoryOptionComboRepository.suspendGet()) doReturn listOf(categoryOptionCombo)
+            whenever(
+                d2
+                    .categoryModule()
+                    .categoryOptions()
+                    .byUid()
+                    .`in`(any<Collection<String>>()),
+            ) doReturn categoryOptionRepository
+            whenever(categoryOptionRepository.suspendGet()) doReturn emptyList()
+
+            val configuration =
+                repository.dataSetInstanceConfiguration(dataSetUid, periodId, orgUnitUid, attrOptionComboUid, "sectionUid")
+
+            assertEquals(mapOf("catComboUid" to listOf("cocUid")), configuration.categoryOptionCombosByCategoryCombo)
+            assertTrue(configuration.isFieldOfDataSet("dataElementUid", "cocUid"))
+            assertFalse(configuration.isFieldOfDataSet("dataElementUid", "otherCocUid"))
         }
 }

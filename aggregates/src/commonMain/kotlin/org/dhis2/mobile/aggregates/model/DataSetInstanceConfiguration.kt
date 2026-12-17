@@ -7,7 +7,21 @@ internal data class DataSetInstanceConfiguration(
     val greyedOutFields: List<GreyedOutField>,
     val blockedCategoryOptionCombos: List<String>,
     val editable: Boolean,
+    /** The category option combos of each category combo the data set's elements use. */
+    val categoryOptionCombosByCategoryCombo: Map<String, List<String>> = emptyMap(),
 ) {
+    /**
+     * Whether the field belongs to this data set: its data element is in the data set and its
+     * category option combo is one of the data element's category combo.
+     */
+    fun isFieldOfDataSet(
+        dataElementUid: String,
+        categoryOptionComboUid: String,
+    ): Boolean {
+        val categoryComboUid = allDataSetElements.find { it.uid == dataElementUid }?.categoryComboUid
+        return categoryOptionCombosByCategoryCombo[categoryComboUid]?.contains(categoryOptionComboUid) == true
+    }
+
     fun isCellEditable(
         dataElementUid: String,
         categoryOptionComboUid: String?,

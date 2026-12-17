@@ -529,46 +529,50 @@ internal class DataSetInstanceRepositoryImpl(
                     attrOptionComboUid,
                 ) == DataSetEditableStatus.Editable
 
-        val blockedCategoryOptionCombo =
+        val categoryOptionCombosByCategoryCombo =
             allDataSetElements
-                ?.distinctBy {
-                    it.categoryComboUid
-                }?.flatMap {
-                    val categoryOptionCombos =
+                ?.mapNotNull { it.categoryComboUid }
+                ?.distinct()
+                ?.associateWith { categoryComboUid ->
+                    d2
+                        .categoryModule()
+                        .categoryOptionCombos()
+                        .withCategoryOptions()
+                        .byCategoryComboUid()
+                        .eq(categoryComboUid)
+                        .suspendGet()
+                }.orEmpty()
+
+        val blockedCategoryOptionCombo =
+            categoryOptionCombosByCategoryCombo.values.flatMap { categoryOptionCombos ->
+                categoryOptionCombos.mapNotNull { categoryOptionCombo ->
+                    val options =
                         d2
                             .categoryModule()
-                            .categoryOptionCombos()
-                            .withCategoryOptions()
-                            .byCategoryComboUid()
-                            .eq(it.categoryComboUid)
+                            .categoryOptions()
+                            .byUid()
+                            .`in`(categoryOptionCombo.categoryOptions?.map { categoryOption -> categoryOption.uid })
                             .suspendGet()
 
-                    val categoryOptionCombosWithNoAccess =
-                        categoryOptionCombos.mapNotNull { categoryOptionCombo ->
-                            val options =
-                                d2
-                                    .categoryModule()
-                                    .categoryOptions()
-                                    .byUid()
-                                    .`in`(categoryOptionCombo.categoryOptions?.map { categoryOption -> categoryOption.uid })
-                                    .suspendGet()
-
-                            if (options.any { option -> !option.access.data.write }) {
-                                categoryOptionCombo.uid
-                            } else {
-                                null
-                            }
-                        }
-                    categoryOptionCombosWithNoAccess
+                    if (options.any { option -> !option.access.data.write }) {
+                        categoryOptionCombo.uid
+                    } else {
+                        null
+                    }
                 }
+            }
 
         return DataSetInstanceConfiguration(
             hasDataElementDecoration = dataSet?.dataElementDecoration() == true,
             compulsoryDataElements = compulsoryDataElements ?: emptyList(),
             allDataSetElements = allDataSetElements ?: emptyList(),
             greyedOutFields = greyedOutFields ?: emptyList(),
-            blockedCategoryOptionCombos = blockedCategoryOptionCombo ?: emptyList(),
+            blockedCategoryOptionCombos = blockedCategoryOptionCombo,
             editable = isEditable,
+            categoryOptionCombosByCategoryCombo =
+                categoryOptionCombosByCategoryCombo.mapValues { (_, categoryOptionCombos) ->
+                    categoryOptionCombos.map { it.uid }
+                },
         )
     }
 

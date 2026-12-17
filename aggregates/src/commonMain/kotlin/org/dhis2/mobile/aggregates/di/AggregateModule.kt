@@ -98,6 +98,7 @@ internal val featureModule =
                 orgUnitUid = params.get(),
                 attrOptionComboUid = params.get(),
                 repository = get(),
+                optionRepository = get(),
             )
         }
 
