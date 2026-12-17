@@ -8,6 +8,7 @@ import dhis2.org.analytics.charts.Charts
 import dhis2.org.analytics.charts.di.ChartsComponent
 import dhis2.org.analytics.charts.di.DaggerChartsComponent
 import dhis2.org.analytics.charts.domain.GetEnrollmentAnalyticsUseCase
+import io.ktor.client.plugins.api.ClientPlugin
 import okhttp3.Interceptor
 import org.dhis2.BuildConfig
 import org.dhis2.R
@@ -35,11 +36,12 @@ import org.dhis2.mobile.commons.providers.CustomLabelProvider
 import org.dhis2.mobile.commons.providers.CustomLabelProviderImpl
 import org.dhis2.ui.ThemeManager
 import org.dhis2.utils.analytics.AnalyticsHelper
-import org.dhis2.utils.analytics.AnalyticsInterceptor
+import org.dhis2.utils.analytics.AnalyticsPlugin
 import org.hisp.dhis.android.core.D2
 import org.hisp.dhis.android.core.D2Configuration
 import org.hisp.dhis.android.core.D2Manager
 import org.hisp.dhis.android.core.D2Manager.blockingInstantiateD2
+import org.hisp.dhis.android.core.arch.api.NetworkPlugin
 
 @Module
 class ServerModule {
@@ -172,26 +174,30 @@ class ServerModule {
 
     companion object {
         @JvmStatic
-        fun getD2Configuration(context: Context): D2Configuration {
-            val interceptors: MutableList<Interceptor> =
-                ArrayList()
-            interceptors.add(
-                AnalyticsInterceptor(
-                    AnalyticsHelper(context.app().appComponent().matomoController()),
-                ),
-            )
-            return D2Configuration
+        fun getD2Configuration(context: Context): D2Configuration =
+            D2Configuration
                 .builder()
                 .appName(BuildConfig.APPLICATION_ID)
                 .appVersion(BuildConfig.VERSION_NAME)
                 .connectTimeoutInSeconds(10 * 60)
                 .readTimeoutInSeconds(10 * 60)
-                .networkInterceptors(interceptors)
+                .networkPlugins(networkPlugins(context))
                 .interceptors(developmentInterceptors())
                 .writeTimeoutInSeconds(10 * 60)
                 .context(context)
                 .build()
-        }
+
+        /** Installed by the SDK in this order, after its own plugins. */
+        private fun networkPlugins(context: Context): List<NetworkPlugin<Any, Any>> =
+            listOf(
+                AnalyticsPlugin(
+                    AnalyticsHelper(context.app().appComponent().matomoController()),
+                ).instance.asNetworkPlugin(),
+            )
+
+        // The SDK takes its plugins type-erased and installs each one with its own configuration
+        @Suppress("UNCHECKED_CAST")
+        private fun ClientPlugin<Unit>.asNetworkPlugin(): NetworkPlugin<Any, Any> = NetworkPlugin(this) as NetworkPlugin<Any, Any>
 
         private fun developmentInterceptors(): List<Interceptor> =
             if (BuildConfig.DEBUG) {
