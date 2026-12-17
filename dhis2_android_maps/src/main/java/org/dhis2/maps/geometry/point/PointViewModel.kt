@@ -2,7 +2,7 @@ package org.dhis2.maps.geometry.point
 
 import androidx.databinding.ObservableField
 import androidx.lifecycle.ViewModel
-import com.google.gson.Gson
+import org.dhis2.mobile.commons.serialization.appJson
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Point
@@ -23,7 +23,7 @@ class PointViewModel : ViewModel() {
             val list = mutableListOf<Double>()
             list.add(lng.get()!!.toDouble())
             list.add(lat.get()!!.toDouble())
-            Gson().toJson(list)
+            appJson.encodeToString(list)
         } catch (e: Exception) {
             null
         }

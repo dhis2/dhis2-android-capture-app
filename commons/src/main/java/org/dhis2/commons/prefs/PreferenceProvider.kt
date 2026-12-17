@@ -1,6 +1,5 @@
 package org.dhis2.commons.prefs
 
-import com.google.gson.reflect.TypeToken
 import org.dhis2.mobile.commons.biometrics.CiphertextWrapper
 import java.util.Date
 
@@ -76,17 +75,6 @@ interface PreferenceProvider {
         key: String,
         default: Set<String>,
     ): Set<String>?
-
-    fun <T> getObjectFromJson(
-        key: String,
-        typeToken: TypeToken<T>,
-        default: T,
-    ): T
-
-    fun <T> saveAsJson(
-        key: String,
-        objectToSave: T,
-    )
 
     fun lastMetadataSync(): Date?
 

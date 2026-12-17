@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.legacy.kapt)
     id("com.google.devtools.ksp")
     alias(libs.plugins.kotlin.compose.compiler)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {

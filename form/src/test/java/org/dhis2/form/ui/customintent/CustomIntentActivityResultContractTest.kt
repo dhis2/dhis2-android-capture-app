@@ -1,8 +1,6 @@
 package org.dhis2.form.ui.customintent
 
 import android.content.Intent
-import com.google.gson.Gson
-import com.google.gson.JsonObject
 import org.dhis2.mobile.commons.model.CustomIntentRequestArgumentModel
 import org.dhis2.mobile.commons.model.CustomIntentResponseDataModel
 import org.dhis2.mobile.commons.model.CustomIntentResponseExtraType
@@ -213,154 +211,6 @@ class CustomIntentActivityResultContractTest {
     }
 
     @Test
-    fun `mapIntentResponseData should extract value from JSON object`() {
-        val jsonObject =
-            JsonObject().apply {
-                addProperty("name", "John Doe")
-                addProperty("age", 30)
-            }
-
-        val response =
-            listOf(
-                CustomIntentResponseDataModel(
-                    name = "userObject",
-                    extraType = CustomIntentResponseExtraType.OBJECT,
-                    key = "name",
-                ),
-            )
-
-        val intent =
-            mock<Intent> {
-                on { hasExtra("userObject") } doReturn true
-                on { getStringExtra("userObject") } doReturn jsonObject.toString()
-            }
-
-        val result = contract.mapIntentResponseData(response, intent)
-
-        assertNotNull(result)
-        assertEquals(listOf("John Doe"), result)
-    }
-
-    @Test
-    fun `mapIntentResponseData should return null for object with missing key`() {
-        val jsonObject =
-            JsonObject().apply {
-                addProperty("age", 30)
-            }
-
-        val response =
-            listOf(
-                CustomIntentResponseDataModel(
-                    name = "userObject",
-                    extraType = CustomIntentResponseExtraType.OBJECT,
-                    key = "name",
-                ),
-            )
-
-        val intent =
-            mock<Intent> {
-                on { hasExtra("userObject") } doReturn true
-                on { getStringExtra("userObject") } doReturn jsonObject.toString()
-            }
-
-        val result = contract.mapIntentResponseData(response, intent)
-
-        assertNull(result)
-    }
-
-    @Test
-    fun `mapIntentResponseData should extract values from list of JSON objects`() {
-        val jsonArray =
-            listOf(
-                JsonObject().apply { addProperty("name", "John") },
-                JsonObject().apply { addProperty("name", "Jane") },
-                JsonObject().apply { addProperty("name", "Bob") },
-            )
-        val gson = Gson()
-
-        val response =
-            listOf(
-                CustomIntentResponseDataModel(
-                    name = "usersList",
-                    extraType = CustomIntentResponseExtraType.LIST_OF_OBJECTS,
-                    key = "name",
-                ),
-            )
-
-        val intent =
-            mock<Intent> {
-                on { hasExtra("usersList") } doReturn true
-                on { getStringExtra("usersList") } doReturn gson.toJson(jsonArray)
-            }
-
-        val result = contract.mapIntentResponseData(response, intent)
-
-        assertNotNull(result)
-        assertEquals(3, result?.size)
-        assertEquals(listOf("John", "Jane", "Bob"), result)
-    }
-
-    @Test
-    fun `mapIntentResponseData should filter list objects by key presence`() {
-        val jsonArray =
-            listOf(
-                JsonObject().apply {
-                    addProperty("name", "John")
-                    addProperty("age", 30)
-                },
-                JsonObject().apply { addProperty("age", 25) }, // No name
-                JsonObject().apply { addProperty("name", "Jane") },
-            )
-        val gson = Gson()
-
-        val response =
-            listOf(
-                CustomIntentResponseDataModel(
-                    name = "usersList",
-                    extraType = CustomIntentResponseExtraType.LIST_OF_OBJECTS,
-                    key = "name",
-                ),
-            )
-
-        val intent =
-            mock<Intent> {
-                on { hasExtra("usersList") } doReturn true
-                on { getStringExtra("usersList") } doReturn gson.toJson(jsonArray)
-            }
-
-        val result = contract.mapIntentResponseData(response, intent)
-
-        assertNotNull(result)
-        assertEquals(2, result?.size)
-        assertEquals(listOf("John", "Jane"), result)
-    }
-
-    @Test
-    fun `mapIntentResponseData should return null for empty list of objects`() {
-        val jsonArray = emptyList<JsonObject>()
-        val gson = Gson()
-
-        val response =
-            listOf(
-                CustomIntentResponseDataModel(
-                    name = "emptyList",
-                    extraType = CustomIntentResponseExtraType.LIST_OF_OBJECTS,
-                    key = "name",
-                ),
-            )
-
-        val intent =
-            mock<Intent> {
-                on { hasExtra("emptyList") } doReturn true
-                on { getStringExtra("emptyList") } doReturn gson.toJson(jsonArray)
-            }
-
-        val result = contract.mapIntentResponseData(response, intent)
-
-        assertNull(result)
-    }
-
-    @Test
     fun `mapIntentResponseData should skip missing extras`() {
         val response =
             listOf(
@@ -389,54 +239,139 @@ class CustomIntentActivityResultContractTest {
         assertEquals(listOf("value"), result)
     }
 
+    // OBJECT extras. The JSON comes from third-party apps, so every shape they may send is pinned.
+
     @Test
-    fun `getComplexObject should parse valid JSON string to JsonObject`() {
-        val jsonString = """{"name": "John", "age": 30}"""
-
-        val result = contract.getComplexObject(jsonString)
-
-        assertNotNull(result)
-        assertEquals("John", result?.get("name")?.asString)
-        assertEquals(30, result?.get("age")?.asInt)
+    fun `reads the value at the key of a JSON object`() {
+        assertEquals(listOf("John Doe"), objectValue("""{"name":"John Doe","age":30}"""))
     }
 
     @Test
-    fun `getComplexObject should return null for invalid JSON`() {
-        val invalidJson = "not a valid json"
-
-        val result = contract.getComplexObject(invalidJson)
-
-        assertNull(result)
+    fun `reads numbers and booleans as their JSON text`() {
+        assertEquals(listOf("25"), objectValue("""{"name":25}"""))
+        assertEquals(listOf("25.0"), objectValue("""{"name":25.0}"""))
+        assertEquals(listOf("true"), objectValue("""{"name":true}"""))
     }
 
     @Test
-    fun `getListOfObjects should parse valid JSON array to list of JsonObject`() {
-        val jsonArray = """[{"name": "John"}, {"name": "Jane"}]"""
-
-        val result = contract.getListOfObjects(jsonArray)
-
-        assertNotNull(result)
-        assertEquals(2, result?.size)
-        assertEquals("John", result?.get(0)?.get("name")?.asString)
-        assertEquals("Jane", result?.get(1)?.get("name")?.asString)
+    fun `decodes escaped characters in string values`() {
+        assertEquals(listOf("a\"b é"), objectValue("""{"name":"a\"b \u00e9"}"""))
     }
 
     @Test
-    fun `getListOfObjects should return null for invalid JSON array`() {
-        val invalidJson = "not a valid json array"
+    fun `reads the only element of a one-element array`() {
+        assertEquals(listOf("x"), objectValue("""{"name":["x"]}"""))
+        assertNull(objectValue("""{"name":["x","y"]}"""))
+    }
 
-        val result = contract.getListOfObjects(invalidJson)
+    @Test
+    fun `returns null for a nested object or a JSON null at the key`() {
+        assertNull(objectValue("""{"name":{"first":"John"}}"""))
+        assertNull(objectValue("""{"name":null}"""))
+    }
 
-        assertNull(result)
+    @Test
+    fun `reads single-quoted and unquoted JSON`() {
+        assertEquals(listOf("John"), objectValue("""{'name':'John'}"""))
+        assertEquals(listOf("John"), objectValue("""{name:John}"""))
+        assertEquals(listOf("John"), objectValue("""{"name":'John'}"""))
+        assertEquals(listOf("it's \"ok\""), objectValue("""{'name':'it\'s "ok"'}"""))
+    }
+
+    @Test
+    fun `returns null when the key is missing or the JSON is not an object`() {
+        assertNull(objectValue("""{"age":30}"""))
+        assertNull(objectValue("not a valid json"))
+        assertNull(objectValue("""[{"name":"John"}]"""))
+    }
+
+    @Test
+    fun `reads an escaped single quote in any string`() {
+        assertEquals(listOf("it's"), objectValue("""{"name":"it\'s"}"""))
+    }
+
+    @Test
+    fun `skips a leading byte-order mark or non-execute line`() {
+        assertEquals(listOf("x"), objectValue("\uFEFF{\"name\":\"x\"}"))
+        assertEquals(listOf("x"), objectValue(")]}'\n{\"name\":\"x\"}"))
+    }
+
+    @Test
+    fun `reads other separators and comments`() {
+        assertEquals(listOf("John"), objectValue("""{"name"="John"}"""))
+        assertEquals(listOf("John"), objectValue("""{"name"=>"John"}"""))
+        assertEquals(listOf("John"), objectValue("""{"a":1;"name":"John"}"""))
+        assertEquals(listOf("John"), objectValue("""{"name":"John" /* comment */}"""))
+        assertEquals(listOf("John"), objectValue("{\"name\":\"John\" // comment\n}"))
+        assertEquals(listOf("John"), objectValue("{\"name\":\"John\" # comment\n}"))
+    }
+
+    @Test
+    fun `reads quotes inside unquoted text`() {
+        assertEquals(listOf("O'Brien"), objectValue("""{name:O'Brien}"""))
+        assertEquals(listOf("b"), objectValue("""{note:it's,name:'b'}"""))
+        assertEquals(listOf("a\"b"), objectValue("""{name:a"b}"""))
+    }
+
+    @Test
+    fun `reads true, false and null in any case`() {
+        assertEquals(listOf("true"), objectValue("""{"name":TRUE}"""))
+        assertEquals(listOf("false"), objectValue("""{"name":False}"""))
+        assertNull(objectValue("""{"name":NULL}"""))
+    }
+
+    @Test
+    fun `returns null when unquoted text runs into a comment or separator`() {
+        assertNull(objectValue("""{"name":a#b}"""))
+        assertNull(objectValue("""{"name":a/b}"""))
+        assertNull(objectValue("""{"name":a=b}"""))
+    }
+
+    @Test
+    fun `reads an empty array element as null`() {
+        assertNull(objectValue("""{"name":["a",]}"""))
+        assertNull(listValues("""[{"name":"a"},]"""))
+    }
+
+    // LIST_OF_OBJECTS extras
+
+    @Test
+    fun `reads the value at the key of every object in a list`() {
+        assertEquals(listOf("John", "Jane", "Bob"), listValues("""[{"name":"John"},{"name":"Jane"},{"name":"Bob"}]"""))
+    }
+
+    @Test
+    fun `skips objects without the key`() {
+        assertEquals(listOf("John", "Jane"), listValues("""[{"name":"John","age":30},{"age":25},{"name":"Jane"}]"""))
+    }
+
+    @Test
+    fun `returns null when no object has the key or the list is empty`() {
+        assertNull(listValues("""[{"age":25}]"""))
+        assertNull(listValues("[]"))
+    }
+
+    @Test
+    fun `returns null for the whole list when one element can't be read`() {
+        assertNull(listValues("""[{"name":"John"},{"name":{"first":"Jane"}}]"""))
+        assertNull(listValues("""[{"name":"John"},{"name":null}]"""))
+        assertNull(listValues("""[{"name":"John"},5]"""))
+        assertNull(listValues("""[{"name":"John"},null]"""))
+    }
+
+    @Test
+    fun `returns null for a list that is not valid JSON`() {
+        assertNull(listValues("not a valid json array"))
+        assertNull(listValues("""{"name":"John"}"""))
+    }
+
+    @Test
+    fun `reads a single-quoted list`() {
+        assertEquals(listOf("John"), listValues("""[{'name':'John'}]"""))
     }
 
     @Test
     fun `mapIntentResponseData should handle mixed response types`() {
-        val jsonObject =
-            JsonObject().apply {
-                addProperty("id", "123")
-            }
-
         val response =
             listOf(
                 CustomIntentResponseDataModel(
@@ -463,13 +398,27 @@ class CustomIntentActivityResultContractTest {
                 on { hasExtra("objectValue") } doReturn true
                 on { getStringExtra("stringValue") } doReturn "test"
                 on { getIntExtra("intValue", 0) } doReturn 42
-                on { getStringExtra("objectValue") } doReturn jsonObject.toString()
+                on { getStringExtra("objectValue") } doReturn """{"id":"123"}"""
             }
 
         val result = contract.mapIntentResponseData(response, intent)
 
-        assertNotNull(result)
-        assertEquals(3, result?.size)
         assertEquals(listOf("test", "42", "123"), result)
+    }
+
+    private fun objectValue(json: String): List<String>? = extract(CustomIntentResponseExtraType.OBJECT, json)
+
+    private fun listValues(json: String): List<String>? = extract(CustomIntentResponseExtraType.LIST_OF_OBJECTS, json)
+
+    private fun extract(
+        extraType: CustomIntentResponseExtraType,
+        json: String,
+    ): List<String>? {
+        val intent =
+            mock<Intent> {
+                on { hasExtra("extra") } doReturn true
+                on { getStringExtra("extra") } doReturn json
+            }
+        return contract.mapIntentResponseData(listOf(CustomIntentResponseDataModel("extra", extraType, "name")), intent)
     }
 }

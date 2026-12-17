@@ -10,6 +10,8 @@ interface PreferenceProvider {
         pass: String?,
     )
 
+    fun saveBiometricCredentials(ciphertextWrapper: CiphertextWrapper)
+
     fun getBiometricCredentials(): CiphertextWrapper?
 
     fun areCredentialsSet(): Boolean
@@ -69,16 +71,6 @@ interface PreferenceProvider {
         key: String,
         default: Set<String>,
     ): Set<String>?
-
-    fun <T> getObjectFromJson(
-        key: String,
-        default: T,
-    ): T
-
-    fun <T> saveAsJson(
-        key: String,
-        objectToSave: T,
-    )
 
     fun getList(
         key: String,

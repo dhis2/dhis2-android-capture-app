@@ -5,13 +5,12 @@ import android.view.View
 import android.widget.CompoundButton
 import android.widget.Toast
 import androidx.databinding.DataBindingUtil
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.runBlocking
 import org.dhis2.R
 import org.dhis2.commons.featureconfig.ui.FeatureConfigView
 import org.dhis2.data.server.ForcedSessionExpiry
 import org.dhis2.databinding.DevelopmentActivityBinding
+import org.dhis2.mobile.commons.serialization.appJson
 import org.dhis2.usescases.general.ActivityGlobalAbstract
 import org.hisp.dhis.android.core.D2
 import org.hisp.dhis.android.core.D2Manager
@@ -147,13 +146,7 @@ class DevelopmentActivity : ActivityGlobalAbstract() {
             }
         }
 
-        val json = writer.toString()
-        iconNames =
-            Gson().fromJson(
-                json,
-                object : TypeToken<List<String?>?>() {
-                }.type,
-            )
+        iconNames = parseIconNames(writer.toString())
         count = 0
 
         binding!!.iconButton.setOnClickListener { _: View? ->
@@ -290,3 +283,6 @@ class DevelopmentActivity : ActivityGlobalAbstract() {
         }
     }
 }
+
+/** Reads the icon names listed in `res/raw/icon_names.json`. */
+internal fun parseIconNames(json: String): List<String> = appJson.decodeFromString(json)

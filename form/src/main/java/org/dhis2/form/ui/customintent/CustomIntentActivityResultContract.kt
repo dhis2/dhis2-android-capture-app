@@ -5,8 +5,12 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.mutableStateListOf
-import com.google.gson.Gson
-import com.google.gson.JsonObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import org.dhis2.mobile.commons.model.CustomIntentModel
 import org.dhis2.mobile.commons.model.CustomIntentRequestArgumentModel
 import org.dhis2.mobile.commons.model.CustomIntentResponseDataModel
@@ -130,11 +134,7 @@ class CustomIntentActivityResultContract : ActivityResultContract<CustomIntentIn
             val jsonString = intent.getStringExtra(extra.name) ?: return null
             val jsonObject = objectCache[jsonString] ?: getComplexObject(jsonString) ?: return null
 
-            return if (jsonObject.has(extra.key)) {
-                listOf(jsonObject[extra.key].asString)
-            } else {
-                null
-            }
+            return extra.key?.let { key -> jsonObject[key] }?.let { listOf(it.asString()) }
         } catch (e: Exception) {
             Timber.d(e)
             return null
@@ -151,8 +151,7 @@ class CustomIntentActivityResultContract : ActivityResultContract<CustomIntentIn
             val objectsList = listCache[jsonString] ?: getListOfObjects(jsonString) ?: return null
 
             return objectsList
-                .filter { it.has(extra.key) }
-                .map { it[extra.key].asString }
+                .mapNotNull { jsonObject -> extra.key?.let { key -> jsonObject[key] }?.asString() }
                 .takeIf { it.isNotEmpty() }
         } catch (e: Exception) {
             Timber.d(e)
@@ -160,26 +159,32 @@ class CustomIntentActivityResultContract : ActivityResultContract<CustomIntentIn
         }
     }
 
-    fun getComplexObject(jsonString: String): JsonObject? =
+    private fun getComplexObject(jsonString: String): JsonObject? =
         try {
-            val gson = Gson()
-            gson.fromJson(jsonString, JsonObject::class.java)
+            parseLenientJson(jsonString) as? JsonObject
         } catch (e: Exception) {
             Timber.d(e)
             null
         }
 
-    fun getListOfObjects(jsonString: String): List<JsonObject>? =
+    private fun getListOfObjects(jsonString: String): List<JsonObject>? =
         try {
-            val gson = Gson()
-            val listType =
-                com.google.gson.reflect.TypeToken
-                    .getParameterized(List::class.java, JsonObject::class.java)
-                    .type
-            gson.fromJson(jsonString, listType)
+            (parseLenientJson(jsonString) as? JsonArray)?.map { it.jsonObject }
         } catch (e: Exception) {
             Timber.d(e)
             null
+        }
+
+    /**
+     * The value as Gson's `getAsString` gave it: the JSON text of a number or boolean, and the only
+     * element of a one-element array. A JSON null, an object or a longer array throws.
+     */
+    private fun JsonElement.asString(): String =
+        when (this) {
+            is JsonNull -> throw IllegalArgumentException("JSON null has no string value")
+            is JsonPrimitive -> content
+            is JsonArray -> single().asString()
+            is JsonObject -> throw IllegalArgumentException("A JSON object has no string value")
         }
 }
 
