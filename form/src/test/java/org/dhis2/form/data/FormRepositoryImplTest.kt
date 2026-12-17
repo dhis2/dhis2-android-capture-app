@@ -45,7 +45,6 @@ import org.mockito.kotlin.doReturnConsecutively
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
-import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -782,15 +781,6 @@ class FormRepositoryImplTest {
             val result = repository.runDataIntegrityCheck(false) as MissingMandatoryResult
 
             assertEquals(EventRepository.EVENT_CATEGORY_COMBO_SECTION_UID, result.mandatoryFields["field1"])
-        }
-
-    @Test
-    fun `Should restore a cleared attribute option combo only when the form is first loaded`() =
-        runBlocking {
-            // The form was loaded in setUp
-            repository.fetchFormItems()
-
-            verify(formValueStore, times(1)).restoreClearedAttributeOptionCombo()
         }
 
     private fun givenAnActiveEvent() {

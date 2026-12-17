@@ -172,6 +172,8 @@ class EventCaptureActivity :
                 eventMode,
             )
         eventViewPager?.adapter = adapter
+        // The form keeps unsaved state, so it must outlive the other tabs
+        eventViewPager?.offscreenPageLimit = (adapter!!.itemCount - 1).coerceAtLeast(1)
         eventViewPager?.registerOnPageChangeCallback(
             object : OnPageChangeCallback() {
                 override fun onPageSelected(position: Int) {

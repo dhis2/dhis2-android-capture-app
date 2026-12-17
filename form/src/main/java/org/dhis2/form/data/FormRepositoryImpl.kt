@@ -53,18 +53,12 @@ class FormRepositoryImpl(
     private var ruleEffectsResult: RuleUtilsProviderResult? = null
     private var runDataIntegrity: Boolean = false
     private var backupList: List<FieldUiModel> = emptyList()
-    private var isFirstLoad = true
     private val fieldsWithOptionEffects = mutableListOf<FieldUiModel>()
 
     private val disableCollapsableSections: Boolean? =
         dataEntryRepository.disableCollapsableSections()
 
     override suspend fun fetchFormItems(shouldOpenErrorLocation: Boolean): List<FieldUiModel> {
-        if (isFirstLoad) {
-            // The last session may have ended without a valid attribute option combo
-            formValueStore.restoreClearedAttributeOptionCombo()
-            isFirstLoad = false
-        }
         invalidCategorySelections.putAll(formValueStore.recoverInvalidAttributeOptionCombo())
         itemList = dataEntryRepository.list().blockingFirst() ?: emptyList()
         itemList = itemList.withInvalidCategorySelections()
