@@ -10,7 +10,9 @@ name: Refresh Dependency Metadata
 # branch; an open PR that is no longer needed is closed. A caller that owns an unprotected
 # auxiliary branch (Release finish) can pass commit_to_branch to commit there directly instead.
 #
-# The schedule only fires from the default branch (main), so this file has to exist there too.
+# The nightly run refreshes develop and every release/* branch not yet merged into main.
+# The schedule and manual runs only work from the default branch (main), so this file has to
+# exist there too.
 
 on:
   schedule:
@@ -38,13 +40,45 @@ permissions:
   contents: read
 
 jobs:
-  refresh-dependency-metadata:
+  branches:
     runs-on: ubuntu-latest
+    outputs:
+      branches: ${{ steps.list.outputs.branches }}
+    steps:
+      - name: List the branches to refresh
+        id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_BRANCH: ${{ inputs.branch }}
+        run: |
+          if [ -n "$INPUT_BRANCH" ]; then
+            branches=("$INPUT_BRANCH")
+          else
+            branches=(develop)
+            # Release branches still in progress: those with commits that main doesn't have.
+            while read -r branch; do
+              ahead=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$branch" --jq '.ahead_by')
+              if [ "$ahead" -gt 0 ]; then
+                branches+=("$branch")
+              fi
+            done < <(gh api --paginate "repos/$GITHUB_REPOSITORY/branches?per_page=100" \
+              --jq '.[].name | select(startswith("release/"))')
+          fi
+          echo "branches=$(printf '%s\n' "${branches[@]}" | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
+          printf 'Refreshing: %s\n' "${branches[*]}"
+
+  refresh-dependency-metadata:
+    needs: branches
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: ${{ fromJSON(needs.branches.outputs.branches) }}
     env:
-      TARGET_BRANCH: ${{ inputs.branch || 'develop' }}
-      REFRESH_BRANCH: chore/dependency-metadata/${{ inputs.branch || 'develop' }}
+      TARGET_BRANCH: ${{ matrix.branch }}
+      REFRESH_BRANCH: chore/dependency-metadata/${{ matrix.branch }}
     concurrency:
-      group: refresh-dependency-metadata-${{ inputs.branch || 'develop' }}
+      group: refresh-dependency-metadata-${{ matrix.branch }}
       cancel-in-progress: true
 
     steps:
@@ -120,10 +154,36 @@ jobs:
               --comment "$TARGET_BRANCH already has up-to-date verification metadata."
           fi
 
-      # The commit is created through the API on top of the branch head, so the branch must
-      # point at the commit this job built.
-      - name: Point the refresh branch at the target head
+      # An open refresh PR keeps its branch: moving its head to the target tip, even for a moment,
+      # would leave the PR without changes and GitHub could close it. Only refresh PRs change this
+      # file, so committing the regenerated file on top of the existing branch is safe.
+      - name: Find the open refresh PR
+        id: open-pr
         if: steps.check-diff.outputs.changed == 'true' && !inputs.commit_to_branch
+        env:
+          GH_TOKEN: ${{ secrets.DHIS2_BOT_GITHUB_TOKEN }}
+        run: |
+          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$REFRESH_BRANCH" --base "$TARGET_BRANCH" \
+            --state open --json url --jq '.[0].url // empty')
+          echo "url=$pr" >> "$GITHUB_OUTPUT"
+          if [ -z "$pr" ]; then
+            echo "up_to_date=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          gh api -H "Accept: application/vnd.github.raw" \
+            "repos/$GITHUB_REPOSITORY/contents/gradle/verification-metadata.xml?ref=$REFRESH_BRANCH" \
+            > "$RUNNER_TEMP/open-pr-metadata.xml"
+          if cmp -s "$RUNNER_TEMP/open-pr-metadata.xml" gradle/verification-metadata.xml; then
+            echo "up_to_date=true" >> "$GITHUB_OUTPUT"
+            echo "$pr already has these checksums."
+          else
+            echo "up_to_date=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The commit is created through the API on top of the branch head, so a new refresh branch
+      # must point at the commit this job built.
+      - name: Point the refresh branch at the target head
+        if: steps.check-diff.outputs.changed == 'true' && !inputs.commit_to_branch && steps.open-pr.outputs.url == ''
         env:
           GH_TOKEN: ${{ secrets.DHIS2_BOT_GITHUB_TOKEN }}
         run: |
@@ -138,7 +198,7 @@ jobs:
 
       # API commits are signed by GitHub, which the "Require signed commits" ruleset needs.
       - name: Commit updated metadata
-        if: steps.check-diff.outputs.changed == 'true'
+        if: steps.check-diff.outputs.changed == 'true' && steps.open-pr.outputs.up_to_date != 'true'
         uses: flex-development/gh-commit@177be4b5bca1b102400ca7220932d9ff7980fddb
         with:
           message: 'chore: update dependency verification metadata'
@@ -150,16 +210,10 @@ jobs:
       # Opened with the bot token: a PR opened with GITHUB_TOKEN triggers no workflows, so its
       # required checks would never run.
       - name: Open the refresh PR
-        if: steps.check-diff.outputs.changed == 'true' && !inputs.commit_to_branch
+        if: steps.check-diff.outputs.changed == 'true' && !inputs.commit_to_branch && steps.open-pr.outputs.url == ''
         env:
           GH_TOKEN: ${{ secrets.DHIS2_BOT_GITHUB_TOKEN }}
         run: |
-          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$REFRESH_BRANCH" --base "$TARGET_BRANCH" \
-            --state open --json url --jq '.[0].url // empty')
-          if [ -n "$pr" ]; then
-            echo "Updated $pr"
-            exit 0
-          fi
           gh pr create --repo "$GITHUB_REPOSITORY" --base "$TARGET_BRANCH" --head "$REFRESH_BRANCH" \
             --title "chore: update dependency verification metadata ($TARGET_BRANCH)" \
             --body "Regenerated \`gradle/verification-metadata.xml\` for \`$TARGET_BRANCH\` (run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}). Release builds verify against this file with \`--dependency-verification strict\`. Created by the Refresh Dependency Metadata workflow."

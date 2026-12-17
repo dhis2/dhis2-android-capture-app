@@ -114,8 +114,9 @@ metrics, UI test planning) live in `.claude/skills/<name>/SKILL.md`, each descri
   work into stacked PRs.
 - Dependency changes: don't regenerate `gradle/verification-metadata.xml` in your PR. Only release
   builds verify it (strict); `refresh-dependency-metadata.yml` opens a bot PR with the new checksums,
-  nightly for `develop` and at release start for the release branch. If a release build fails
-  verification, run it by hand: `gh workflow run refresh-dependency-metadata.yml -f branch=<branch>`.
+  nightly for `develop` and open `release/*` branches and at release start, and commits them to
+  `tmp_release` at release finish. If a release build fails verification, run it by hand:
+  `gh workflow run refresh-dependency-metadata.yml -f branch=<branch>`.
 
 ---
 
