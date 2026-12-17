@@ -61,8 +61,20 @@ jobs:
         ref: ${{ env.TEMP_BRANCH }}
         token: ${{ secrets.DHIS2_BOT_GITHUB_TOKEN }}
 
+      # Opened with the bot token: a PR opened with GITHUB_TOKEN triggers no workflows, so CI
+      # would not run on it.
     - name: Create pull request
       run: gh pr create -B "$RELEASE_BRANCH_NAME" -H "$TEMP_BRANCH" --title 'Update Sdk, Design System, and Version Code' --body 'Created by Github action'
       env:
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        GH_TOKEN: ${{ secrets.DHIS2_BOT_GITHUB_TOKEN }}
 
+
+  # The pinned SDK and design-system releases change the dependencies, and Deploy Release
+  # verifies them strictly: add the refreshed metadata to the same tmp_release PR.
+  refresh_metadata:
+    needs: create_branch
+    uses: ./.github/workflows/refresh-dependency-metadata.yml
+    with:
+      branch: 'tmp_release'
+      commit_to_branch: true
+    secrets: inherit
