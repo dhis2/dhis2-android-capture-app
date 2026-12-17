@@ -7,6 +7,9 @@ interface CrashReportController {
 
     fun trackServer(serverDhisVersion: String?)
 
+    /** Forgets the server set by [trackServer], so the next account's reports don't carry it. */
+    fun clearServer()
+
     fun trackError(
         exception: Exception,
         message: String?,

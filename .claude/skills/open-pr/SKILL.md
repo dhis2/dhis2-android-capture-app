@@ -5,9 +5,13 @@ description: >
   when it exceeds the PR size limit (400 changed lines), splits the work into stacked PRs of
   at most 400 lines each with the gh-stack extension. Runs a code review of every PR, lets the
   user decide which findings to fix (and why not, for the rest), and writes the review result
-  and those decisions into each PR description. Use whenever the user asks to open, create,
-  submit or send a PR / pull request, or to split a branch into stacked PRs.
-  Invoke as /open-pr [--base <branch>].
+  and those decisions into each PR description. Before all that it agrees with the developer
+  what the change must do (acceptance criteria for a feature, expected result for a bug, the ask
+  of a task) and clarifies the Jira ticket, so the review checks against it. Use whenever the
+  user asks to open, create, submit or send a PR / pull request, or to split a branch into
+  stacked PRs, or to finish a ticket with a manual test: with --test it also tests those criteria
+  by hand on an emulator against a DHIS2 server once the PR is open, and records the outcome in
+  the ticket. Invoke as /open-pr [--base <branch>] [--test].
 ---
 
 # Open PR
@@ -26,6 +30,16 @@ free-text answer.
 Keep temporary files (PR bodies, notes) in a temporary directory outside the repository, never
 in the working tree.
 
+The flow is sections 1 to 7, in order; section 4 runs only when the PR is split, and section 8
+only with `--test`:
+
+```
+/open-pr          1 Preflight → 2 Agree the criteria → 3 Measure → (4 Split) → 5 Review → 6 Approval → 7 Open
+/open-pr --test   1 … 7, then 8 Manual test
+```
+
+The agreed criteria and the test outcome go only into the Jira ticket, never into the PRs.
+
 ---
 
 ## 1. Preflight
@@ -37,7 +51,7 @@ Run these checks and stop with a clear message if one fails.
    `gh auth login` themselves (it is interactive).
 2. **Repository state**: `git status --short`. If there are uncommitted changes, ask the user
    whether they belong in the PR (then commit them following the conventions in
-   [section 7](#7-commit-and-pr-title-conventions)) or should stay out (then leave them alone
+   [section 9](#9-commit-and-pr-title-conventions)) or should stay out (then leave them alone
    and work from the committed head).
 3. **Base branch**: use `--base` when given. Otherwise propose the branch the work was started
    from: compare `git merge-base HEAD origin/<candidate>` for `develop`, `main` and the
@@ -52,7 +66,7 @@ Run these checks and stop with a clear message if one fails.
    `python3 scripts/check_conventions.py --base origin/<base>` and `python3 scripts/check_harness.py`,
    then `git worktree remove <tmp>`.
    - Conventions findings are lines this PR adds: show them and ask the user whether to fix them
-     now (then commit the fixes per [section 7](#7-commit-and-pr-title-conventions)) or to keep a
+     now (then commit the fixes per [section 9](#9-commit-and-pr-title-conventions)) or to keep a
      line on purpose, which needs a trailing `// conventions:allow <reason>` comment.
    - Harness findings cover the whole repository. They block the PR only when it changes
      `AGENTS.md`, `CLAUDE.md`, `.claude/` or `scripts/check_*.py`; otherwise they are drift that
@@ -61,9 +75,23 @@ Run these checks and stop with a clear message if one fails.
    Do not open a PR with unresolved findings that block it.
 
 The gh-stack extension is only needed if the PR has to be split; it is checked in
-[section 2](#2-measure-and-decide).
+[section 3](#3-measure-and-decide).
 
-## 2. Measure and decide
+## 2. Agree the criteria
+
+Agree with the developer what the change must do, before measuring or reviewing anything, as
+`references/criteria.md` describes:
+
+- **Feature**: validate and complete the acceptance criteria;
+- **Bug**: no new criteria; clarify only the steps and the expected result as reported;
+- **Task**: work out what the ticket asks and clarify what is unclear.
+
+Write to the ticket only what was clarified, after the developer approves the change; do not add
+a comment about it. Without a ticket key (section 1, step 4) or an Atlassian connector, say so
+and skip this section. Keep the agreed list for the review in
+[section 5](#5-code-review-of-each-pr).
+
+## 3. Measure and decide
 
 Measure the diff with the bundled script, which counts like CI (`scripts/check_pr_size.sh`):
 added + deleted lines since the merge base, renames detected, `verification-metadata.xml`
@@ -77,17 +105,17 @@ The first line is `<total> <limit>`. With `--files`, one tab-separated line per 
 largest first: `<added> <deleted> <path>`, plus `<old-path>` for a rename. Exit code: 0 within the
 limit, 1 over it, 2 on an error (bad ref, no merge base): never treat 2 as "over the limit".
 
-- **Within the limit**: one PR. Go to [section 4](#4-code-review-of-each-pr).
+- **Within the limit**: one PR. Go to [section 5](#5-code-review-of-each-pr).
 - **Over the limit**: ask the user how to proceed:
   - **Split into stacked PRs** (the default), each within the limit. Check the extension first:
     `gh extension list` must list `gh stack` (`github/gh-stack`). If it is missing, ask the user
     before running `gh extension install github/gh-stack`. Then plan the split
-    ([section 3](#3-split-into-stacked-prs)).
+    ([section 4](#4-split-into-stacked-prs)).
   - **Keep one PR and skip the size check**: only when the size is justified (for example, all
     new files that only make sense together). CI skips the check when the PR title or body
     contains `[skip size]`; add it to the title and say why in the description.
 
-## 3. Split into stacked PRs
+## 4. Split into stacked PRs
 
 ### Plan
 
@@ -118,7 +146,7 @@ each, and the branch names. Name the bottom branch after the current branch and 
 3. For each layer, on its branch: bring in that layer's files from the backup head
    (`git restore --source=backup/<current-branch> --staged --worktree -- <paths>`, `git rm` for
    deletions, and `git mv` for moves so renames are kept). Files split across layers need their
-   intermediate state written by hand. Commit following [section 7](#7-commit-and-pr-title-conventions).
+   intermediate state written by hand. Commit following [section 9](#9-commit-and-pr-title-conventions).
    If the current branch must be reset to become the bottom layer, ask the user first, and only
    after the backup exists.
 4. Verify:
@@ -129,7 +157,7 @@ each, and the branch names. Name the bottom branch after the current branch and 
      commands documented in the repository (AGENTS.md: `ktlintCheck`, the unit test tasks of
      each module type). Confirm the tests ran, as AGENTS.md describes.
 
-## 4. Code review of each PR
+## 5. Code review of each PR
 
 Review each PR separately against its own base: the trunk for a single PR or the bottom layer,
 the branch below it for the others. The scope is exactly `git diff <base>...<branch>` (with
@@ -145,8 +173,11 @@ fixes bottom to top (steps 2 to 4), so each fix reaches the layers above it befo
      commits or edits, and they judge each PR by the `AGENTS.md` and skills on that PR's branch.
      A reviewer that needs to run code does it in its own `git worktree add --detach` under a
      temporary directory, removed afterwards;
-   - what the change is for, taken from the ticket or commit messages, not from your own
-     account of the implementation, and no list of what you consider already correct;
+   - what the change is for: the criteria agreed in [section 2](#2-agree-the-criteria), or, if
+     that section was skipped, the ticket or the commit messages. Never your own account of the
+     implementation, and no list of what you consider already correct. With agreed criteria, also
+     ask the reviewer to report any criterion the diff does not appear to cover; in a stack, say
+     which criteria this PR is meant to cover, and that the PRs above it cover the rest;
    - the task: find correctness bugs, security problems, regressions, missing or wrong tests,
      and violations of the repository conventions (AGENTS.md and the skills it points to),
      reading the surrounding code where a change depends on it; report each finding with
@@ -171,14 +202,14 @@ fixes bottom to top (steps 2 to 4), so each fix reaches the layers above it befo
    `gh stack rebase` and re-check their sizes and builds; if a fix changed the diff of a PR
    above, have that change reviewed too.
 5. A fix can push a PR over the limit. Re-measure; if it does, tell the user and go back to the
-   choice in [section 2](#2-measure-and-decide) for that PR.
+   choice in [section 3](#3-measure-and-decide) for that PR.
 
 Keep a record per PR: head sha, base, how it was reviewed (independent reviewer or same session,
 tool or manual, effort level), and
 each finding with its decision (fixed in `<sha>` / not fixed + reason). It feeds the PR
 description.
 
-## 5. Approval
+## 6. Approval
 
 Show the user the final summary: one row per PR with branch, base, size and review outcome
 (found / fixed / not fixed). Ask:
@@ -187,10 +218,10 @@ Show the user the final summary: one row per PR with branch, base, size and revi
 - as **draft** or **ready for review**.
 
 Do not open anything without an explicit yes. If a branch's head changed after its review for
-any reason other than the fix commit recorded in [section 4](#4-code-review-of-each-pr) (a new
+any reason other than the fix commit recorded in [section 5](#5-code-review-of-each-pr) (a new
 commit, a rebase that brought new changes), review the new changes before asking.
 
-## 6. Open the PRs
+## 7. Open the PRs
 
 ### PR description
 
@@ -232,7 +263,15 @@ gh pr create --base <base> --title "<title>" --body-file <file> [--draft]
 `gh pr view <number> --json title,baseRefName,isDraft,url` for each PR, and `gh stack view` for a
 stack. Report the URLs, base of each PR and the stack URL.
 
-## 7. Commit and PR title conventions
+## 8. Manual test (only with `--test`)
+
+After the PRs are open, test every criterion agreed in [section 2](#2-agree-the-criteria) by
+hand on an emulator against a DHIS2 server, and record the outcome in the ticket, as
+`references/testing.md` describes: server and credentials, device and app, each criterion, fixes
+for a failure, and the `Test outcome` section with its screenshots. The PRs are not edited, except
+by a fix for a failed criterion.
+
+## 9. Commit and PR title conventions
 
 Commit messages and PR titles follow [Conventional Commits](https://www.conventionalcommits.org/),
 with this repository's ticket key at the start of the description:

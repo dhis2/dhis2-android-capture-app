@@ -50,7 +50,7 @@ class SessionRepositoryImplTest {
             givenStoredValue(pinHasher.hash(PIN))
 
             assertEquals(PinVerification.Match, repository().verifyPin(PIN))
-            verify(pinValue, never()).blockingSet(Mockito.anyString())
+            verify(pinValue, never()).suspendSet(Mockito.anyString())
         }
 
     @Test
@@ -61,13 +61,13 @@ class SessionRepositoryImplTest {
 
                 assertEquals(PinVerification.Mismatch, repository().verifyPin("0000"))
             }
-            verify(pinValue, never()).blockingSet(Mockito.anyString())
+            verify(pinValue, never()).suspendSet(Mockito.anyString())
         }
 
     @Test
     fun `verifyPin returns NoPinStored when there is no PIN or no device key`() =
         runTest(testDispatcher) {
-            whenever(pinValue.blockingGet()) doReturn null
+            whenever(pinValue.suspendGet()) doReturn null
             assertEquals(PinVerification.NoPinStored, repository().verifyPin(PIN))
 
             givenStoredValue(pinHasher.hash(PIN))
@@ -83,14 +83,14 @@ class SessionRepositoryImplTest {
             assertStoredHashOf(PIN)
         }
 
-    private fun givenStoredValue(value: String) {
+    private suspend fun givenStoredValue(value: String) {
         val keyValuePair = mock<KeyValuePair> { on { value() } doReturn value }
-        whenever(pinValue.blockingGet()) doReturn keyValuePair
+        whenever(pinValue.suspendGet()) doReturn keyValuePair
     }
 
-    private fun assertStoredHashOf(pin: String) {
+    private suspend fun assertStoredHashOf(pin: String) {
         val stored = argumentCaptor<String>()
-        verify(pinValue).blockingSet(stored.capture())
+        verify(pinValue).suspendSet(stored.capture())
         assertFalse(stored.firstValue.contains(pin))
         assertEquals(PinHasher.Verification.Match(needsUpgrade = false), pinHasher.verify(pin, stored.firstValue))
     }

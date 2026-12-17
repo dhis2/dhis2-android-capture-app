@@ -1,5 +1,8 @@
 package org.dhis2.mobile.sync.data
 
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.withContext
+import org.dhis2.mobile.commons.coroutine.Dispatcher
 import org.dhis2.mobile.commons.error.DomainErrorMapper
 import org.dhis2.mobile.commons.error.withDomainErrors
 import org.dhis2.mobile.sync.model.EnrollmentInfo
@@ -8,15 +11,18 @@ import org.hisp.dhis.android.core.D2
 internal class SyncTeiRepositoryImpl(
     private val d2: D2,
     private val domainErrorMapper: DomainErrorMapper,
+    private val dispatcher: Dispatcher,
 ) : SyncTeiRepository {
+    private suspend fun <T> execute(block: suspend () -> T): T = withContext(dispatcher.io) { domainErrorMapper.withDomainErrors(block) }
+
     override suspend fun getEnrollmentInfo(enrollmentUid: String): EnrollmentInfo =
-        domainErrorMapper.withDomainErrors {
+        execute {
             val enrollment =
                 d2
                     .enrollmentModule()
                     .enrollments()
                     .uid(enrollmentUid)
-                    .blockingGet() ?: throw IllegalStateException("Enrollment does not exist")
+                    .suspendGet() ?: throw IllegalStateException("Enrollment does not exist")
 
             EnrollmentInfo(
                 uid = enrollmentUid,
@@ -36,19 +42,20 @@ internal class SyncTeiRepositoryImpl(
         }
 
     override suspend fun uploadTei(enrollmentInfo: EnrollmentInfo) {
-        domainErrorMapper.withDomainErrors {
+        execute {
             d2
                 .trackedEntityModule()
                 .trackedEntityInstances()
                 .byUid()
                 .eq(enrollmentInfo.teiUid)
                 .byProgramUids(listOf(enrollmentInfo.programUid))
-                .blockingUpload()
+                .flowUpload()
+                .collect()
         }
     }
 
     override suspend fun downloadTei(enrollmentInfo: EnrollmentInfo) {
-        domainErrorMapper.withDomainErrors {
+        execute {
             d2
                 .trackedEntityModule()
                 .trackedEntityInstanceDownloader()
@@ -56,12 +63,13 @@ internal class SyncTeiRepositoryImpl(
                 .eq(enrollmentInfo.teiUid)
                 .byProgramUid(enrollmentInfo.programUid)
                 .downloadFileResources(true)
-                .blockingDownload()
+                .flowDownload()
+                .collect()
         }
     }
 
     override suspend fun downloadFileResources(enrollmentInfo: EnrollmentInfo) {
-        domainErrorMapper.withDomainErrors {
+        execute {
             d2
                 .fileResourceModule()
                 .fileResourceDownloader()
@@ -69,7 +77,8 @@ internal class SyncTeiRepositoryImpl(
                 .eq(enrollmentInfo.teiUid)
                 .byProgramUid()
                 .eq(enrollmentInfo.programUid)
-                .blockingDownload()
+                .flowDownload()
+                .collect()
         }
     }
 }

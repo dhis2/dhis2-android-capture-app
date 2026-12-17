@@ -1,5 +1,8 @@
 package org.dhis2.mobile.sync.data
 
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.withContext
+import org.dhis2.mobile.commons.coroutine.Dispatcher
 import org.dhis2.mobile.commons.error.DomainErrorMapper
 import org.dhis2.mobile.commons.error.withDomainErrors
 import org.dhis2.mobile.sync.domain.DataSetUid
@@ -8,15 +11,18 @@ import org.hisp.dhis.android.core.D2
 internal class SyncDataSetRepositoryImpl(
     private val d2: D2,
     private val domainErrorMapper: DomainErrorMapper,
+    private val dispatcher: Dispatcher,
 ) : SyncDataSetRepository {
+    private suspend fun <T> execute(block: suspend () -> T): T = withContext(dispatcher.io) { domainErrorMapper.withDomainErrors(block) }
+
     override suspend fun uploadDataSet(dataSetUid: DataSetUid) {
-        domainErrorMapper.withDomainErrors {
+        execute {
             d2
                 .dataSetModule()
                 .dataSetInstances()
                 .byDataSetUid()
                 .eq(dataSetUid)
-                .blockingGet()
+                .suspendGet()
                 .forEach { dataSetInstance ->
                     d2
                         .dataValueModule()
@@ -27,19 +33,21 @@ internal class SyncDataSetRepositoryImpl(
                         .eq(dataSetInstance.period())
                         .byAttributeOptionComboUid()
                         .eq(dataSetInstance.attributeOptionComboUid())
-                        .blockingUpload()
+                        .flowUpload()
+                        .collect()
                 }
         }
     }
 
     override suspend fun uploadCompleteRegistration(dataSetUid: DataSetUid) {
-        domainErrorMapper.withDomainErrors {
+        execute {
             d2
                 .dataSetModule()
                 .dataSetCompleteRegistrations()
                 .byDataSetUid()
                 .eq(dataSetUid)
-                .blockingUpload()
+                .flowUpload()
+                .collect()
         }
     }
 

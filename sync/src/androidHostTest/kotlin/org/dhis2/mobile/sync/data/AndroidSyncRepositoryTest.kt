@@ -3,8 +3,10 @@ package org.dhis2.mobile.sync.data
 import io.reactivex.Observable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -89,7 +91,7 @@ class AndroidSyncRepositoryTest {
     fun `Should configure secondary tracker if configuration exists`() =
         runTest {
             whenever(
-                d2.settingModule().generalSetting().blockingGet(),
+                d2.settingModule().generalSetting().suspendGet(),
             ) doReturn
                 GeneralSettings
                     .builder()
@@ -107,7 +109,7 @@ class AndroidSyncRepositoryTest {
     fun `Should not configure secondary tracker if matomo settings is missing`() =
         runTest {
             whenever(
-                d2.settingModule().generalSetting().blockingGet(),
+                d2.settingModule().generalSetting().suspendGet(),
             ) doReturn
                 GeneralSettings
                     .builder()
@@ -123,7 +125,7 @@ class AndroidSyncRepositoryTest {
     fun `Should not configure secondary tracker if no configuration exists`() =
         runTest {
             whenever(
-                d2.settingModule().generalSetting().blockingGet(),
+                d2.settingModule().generalSetting().suspendGet(),
             ) doReturn null
 
             repository.updateProjectAnalytics()
@@ -135,7 +137,7 @@ class AndroidSyncRepositoryTest {
     fun `Should clear secondary tracker`() =
         runTest {
             whenever(
-                d2.settingModule().generalSetting().blockingGet(),
+                d2.settingModule().generalSetting().suspendGet(),
             ) doReturn null
 
             repository.updateProjectAnalytics()
@@ -155,9 +157,8 @@ class AndroidSyncRepositoryTest {
                     .errorDescription("There is no access token")
                     .build()
             val renewalRequired = DomainError.SessionRenewalRequiredError("Your session has expired")
-            // RxJava rewraps the checked D2Error before it reaches the repository
-            whenever(d2.systemInfoModule().ping().blockingGet())
-                .thenAnswer { throw RuntimeException(d2Error) }
+            whenever(d2.systemInfoModule().ping().suspendGet())
+                .thenAnswer { throw d2Error }
             whenever(domainErrorMapper.mapToDomainError(d2Error)) doReturn renewalRequired
 
             // WHEN & THEN - swallowing it as unavailability would hide the one problem only the
@@ -176,7 +177,7 @@ class AndroidSyncRepositoryTest {
     fun `Should report an unreachable server as unavailable`() =
         runTest {
             // GIVEN - a plain connectivity failure, which a later sync can retry
-            whenever(d2.systemInfoModule().ping().blockingGet())
+            whenever(d2.systemInfoModule().ping().suspendGet())
                 .thenAnswer { throw RuntimeException("unreachable") }
 
             // WHEN & THEN
@@ -194,7 +195,7 @@ class AndroidSyncRepositoryTest {
 
             // THEN - the next screen reads the new language without touching the database
             assertTrue(result.isSuccess)
-            verify(userLanguageCache).refresh()
+            verify(userLanguageCache).suspendRefresh()
         }
 
     @Test
@@ -202,7 +203,7 @@ class AndroidSyncRepositoryTest {
         runTest {
             // GIVEN
             whenever(d2.metadataModule().download()) doReturn Observable.empty()
-            whenever(userLanguageCache.refresh()).thenAnswer { throw IllegalStateException("no database") }
+            whenever(userLanguageCache.suspendRefresh()).thenAnswer { throw IllegalStateException("no database") }
 
             // WHEN & THEN - the cache keeps its last value; the sync itself succeeded
             assertTrue(repository.syncMetadata {}.isSuccess)
@@ -232,8 +233,8 @@ class AndroidSyncRepositoryTest {
             val eventPrograms: ProgramCollectionRepository = mock()
             whenever(d2.programModule().programs().byProgramType()) doReturn programTypeFilter
             whenever(programTypeFilter.eq(ProgramType.WITHOUT_REGISTRATION)) doReturn eventPrograms
-            whenever(eventPrograms.blockingGetUids()) doReturn listOf(EVENT_PROGRAM)
-            whenever(d2.settingModule().synchronizationSettings().blockingGet()) doReturn null
+            whenever(eventPrograms.suspendGetUids()) doReturn listOf(EVENT_PROGRAM)
+            whenever(d2.settingModule().synchronizationSettings().suspendGet()) doReturn null
             whenever(preferences.getInt(EVENT_MAX, EVENT_MAX_DEFAULT)) doReturn EVENT_LIMIT
             whenever(
                 d2
@@ -272,8 +273,8 @@ class AndroidSyncRepositoryTest {
             val trackerPrograms: ProgramCollectionRepository = mock()
             whenever(d2.programModule().programs().byProgramType()) doReturn programTypeFilter
             whenever(programTypeFilter.eq(ProgramType.WITH_REGISTRATION)) doReturn trackerPrograms
-            whenever(trackerPrograms.blockingGetUids()) doReturn listOf(TRACKER_PROGRAM)
-            whenever(d2.settingModule().synchronizationSettings().blockingGet()) doReturn null
+            whenever(trackerPrograms.suspendGetUids()) doReturn listOf(TRACKER_PROGRAM)
+            whenever(d2.settingModule().synchronizationSettings().suspendGet()) doReturn null
             whenever(preferences.getInt(TEI_MAX, TEI_MAX_DEFAULT)) doReturn TEI_LIMIT
             whenever(
                 d2
@@ -362,7 +363,7 @@ class AndroidSyncRepositoryTest {
     fun `Should fill the reserved values up to the server setting`() =
         runTest {
             // GIVEN
-            whenever(d2.settingModule().generalSetting().blockingGet()) doReturn
+            whenever(d2.settingModule().generalSetting().suspendGet()) doReturn
                 GeneralSettings
                     .builder()
                     .encryptDB(false)
@@ -400,6 +401,74 @@ class AndroidSyncRepositoryTest {
 
             // THEN
             assertEquals(domainError, result.exceptionOrNull())
+        }
+
+    @Test
+    fun `Should upload events, tracked entities, data values and complete registrations`() =
+        runTest {
+            // GIVEN
+            val sdkFlow = TrackedFlow()
+            whenever(d2.eventModule().events().flowUpload()) doReturn sdkFlow.flow()
+            whenever(d2.trackedEntityModule().trackedEntityInstances().flowUpload()) doReturn sdkFlow.flow()
+            whenever(d2.dataValueModule().dataValues().flowUpload()) doReturn sdkFlow.flow()
+            whenever(d2.dataSetModule().dataSetCompleteRegistrations().flowUpload()) doReturn sdkFlow.flow()
+
+            // WHEN
+            val results = listOf(repository.uploadEvents(), repository.uploadTEIs(), repository.uploadDataValues())
+
+            // THEN
+            assertTrue(results.all { it.isSuccess })
+            assertEquals(listOf(1, 1, 1, 1), sdkFlow.collections)
+        }
+
+    @Test
+    fun `Should map an SDK error thrown while uploading to a domain error`() =
+        runTest {
+            // GIVEN
+            val d2Error = d2Error()
+            val domainError = DomainError.ServerError("Upload failed")
+            whenever(d2.eventModule().events().flowUpload()) doReturn flow { throw d2Error }
+            whenever(domainErrorMapper.mapToDomainError(d2Error)) doReturn domainError
+
+            // WHEN & THEN
+            assertEquals(domainError, repository.uploadEvents().exceptionOrNull())
+        }
+
+    @Test
+    fun `Should not report a cancelled ping as an unavailable server`() =
+        runTest(testDispatcher) {
+            // GIVEN - the worker is stopped during the ping, which the SDK turns into a D2Error
+            lateinit var sync: Job
+            var availability: Boolean? = null
+            whenever(d2.systemInfoModule().ping().suspendGet()).thenAnswer {
+                sync.cancel()
+                throw d2Error(D2ErrorCode.API_UNSUCCESSFUL_RESPONSE)
+            }
+
+            // WHEN
+            sync = launch { availability = repository.isServerAvailable("SYNC_DATA") }
+            sync.join()
+
+            // THEN - the cancellation ends the sync instead of reporting the server as unavailable
+            assertEquals(null, availability)
+        }
+
+    @Test
+    fun `Should flag, check and clear an unavailable periodic job`() =
+        runTest {
+            // GIVEN
+            val value = d2.dataStoreModule().localDataStore().value("SYNC_DATA")
+            whenever(value.suspendExists()) doReturn true
+
+            // WHEN
+            repository.setUnnavailableFlag("SYNC_DATA")
+            val flagged = repository.isPeriodicJobFlagged("SYNC_DATA")
+            repository.removeUnnavailableFlag("SYNC_DATA")
+
+            // THEN
+            assertTrue(flagged)
+            verify(value).suspendSet("unavailable")
+            verify(value).suspendDeleteIfExist()
         }
 
     private companion object {

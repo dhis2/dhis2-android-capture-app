@@ -1,5 +1,7 @@
 package org.dhis2.usescases.teiDashboard.dashboardfragments.relationships;
 
+import static org.koin.java.KoinJavaComponent.get;
+
 import android.content.Context;
 
 import org.dhis2.R;
@@ -21,6 +23,8 @@ import org.dhis2.maps.geometry.point.MapPointToFeature;
 import org.dhis2.maps.geometry.polygon.MapPolygonToFeature;
 import org.dhis2.maps.model.MapScope;
 import org.dhis2.maps.usecases.MapStyleConfiguration;
+import org.dhis2.mobile.commons.coroutine.Dispatcher;
+import org.dhis2.mobile.commons.error.DomainErrorMapper;
 import org.dhis2.mobile.commons.providers.CustomLabelProvider;
 import org.dhis2.tracker.data.ProfilePictureProvider;
 import org.dhis2.tracker.relationships.data.EventRelationshipsRepository;
@@ -266,7 +270,9 @@ public class RelationshipModule {
                     enrollmentUid,
                     profilePictureProvider,
                     customLabelProvider,
-                    programUid
+                    programUid,
+                    get(DomainErrorMapper.class),
+                    get(Dispatcher.class)
             );
         } else {
             return new EventRelationshipsRepository(
@@ -275,7 +281,9 @@ public class RelationshipModule {
                     eventUid,
                     profilePictureProvider,
                     customLabelProvider,
-                    programUid
+                    programUid,
+                    get(DomainErrorMapper.class),
+                    get(Dispatcher.class)
             );
         }
 

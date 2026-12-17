@@ -20,7 +20,7 @@ class TableDimensionRepositoryImpl(
                     tableId,
                     sectionUid,
                 ),
-            ).blockingSet(widthDpValue.toString())
+            ).suspendSet(widthDpValue.toString())
     }
 
     override suspend fun saveColumnWidthForSection(
@@ -33,7 +33,7 @@ class TableDimensionRepositoryImpl(
             .dataStoreModule()
             .localDataStore()
             .value(columnWidthDataStoreKey(dataSetUid, sectionUid, tableId, column))
-            .blockingSet(widthDpValue.toString())
+            .suspendSet(widthDpValue.toString())
     }
 
     override suspend fun saveTableWidth(
@@ -45,7 +45,7 @@ class TableDimensionRepositoryImpl(
             .dataStoreModule()
             .localDataStore()
             .value(tableExtraWidthDataStoreKey(dataSetUid, sectionUid, tableId))
-            .blockingSet(widthDpValue.toString())
+            .suspendSet(widthDpValue.toString())
     }
 
     override suspend fun resetTable(
@@ -57,7 +57,7 @@ class TableDimensionRepositoryImpl(
             .localDataStore()
             .byKey()
             .like(rowHeaderWidthDataStoreKey(dataSetUid, tableId, sectionUid))
-            .blockingGet()
+            .suspendGet()
             .forEach { keyValuePair ->
                 keyValuePair.key()?.let { key ->
                     clearKey(key)
@@ -69,7 +69,7 @@ class TableDimensionRepositoryImpl(
             .localDataStore()
             .byKey()
             .like(columnWidthDataStoreKeysForTable(dataSetUid, tableId, sectionUid))
-            .blockingGet()
+            .suspendGet()
             .forEach { keyValuePair ->
                 keyValuePair.key()?.let { key ->
                     clearKey(key)
@@ -80,7 +80,7 @@ class TableDimensionRepositoryImpl(
             .localDataStore()
             .byKey()
             .like(tableExtraWidthDataStoreKey(dataSetUid, sectionUid, tableId))
-            .blockingGet()
+            .suspendGet()
             .forEach { keyValuePair ->
                 keyValuePair.key()?.let { key ->
                     clearKey(key)
@@ -94,7 +94,7 @@ class TableDimensionRepositoryImpl(
             .localDataStore()
             .byKey()
             .like(tableExtraWidthForDataSet(dataSetUid, sectionUid))
-            .blockingGet()
+            .suspendGet()
             .mapNotNull {
                 val key = it.key()
                 val metadata = key?.split("_")
@@ -105,7 +105,7 @@ class TableDimensionRepositoryImpl(
                             .dataStoreModule()
                             .localDataStore()
                             .value(tableExtraWidthDataStoreKey(tableId, sectionUid, tableId))
-                            .blockingGet()
+                            .suspendGet()
                             ?.value()
                             ?.toFloatOrNull()
                     }
@@ -123,7 +123,7 @@ class TableDimensionRepositoryImpl(
             .localDataStore()
             .byKey()
             .like(rowHeaderWidthDataStoreKeyForDataSet(dataSetUid, sectionUid))
-            .blockingGet()
+            .suspendGet()
             .mapNotNull {
                 val key = it.key()
                 val metadata = key?.split("_")
@@ -134,7 +134,7 @@ class TableDimensionRepositoryImpl(
                             .dataStoreModule()
                             .localDataStore()
                             .value(rowHeaderWidthDataStoreKey(dataSetUid, tableId, sectionUid))
-                            .blockingGet()
+                            .suspendGet()
                             ?.value()
                             ?.toFloatOrNull()
                     }
@@ -156,7 +156,7 @@ class TableDimensionRepositoryImpl(
             columnWidthForDataSet(sectionUid)
         }
 
-    private fun columnWidthForTableModels(
+    private suspend fun columnWidthForTableModels(
         tableList: List<String>,
         sectionUid: String,
     ): Map<String, Map<Int, Float>>? {
@@ -168,7 +168,7 @@ class TableDimensionRepositoryImpl(
                         .localDataStore()
                         .byKey()
                         .like(columnWidthDataStoreKeysForTable(dataSetUid, tableId, sectionUid))
-                        .blockingGet()
+                        .suspendGet()
                         .mapNotNull {
                             val key = it.key()
                             val column = key?.split("_")?.lastOrNull()?.toInt()
@@ -185,14 +185,14 @@ class TableDimensionRepositoryImpl(
         return map.takeIf { it.isNotEmpty() }
     }
 
-    private fun columnWidthForDataSet(sectionUid: String): Map<String, Map<Int, Float>>? {
+    private suspend fun columnWidthForDataSet(sectionUid: String): Map<String, Map<Int, Float>>? {
         val tableLists =
             d2
                 .dataStoreModule()
                 .localDataStore()
                 .byKey()
                 .like(columnWidthDataStoreKeysForDataSet(dataSetUid, sectionUid))
-                .blockingGet()
+                .suspendGet()
                 .mapNotNull {
                     val key = it.key()
                     val metadata = key?.split("_")
@@ -202,11 +202,11 @@ class TableDimensionRepositoryImpl(
         return columnWidthForTableModels(tableLists, sectionUid)
     }
 
-    private fun clearKey(key: String) {
+    private suspend fun clearKey(key: String) {
         d2
             .dataStoreModule()
             .localDataStore()
             .value(key)
-            .blockingDeleteIfExist()
+            .suspendDeleteIfExist()
     }
 }

@@ -11,9 +11,12 @@ import org.dhis2.commons.resources.MetadataIconProvider
 import org.dhis2.commons.schedulers.SchedulerProvider
 import org.dhis2.commons.viewmodel.DispatcherProvider
 import org.dhis2.form.data.RulesUtilsProvider
+import org.dhis2.mobile.commons.coroutine.Dispatcher
+import org.dhis2.mobile.commons.error.DomainErrorMapper
 import org.dhis2.tracker.events.CreateEventUseCase
 import org.dhis2.tracker.events.CreateEventUseCaseRepositoryImpl
 import org.hisp.dhis.android.core.D2
+import org.koin.java.KoinJavaComponent.get
 
 @PerActivity
 @Subcomponent(modules = [ProgramStageSelectionModule::class])
@@ -73,7 +76,12 @@ class ProgramStageSelectionModule(
     fun provideCreateEventUseCaseRepository(
         d2: D2,
         dateUtils: DateUtils,
-    ) = CreateEventUseCaseRepositoryImpl(d2, dateUtils)
+    ) = CreateEventUseCaseRepositoryImpl(
+        d2 = d2,
+        dateUtils = dateUtils,
+        domainErrorMapper = get(DomainErrorMapper::class.java),
+        dispatcher = get(Dispatcher::class.java),
+    )
 
     @Provides
     @PerActivity

@@ -6,8 +6,12 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.withContext
 import org.dhis2.commons.filters.data.FilterPresenter
+import org.dhis2.mobile.commons.coroutine.Dispatcher
 import org.dhis2.mobile.commons.error.DomainErrorMapper
 import org.dhis2.mobile.commons.extensions.getTodayAsInstant
 import org.dhis2.mobile.commons.extensions.toKtxInstant
@@ -44,6 +48,7 @@ class SearchTrackedEntityRepositoryImpl(
     private val filterPresenter: FilterPresenter,
     private val profilePictureProvider: ProfilePictureProvider,
     private val domainErrorMapper: DomainErrorMapper,
+    private val dispatcher: Dispatcher,
 ) : SearchTrackedEntityRepository {
     private var trackedEntityInstanceQuery: TrackedEntitySearchCollectionRepository? = null
 
@@ -52,23 +57,27 @@ class SearchTrackedEntityRepositoryImpl(
         teType: String,
         dataId: String,
     ): Boolean =
-        d2
-            .trackedEntityModule()
-            .trackedEntityTypeAttributes()
-            .byTrackedEntityTypeUid()
-            .eq(teType)
-            .byTrackedEntityAttributeUid()
-            .eq(dataId)
-            .one()
-            .blockingExists()
+        withContext(dispatcher.io) {
+            d2
+                .trackedEntityModule()
+                .trackedEntityTypeAttributes()
+                .byTrackedEntityTypeUid()
+                .eq(teType)
+                .byTrackedEntityAttributeUid()
+                .eq(dataId)
+                .one()
+                .suspendExists()
+        }
 
     override suspend fun getTEAttribute(dataId: String): SearchTrackedEntityAttribute {
         val attribute =
-            d2
-                .trackedEntityModule()
-                .trackedEntityAttributes()
-                .uid(dataId)
-                .blockingGet()
+            withContext(dispatcher.io) {
+                d2
+                    .trackedEntityModule()
+                    .trackedEntityAttributes()
+                    .uid(dataId)
+                    .suspendGet()
+            }
         return SearchTrackedEntityAttribute(
             isUnique = attribute?.unique() == true,
             isOptionSet = (attribute?.optionSet() != null),
@@ -141,7 +150,6 @@ class SearchTrackedEntityRepositoryImpl(
         val query =
             pagerFlow
                 ?: throw IllegalStateException("TrackedEntityInstanceQuery is not initialized")
-        val displayOrgUnit = shouldDisplayOrgUnit(selectedProgram)
 
         // resultDataSource (Paging 2) wraps each row in Result.Success/Result.Failure instead of
         // throwing on a page-load error, so a failure can be reported per row instead of failing
@@ -152,35 +160,49 @@ class SearchTrackedEntityRepositoryImpl(
                 override fun create() = query.resultDataSource
             }.asPagingSourceFactory()
 
-        return Pager(
-            config = PagingConfig(pageSize = 10),
-            pagingSourceFactory = pagingSourceFactory,
-        ).flow.map { pagingData ->
-            pagingData.map { result ->
-                when (result) {
-                    is SdkResult.Success ->
-                        TrackedEntitySearchPagingItem.Item(
-                            mapItemToDomainResult(
-                                result.value,
-                                selectedProgram,
-                                hasStateFilters,
-                                displayOrgUnit,
-                                isOnline,
-                            ),
-                        )
+        // Read once per collection: every row of the result list shares it
+        val orgUnitDisplay = flow { emit(shouldDisplayOrgUnit(selectedProgram)) }
+        val pages =
+            Pager(
+                config = PagingConfig(pageSize = 10),
+                pagingSourceFactory = pagingSourceFactory,
+            ).flow
+        return pages
+            .combine(orgUnitDisplay) { pagingData, displayOrgUnit ->
+                pagingData.map { result ->
+                    when (result) {
+                        is SdkResult.Success ->
+                            TrackedEntitySearchPagingItem.Item(
+                                // Rows are mapped where the pages are collected, out of reach of flowOn
+                                withContext(dispatcher.io) {
+                                    mapItemToDomainResult(
+                                        result.value,
+                                        selectedProgram,
+                                        hasStateFilters,
+                                        displayOrgUnit,
+                                        isOnline,
+                                    )
+                                },
+                            )
 
-                    is SdkResult.Failure ->
-                        TrackedEntitySearchPagingItem.Error(
-                            domainErrorMapper.mapToDomainError(
-                                result.failure,
-                            ),
-                        )
+                        is SdkResult.Failure ->
+                            TrackedEntitySearchPagingItem.Error(
+                                domainErrorMapper.mapToDomainError(
+                                    result.failure,
+                                ),
+                            )
+                    }
                 }
-            }
-        }
+            }.flowOn(dispatcher.io)
     }
 
     override suspend fun fetchImmediateResults(
+        isOnline: Boolean,
+        hasStateFilters: Boolean,
+        selectedProgram: String?,
+    ): List<TrackedEntitySearchItemResult> = withContext(dispatcher.io) { immediateResults(isOnline, hasStateFilters, selectedProgram) }
+
+    private suspend fun immediateResults(
         isOnline: Boolean,
         hasStateFilters: Boolean,
         selectedProgram: String?,
@@ -188,10 +210,10 @@ class SearchTrackedEntityRepositoryImpl(
         // if the device is online and there are no state filters, we can use online cache
         val results =
             if (isOnline && !hasStateFilters) {
-                trackedEntityInstanceQuery?.offlineFirst()?.blockingGet()
+                trackedEntityInstanceQuery?.offlineFirst()?.suspendGet()
             } else {
                 // otherwise we use offline only
-                trackedEntityInstanceQuery?.offlineOnly()?.blockingGet()
+                trackedEntityInstanceQuery?.offlineOnly()?.suspendGet()
             }
         val displayOrgUnit = shouldDisplayOrgUnit(selectedProgram)
         return results?.map { item ->
@@ -199,7 +221,7 @@ class SearchTrackedEntityRepositoryImpl(
         } ?: throw IllegalStateException("TrackedEntityInstanceQuery is not initialized")
     }
 
-    private fun mapItemToDomainResult(
+    private suspend fun mapItemToDomainResult(
         item: TrackedEntitySearchItem,
         selectedProgram: String?,
         hasStateFilters: Boolean,
@@ -257,7 +279,7 @@ class SearchTrackedEntityRepositoryImpl(
         )
     }
 
-    private fun getEnrolledPrograms(enrollments: List<DomainEnrollment>): List<DomainProgram>? {
+    private suspend fun getEnrolledPrograms(enrollments: List<DomainEnrollment>): List<DomainProgram>? {
         val programUids =
             enrollments
                 .mapNotNull { it.program }
@@ -272,7 +294,7 @@ class SearchTrackedEntityRepositoryImpl(
                 .programs()
                 .byUid()
                 .`in`(programUids)
-                .blockingGet()
+                .suspendGet()
         if (programs.isEmpty()) {
             return null
         }
@@ -295,28 +317,28 @@ class SearchTrackedEntityRepositoryImpl(
         return enrolledPrograms.ifEmpty { null }
     }
 
-    private fun shouldDisplayOrgUnit(selectedProgram: String?): Boolean =
+    private suspend fun shouldDisplayOrgUnit(selectedProgram: String?): Boolean =
         if (selectedProgram != null) {
             d2
                 .organisationUnitModule()
                 .organisationUnits()
                 .byProgramUids(listOf(selectedProgram))
-                .blockingCount() > 1
+                .suspendCount() > 1
         } else {
             false
         }
 
-    private fun orgUnitName(orgUnit: String?): String? =
+    private suspend fun orgUnitName(orgUnit: String?): String? =
         orgUnit?.let {
             d2
                 .organisationUnitModule()
                 .organisationUnits()
                 .uid(it)
-                .blockingGet()
+                .suspendGet()
                 ?.displayName()
         }
 
-    private fun getRelationShips(
+    private suspend fun getRelationShips(
         teiUid: String,
         selectedProgram: String,
         teType: String,
@@ -361,13 +383,13 @@ class SearchTrackedEntityRepositoryImpl(
                             .trackedEntityModule()
                             .trackedEntityInstances()
                             .uid(fromTeiUid)
-                            .blockingGet()
+                            .suspendGet()
                     val toTei =
                         d2
                             .trackedEntityModule()
                             .trackedEntityInstances()
                             .uid(toTeiUid)
-                            .blockingGet()
+                            .suspendGet()
                     val fromAttributes: List<kotlin.Pair<String, String>> =
                         getTrackedEntityAttributesForRelationship(
                             fromTeiUid,
@@ -437,7 +459,7 @@ class SearchTrackedEntityRepositoryImpl(
         }
     }
 
-    private fun getTrackedEntityAttributesForRelationship(
+    private suspend fun getTrackedEntityAttributesForRelationship(
         uid: String?,
         selectedProgram: String,
         teType: String,
@@ -450,7 +472,7 @@ class SearchTrackedEntityRepositoryImpl(
                 .eq(uid)
                 .byTrackedEntityAttribute()
                 .`in`(getProgramTrackedEntityAttributeUids(selectedProgram))
-                .blockingGet()
+                .suspendGet()
         return attributeValues.ifEmpty {
             d2
                 .trackedEntityModule()
@@ -459,11 +481,11 @@ class SearchTrackedEntityRepositoryImpl(
                 .eq(uid)
                 .byTrackedEntityAttribute()
                 .`in`(getTeTypeTrackedEntityAttributeUids(teType))
-                .blockingGet()
+                .suspendGet()
         }
     }
 
-    private fun getProgramTrackedEntityAttributeUids(selectedProgram: String): List<String> =
+    private suspend fun getProgramTrackedEntityAttributeUids(selectedProgram: String): List<String> =
         d2
             .programModule()
             .programTrackedEntityAttributes()
@@ -472,10 +494,10 @@ class SearchTrackedEntityRepositoryImpl(
             .byDisplayInList()
             .isTrue
             .orderBySortOrder(RepositoryScope.OrderByDirection.ASC)
-            .blockingGet()
+            .suspendGet()
             .map { it.uid() }
 
-    private fun getTeTypeTrackedEntityAttributeUids(teTypeUid: String): List<String> =
+    private suspend fun getTeTypeTrackedEntityAttributeUids(teTypeUid: String): List<String> =
         d2
             .trackedEntityModule()
             .trackedEntityTypeAttributes()
@@ -483,12 +505,12 @@ class SearchTrackedEntityRepositoryImpl(
             .eq(teTypeUid)
             .byDisplayInList()
             .isTrue
-            .blockingGet()
+            .suspendGet()
             .mapNotNull {
                 it.trackedEntityAttribute()?.uid()
             }
 
-    private fun getTeiEnrollments(teiUid: String): List<DomainEnrollment> {
+    private suspend fun getTeiEnrollments(teiUid: String): List<DomainEnrollment> {
         val enrollments =
             d2
                 .enrollmentModule()
@@ -498,7 +520,7 @@ class SearchTrackedEntityRepositoryImpl(
                 .byDeleted()
                 .eq(false)
                 .orderByEnrollmentDate(RepositoryScope.OrderByDirection.DESC)
-                .blockingGet()
+                .suspendGet()
         return enrollments.map { it.toDomainEnrollment() }
     }
 
@@ -512,7 +534,7 @@ class SearchTrackedEntityRepositoryImpl(
      *
      * Uses kotlinx.datetime exclusively for date comparison (no java.util.Date operations)
      */
-    private fun getOverdueDate(
+    private suspend fun getOverdueDate(
         enrollments: List<DomainEnrollment>,
         selectedProgram: String?,
     ): Instant? {
@@ -550,12 +572,12 @@ class SearchTrackedEntityRepositoryImpl(
         val overdueEvents =
             overdueEventsQuery
                 .orderByDueDate(RepositoryScope.OrderByDirection.DESC)
-                .blockingGet()
+                .suspendGet()
 
         val scheduledEvents =
             scheduledEventsQuery
                 .orderByDueDate(RepositoryScope.OrderByDirection.DESC)
-                .blockingGet()
+                .suspendGet()
 
         // Get today's date using kotlinx.datetime (non-deprecated way)
         val today = getTodayAsInstant()
@@ -592,7 +614,7 @@ class SearchTrackedEntityRepositoryImpl(
             .maxOrNull()
     }
 
-    private fun getDatabaseTei(item: TrackedEntitySearchItem): TrackedEntityInstance {
+    private suspend fun getDatabaseTei(item: TrackedEntitySearchItem): TrackedEntityInstance {
         val teiFromItem = toTrackedEntityInstance(item)
 
         return if (item.isOnline) {
@@ -600,13 +622,13 @@ class SearchTrackedEntityRepositoryImpl(
                 .trackedEntityModule()
                 .trackedEntityInstances()
                 .uid(item.uid())
-                .blockingGet() ?: teiFromItem
+                .suspendGet() ?: teiFromItem
         } else {
             teiFromItem
         }
     }
 
-    private fun getSelectedEnrollment(
+    private suspend fun getSelectedEnrollment(
         dbTei: TrackedEntityInstance?,
         selectedProgram: String?,
     ): DomainEnrollment? {
@@ -627,7 +649,7 @@ class SearchTrackedEntityRepositoryImpl(
             val enrollmentsInProgram =
                 enrollmentRepository
                     .orderByEnrollmentDate(RepositoryScope.OrderByDirection.DESC)
-                    .blockingGet()
+                    .suspendGet()
             if (selectedProgram != null && enrollmentsInProgram.isNotEmpty()) {
                 selectedEnrollment =
                     enrollmentsInProgram
