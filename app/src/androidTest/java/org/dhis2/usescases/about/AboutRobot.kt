@@ -32,9 +32,9 @@ fun aboutRobot(
 }
 
 /**
- * Each About section is a design system ListCard. The card is clickable, so in the merged tree it
- * holds the text of its title and key-value rows; the link rows inside it are only reachable by
- * tag in the unmerged tree.
+ * Each About section is a design system InfoCard. The card is not clickable, so it does not merge
+ * its children: its title, key-value rows and link rows are separate nodes under the card's tag,
+ * checked in the unmerged tree.
  */
 class AboutRobot(
     private val composeTestRule: ComposeContentTestRule,
@@ -94,17 +94,17 @@ class AboutRobot(
         checkLinkShows(ABOUT_COMMUNITY_OF_PRACTICE_ITEM_TAG, "DHIS2 Community of Practice · Mobile")
     }
 
-    /** Scrolls the card into view and checks its merged text contains each of [texts]. */
+    /** Scrolls the card into view and checks each of [texts] is in one of its child nodes. */
     private fun checkCardShows(
         cardTag: String,
         vararg texts: String,
     ) {
         val card =
             composeTestRule
-                .onNodeWithTag(cardTag)
+                .onNodeWithTag(cardTag, useUnmergedTree = true)
                 .performScrollTo()
                 .assertIsDisplayed()
-        texts.forEach { card.assert(hasText(it, substring = true)) }
+        texts.forEach { card.assert(hasAnyDescendant(hasText(it, substring = true))) }
     }
 
     /** Scrolls the link row into view and checks one of its texts contains [text]. */
