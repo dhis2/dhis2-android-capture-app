@@ -24,14 +24,14 @@ class CustomFormRepositoryImpl(
                         .dataSetModule()
                         .dataSets()
                         .uid(dataSetUid)
-                        .blockingGet()
+                        .suspendGet()
                 if (dataSet?.formType() != FormType.CUSTOM) return@withDomainErrors null
                 dataSet.dataEntryForm()?.uid()?.let {
                     d2
                         .dataEntryFormModule()
                         .dataEntryForms()
                         .uid(it)
-                        .blockingGet()
+                        .suspendGet()
                         ?.htmlCode()
                         .orEmpty()
                 } ?: ""
@@ -48,7 +48,7 @@ class CustomFormRepositoryImpl(
                 d2
                     .userModule()
                     .accountManager()
-                    .getCurrentAccount()
+                    .suspendGetCurrentAccount()
                     ?.serverUrl()
                     ?.startsWith("https://", ignoreCase = true) == true
             }
