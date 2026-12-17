@@ -113,4 +113,14 @@ jobs:
       - name: Create pull request
         run: gh pr create -B develop -H "$DEVELOPMENT_BRANCH" --title "Merge $DEVELOPMENT_BRANCH into develop" --body 'Created by Github action'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Bot token: a PR opened with GITHUB_TOKEN triggers no workflows, so CI would not run on it.
+          GH_TOKEN: ${{ secrets.DHIS2_BOT_GITHUB_TOKEN }}
+
+  # Release candidates are built with --dependency-verification strict: open the metadata
+  # refresh PR against the new release branch before the first one is built.
+  refresh_metadata:
+    needs: create_branch
+    uses: ./.github/workflows/refresh-dependency-metadata.yml
+    with:
+      branch: 'release/${{ inputs.release_version_name }}'
+    secrets: inherit

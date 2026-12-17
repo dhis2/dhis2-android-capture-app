@@ -84,8 +84,9 @@ android {
             }
             storePassword = System.getenv("TRAINING_STORE_PASSWORD")
         }
-        val customKeystorePath = System.getenv("DEBUG_KEYSTORE_PATH")
-        if (customKeystorePath != null ) {
+        // Blank when CI skips the keystore decode (e.g. Dependabot runs): keep the default debug key.
+        val customKeystorePath = System.getenv("DEBUG_KEYSTORE_PATH")?.takeUnless { it.isBlank() }
+        if (customKeystorePath != null) {
             getByName("debug") {
                 keyAlias = System.getenv("DEBUG_KEYSTORE_ALIAS")
                 keyPassword = System.getenv("DEBUG_KEY_PASS")

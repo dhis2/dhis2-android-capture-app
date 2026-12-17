@@ -20,6 +20,9 @@ on:
 jobs:
   deployment_job:
     runs-on: ubuntu-latest
+    env:
+      # Dependabot runs get no debug keystore secret; the build then signs with the default debug key.
+      HAS_DEBUG_KEYSTORE: ${{ secrets.DEBUG_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -44,6 +47,7 @@ jobs:
 
       - name: Decode Keystore
         id: decode_keystore
+        if: env.HAS_DEBUG_KEYSTORE == 'true'
         uses: timheuer/base64-to-file@dfa5a5dd38803cb4f5c3a081eeb28e8362d43e9c
         with:
           fileName: 'debug.keystore'

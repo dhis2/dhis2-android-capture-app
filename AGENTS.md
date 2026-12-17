@@ -112,8 +112,11 @@ metrics, UI test planning) live in `.claude/skills/<name>/SKILL.md`, each descri
   `fix: [ANDROAPP-1234] short description`. No AI or tool attribution in commits or PRs.
 - PRs are limited to 400 changed lines (`scripts/check_pr_size.sh`); `/open-pr` splits larger
   work into stacked PRs.
-- Dependency changes: a bot commits regenerated `gradle/verification-metadata.xml` to your branch
-  (`verify-dependency-metadata.yml`); pull before pushing again.
+- Dependency changes: don't regenerate `gradle/verification-metadata.xml` in your PR. Only release
+  builds verify it (strict); `refresh-dependency-metadata.yml` opens a bot PR with the new checksums,
+  nightly for `develop` and open `release/*` branches and at release start, and commits them to
+  `tmp_release` at release finish. If a release build fails verification, run it by hand:
+  `gh workflow run refresh-dependency-metadata.yml -f branch=<branch>`.
 
 ---
 
