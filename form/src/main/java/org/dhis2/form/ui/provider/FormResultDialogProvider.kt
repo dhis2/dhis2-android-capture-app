@@ -37,16 +37,20 @@ class FormResultDialogProvider(
                 canComplete,
                 onCompleteMessage,
             )
+        val hasIncompleteCategoryCombo =
+            emptyMandatoryFields.containsValue(EventRepository.EVENT_CATEGORY_COMBO_SECTION_UID)
         val dialogType =
             getDialogType(
                 errorFields,
                 emptyMandatoryFields,
                 warningFields,
                 onCompleteMessages,
+                hasIncompleteCategoryCombo,
             )
         val showSkipButton =
             when {
                 dialogType == DialogType.WARNING || dialogType == DialogType.SUCCESSFUL -> true
+                hasIncompleteCategoryCombo -> false
                 eventState != EventStatus.ACTIVE -> false
                 else ->
                     canSkipErrorFix(
@@ -233,10 +237,11 @@ class FormResultDialogProvider(
         mandatoryFields: Map<String, String>,
         warningFields: List<FieldWithIssue>,
         onCompleteFields: List<FieldWithIssue>,
+        hasIncompleteCategoryCombo: Boolean,
     ) = when {
         onCompleteFields.any { it.issueType == IssueType.ERROR_ON_COMPLETE } ->
             DialogType.COMPLETE_ERROR
-        errorFields.isNotEmpty() -> DialogType.ERROR
+        errorFields.isNotEmpty() || hasIncompleteCategoryCombo -> DialogType.ERROR
         mandatoryFields.isNotEmpty() -> DialogType.MANDATORY
         warningFields.isNotEmpty() ||
             onCompleteFields.any { it.issueType == IssueType.WARNING_ON_COMPLETE } ->

@@ -4,12 +4,14 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import org.dhis2.commons.dialogs.bottomsheet.DialogButtonStyle
 import org.dhis2.commons.dialogs.bottomsheet.IssueType
 import org.dhis2.form.R
+import org.dhis2.form.data.EventRepository
 import org.dhis2.form.data.EventResultDetails
 import org.dhis2.form.data.MissingMandatoryResult
 import org.dhis2.form.data.SuccessfulResult
 import org.dhis2.form.model.EventMode
 import org.hisp.dhis.android.core.common.ValidationStrategy
 import org.hisp.dhis.android.core.event.EventStatus
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -25,6 +27,7 @@ class FormResultDialogProviderTest {
             on { provideNotSavedText() } doReturn "not_saved"
             on { provideSavedText() } doReturn "saved"
             on { provideErrorInfo() } doReturn "missing_error_fields_events"
+            on { provideErrorWithDiscard() } doReturn "missing_error_fields_discard"
             on { provideMandatoryInfo() } doReturn "missing_mandatory_fields_events"
             on { provideMandatoryField() } doReturn "field_is_mandatory"
             on { provideWarningInfo() } doReturn "missing_warning_fields_events"
@@ -246,5 +249,66 @@ class FormResultDialogProviderTest {
             )
         assertTrue(validationStrategyOnCompleteModel.first.mainButton == DialogButtonStyle.MainButton(R.string.review))
         assertTrue(validationStrategyOnCompleteModel.first.secondaryButton == DialogButtonStyle.SecondaryButton(R.string.not_now))
+    }
+
+    @Test
+    fun `Should not save an existing event with an incomplete category combo`() {
+        val (model, fieldsWithIssues) = categoryComboDialog(allowDiscard = false)
+
+        assertEquals("not_saved", model.title)
+        assertEquals("missing_error_fields_events", model.message)
+        assertEquals(DialogButtonStyle.MainButton(R.string.review), model.mainButton)
+        assertEquals(null, model.secondaryButton)
+        assertEquals(listOf(CATEGORY_COMBO_LABEL), fieldsWithIssues.map { it.fieldName })
+    }
+
+    @Test
+    fun `Should offer to discard the changes of an event with an incomplete category combo when leaving`() {
+        val (model, _) = categoryComboDialog(allowDiscard = true)
+
+        assertEquals("not_saved", model.title)
+        assertEquals("missing_error_fields_discard", model.message)
+        assertTrue(model.secondaryButton is DialogButtonStyle.DiscardButton)
+    }
+
+    @Test
+    fun `Should not save a new event with an incomplete category combo`() {
+        val (model, _) = categoryComboDialog(allowDiscard = false, eventMode = EventMode.NEW)
+
+        assertEquals("not_saved", model.title)
+        assertEquals(null, model.secondaryButton)
+    }
+
+    private fun categoryComboDialog(
+        allowDiscard: Boolean,
+        eventMode: EventMode = EventMode.CHECK,
+    ) = MissingMandatoryResult(
+        mandatoryFields = mapOf(CATEGORY_COMBO_LABEL to EventRepository.EVENT_CATEGORY_COMBO_SECTION_UID),
+        errorFields = emptyList(),
+        warningFields = emptyList(),
+        canComplete = true,
+        onCompleteMessage = null,
+        allowDiscard = allowDiscard,
+        eventResultDetails =
+            EventResultDetails(
+                eventStatus = EventStatus.ACTIVE,
+                eventMode = eventMode,
+                validationStrategy = ValidationStrategy.ON_COMPLETE,
+            ),
+    ).let { result ->
+        formResultDialogProvider.invoke(
+            canComplete = result.canComplete,
+            onCompleteMessage = result.onCompleteMessage,
+            errorFields = result.errorFields,
+            emptyMandatoryFields = result.mandatoryFields,
+            warningFields = result.warningFields,
+            eventMode = eventMode,
+            eventState = EventStatus.ACTIVE,
+            result = result,
+        )
+    }
+
+    private companion object {
+        const val CATEGORY_COMBO_LABEL = "Case type x Funding"
     }
 }
