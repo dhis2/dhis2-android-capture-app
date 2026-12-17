@@ -376,9 +376,9 @@ class LoginRepositoryImpl(
                     systemInfo?.version() ?: "",
                 )
                 crashReportController.init()
-                crashReportController.trackServer(
-                    systemInfo?.version(),
-                )
+                crashReportController.trackServer(systemInfo?.version())
+            } else {
+                crashReportController.close()
             }
         }
     }

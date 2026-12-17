@@ -428,6 +428,12 @@ sentry {
         sentryVersion.set(libs.versions.sentry)
     }
 
+    // Crash reports only: no bytecode instrumentation, so no database, file, network or Compose
+    // spans and no Logcat breadcrumbs, which can carry data values.
+    tracingInstrumentation {
+        enabled.set(false)
+    }
+
     // Disabled to avoid uploading source code to Sentry; rely on ProGuard/R8 mappings instead.
     includeSourceContext.set(false)
 

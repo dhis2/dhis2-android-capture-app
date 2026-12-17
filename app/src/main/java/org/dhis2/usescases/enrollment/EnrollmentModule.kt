@@ -36,7 +36,6 @@ import org.dhis2.mobile.commons.customintents.CustomIntentRepository
 import org.dhis2.mobile.commons.customintents.CustomIntentRepositoryImpl
 import org.dhis2.mobile.commons.network.NetworkStatusProvider
 import org.dhis2.mobile.commons.providers.CustomLabelProvider
-import org.dhis2.mobile.commons.reporting.CrashReportController
 import org.dhis2.usescases.teiDashboard.TeiAttributesProvider
 import org.dhis2.utils.analytics.AnalyticsHelper
 import org.hisp.dhis.android.core.D2
@@ -182,7 +181,6 @@ class EnrollmentModule(
     fun valueStore(
         d2: D2,
         enrollmentRepository: EnrollmentObjectRepository,
-        crashReportController: CrashReportController,
         searchTEIRepository: SearchTEIRepository,
         resourceManager: ResourceManager,
         networkStatusProvider: NetworkStatusProvider,
@@ -193,7 +191,6 @@ class EnrollmentModule(
             enrollmentRepository.blockingGet()?.trackedEntityInstance()!!,
             EntryMode.ATTR,
             DhisEnrollmentUtils(d2),
-            crashReportController,
             searchTEIRepository,
             resourceManager,
             networkStatusProvider,
@@ -202,10 +199,7 @@ class EnrollmentModule(
 
     @Provides
     @PerActivity
-    internal fun searchRepository(
-        d2: D2,
-        crashController: CrashReportController,
-    ): SearchTEIRepository = SearchTEIRepositoryImpl(d2, DhisEnrollmentUtils(d2), crashController)
+    internal fun searchRepository(d2: D2): SearchTEIRepository = SearchTEIRepositoryImpl(d2, DhisEnrollmentUtils(d2))
 
     @Provides
     @PerActivity
