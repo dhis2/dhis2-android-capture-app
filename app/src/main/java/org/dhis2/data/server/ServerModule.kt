@@ -11,7 +11,6 @@ import dhis2.org.analytics.charts.domain.GetEnrollmentAnalyticsUseCase
 import io.ktor.client.plugins.api.ClientPlugin
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
-import okhttp3.Interceptor
 import org.dhis2.BuildConfig
 import org.dhis2.R
 import org.dhis2.bindings.app
@@ -193,36 +192,36 @@ class ServerModule {
                 .connectTimeoutInSeconds(10 * 60)
                 .readTimeoutInSeconds(10 * 60)
                 .networkPlugins(networkPlugins(context))
-                .interceptors(developmentInterceptors())
                 .writeTimeoutInSeconds(10 * 60)
                 .context(context)
                 .build()
 
-        /** Installed by the SDK in this order, after its own plugins. */
+        /**
+         * Installed by the SDK in this order, after its own plugins: the session expiry tool
+         * spoils a request before the analytics one sees how the server answered it.
+         */
         private fun networkPlugins(context: Context): List<NetworkPlugin<Any, Any>> =
-            listOf(
-                AnalyticsPlugin(
-                    AnalyticsHelper(context.app().appComponent().matomoController()),
-                    // Built before Koin starts, so it cannot take the injected Dispatcher
-                    scope = CoroutineScope(SupervisorJob() + Dispatcher().io),
-                ).instance.asNetworkPlugin(),
-            )
+            buildList {
+                if (BuildConfig.DEBUG) {
+                    add(
+                        ForceSessionExpiryPlugin(
+                            isArmed = { ForcedSessionExpiry.isArmed },
+                            disarm = ForcedSessionExpiry::disarm,
+                        ).instance.asNetworkPlugin(),
+                    )
+                }
+                add(
+                    AnalyticsPlugin(
+                        AnalyticsHelper(context.app().appComponent().matomoController()),
+                        // Built before Koin starts, so it cannot take the injected Dispatcher
+                        scope = CoroutineScope(SupervisorJob() + Dispatcher().io),
+                    ).instance.asNetworkPlugin(),
+                )
+            }
 
         // The SDK takes its plugins type-erased and installs each one with its own configuration
         @Suppress("UNCHECKED_CAST")
         private fun ClientPlugin<Unit>.asNetworkPlugin(): NetworkPlugin<Any, Any> = NetworkPlugin(this) as NetworkPlugin<Any, Any>
-
-        private fun developmentInterceptors(): List<Interceptor> =
-            if (BuildConfig.DEBUG) {
-                listOf(
-                    ForceSessionExpiryInterceptor(
-                        isArmed = { ForcedSessionExpiry.isArmed },
-                        disarm = ForcedSessionExpiry::disarm,
-                    ),
-                )
-            } else {
-                emptyList()
-            }
     }
 
     @Provides
