@@ -15,6 +15,7 @@ import org.dhis2.mobile.aggregates.domain.RunValidationRules
 import org.dhis2.mobile.aggregates.domain.SetDataValue
 import org.dhis2.mobile.aggregates.domain.UploadFile
 import org.dhis2.mobile.aggregates.model.DataSetInstanceParameters
+import org.dhis2.mobile.aggregates.ui.body.CustomFormBodyProvider
 import org.dhis2.mobile.aggregates.ui.body.DataSetInstanceBodyProvider
 import org.dhis2.mobile.aggregates.ui.dispatcher.Dispatcher
 import org.dhis2.mobile.aggregates.ui.provider.DataSetModalDialogProvider
@@ -23,6 +24,8 @@ import org.dhis2.mobile.aggregates.ui.states.mapper.InputDataUiStateMapper
 import org.dhis2.mobile.aggregates.ui.viewModel.DataSetTableViewModel
 import org.dhis2.mobile.commons.input.UiActionHandler
 import org.dhis2.mobile.commons.providers.FieldErrorMessageProvider
+import org.dhis2.mobile.extensibility.host.di.extensionHostModule
+import org.dhis2.mobile.extensibility.host.renderer.CustomFormRenderer
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModel
@@ -265,5 +268,12 @@ internal expect val platformModule: Module
 
 val aggregatesModule =
     module {
-        includes(featureModule, platformModule)
+        includes(featureModule, platformModule, extensionHostModule)
+        // Custom forms need a renderer (the WebView runtime); without one every data set keeps the
+        // native form, and ResolveCustomForm, which needs the renderer, is never built.
+        factory<DataSetInstanceBodyProvider> {
+            getOrNull<CustomFormRenderer>()?.let { renderer ->
+                CustomFormBodyProvider(resolveCustomForm = get(), renderer = renderer, reporter = get())
+            } ?: DataSetInstanceBodyProvider { null }
+        }
     }

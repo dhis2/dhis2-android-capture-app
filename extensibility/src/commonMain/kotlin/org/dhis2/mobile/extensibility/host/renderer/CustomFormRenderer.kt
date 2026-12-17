@@ -11,7 +11,8 @@ import org.dhis2.mobile.extensibility.host.domain.model.FailureReason
  * only knows this contract, so it can be tested with a fake.
  *
  * `saveValue` is the only way to write: it is the data set screen's own save, and returns null
- * when saved or the message to show.
+ * when saved or the message to show. `openInput` opens the data set screen's own input for a field;
+ * a value saved there changes `valuesKey`, and the form re-reads its values without reloading.
  *
  * `onFailed` is for a form that does not finish loading or whose WebView crashes. A script error
  * after the form has loaded is reported by the renderer and the form stays.
@@ -27,6 +28,7 @@ interface CustomFormRenderer {
         contentPadding: PaddingValues,
         editable: Boolean,
         reloadKey: Int,
+        valuesKey: Int,
         saveValue: suspend (dataElementUid: String, categoryOptionComboUid: String, value: String?) -> String?,
         openInput: (dataElementUid: String, categoryOptionComboUid: String, fieldOrder: List<Pair<String, String>>) -> Unit,
         onFailed: (FailureReason) -> Unit,
