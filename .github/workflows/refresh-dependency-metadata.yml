@@ -1,0 +1,219 @@
+name: Refresh Dependency Metadata
+
+# Keeps gradle/verification-metadata.xml in step with the dependencies of a long-lived branch.
+# Release builds verify with --dependency-verification strict against that file; nothing else
+# verifies (gradle.properties turns verification off), so the file only has to be current by the
+# time a release candidate is built.
+#
+# Runs in the base repository with Actions secrets and never on PR code: Dependabot and fork PRs
+# need no keystore or bot token. When the file changed it opens (or updates) one bot PR per target
+# branch; an open PR that is no longer needed is closed. A caller that owns an unprotected
+# auxiliary branch (Release finish) can pass commit_to_branch to commit there directly instead.
+#
+# The nightly run refreshes develop and every release/* branch not yet merged into main.
+# The schedule and manual runs only work from the default branch (main), so this file has to
+# exist there too.
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 'Branch to refresh (develop, release/x.y.z or main)'
+        required: true
+        default: 'develop'
+        type: string
+  workflow_call:
+    inputs:
+      branch:
+        description: 'Branch to refresh'
+        required: true
+        type: string
+      commit_to_branch:
+        description: 'Commit to the branch itself instead of opening a PR (unprotected branches only)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  branches:
+    runs-on: ubuntu-latest
+    outputs:
+      branches: ${{ steps.list.outputs.branches }}
+    steps:
+      - name: List the branches to refresh
+        id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_BRANCH: ${{ inputs.branch }}
+        run: |
+          if [ -n "$INPUT_BRANCH" ]; then
+            branches=("$INPUT_BRANCH")
+          else
+            branches=(develop)
+            # Release branches still in progress: those with commits that main doesn't have.
+            while read -r branch; do
+              ahead=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$branch" --jq '.ahead_by')
+              if [ "$ahead" -gt 0 ]; then
+                branches+=("$branch")
+              fi
+            done < <(gh api --paginate "repos/$GITHUB_REPOSITORY/branches?per_page=100" \
+              --jq '.[].name | select(startswith("release/"))')
+          fi
+          echo "branches=$(printf '%s\n' "${branches[@]}" | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
+          printf 'Refreshing: %s\n' "${branches[*]}"
+
+  refresh-dependency-metadata:
+    needs: branches
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: ${{ fromJSON(needs.branches.outputs.branches) }}
+    env:
+      TARGET_BRANCH: ${{ matrix.branch }}
+      REFRESH_BRANCH: chore/dependency-metadata/${{ matrix.branch }}
+    concurrency:
+      group: refresh-dependency-metadata-${{ matrix.branch }}
+      cancel-in-progress: true
+
+    steps:
+      - name: Checkout target branch
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ env.TARGET_BRANCH }}
+          persist-credentials: false
+
+      - name: Set Up JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Change wrapper permissions
+        run: chmod +x ./gradlew
+
+      - name: Decode Keystore
+        id: decode_keystore
+        uses: timheuer/base64-to-file@dfa5a5dd38803cb4f5c3a081eeb28e8362d43e9c
+        with:
+          fileName: 'dhis_keystore.jks'
+          encodedString: ${{ secrets.KEYSTORE }}
+
+      - name: Decode Training Keystore
+        id: decode_training_keystore
+        uses: timheuer/base64-to-file@dfa5a5dd38803cb4f5c3a081eeb28e8362d43e9c
+        with:
+          fileName: 'dhis_training_keystore.jks'
+          encodedString: ${{ secrets.TRAINING_KEYSTORE_BASE64 }}
+
+      - name: Regenerate verification metadata
+        env:
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SIGNING_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          SIGNING_KEYSTORE_PATH: ${{ steps.decode_keystore.outputs.filePath }}
+          TRAINING_KEY_ALIAS: ${{ secrets.TRAINING_KEY_ALIAS }}
+          TRAINING_KEY_PASSWORD: ${{ secrets.TRAINING_KEY_PASSWORD }}
+          TRAINING_STORE_PASSWORD: ${{ secrets.TRAINING_STORE_PASSWORD }}
+          TRAINING_STORE_FILE: ${{ steps.decode_training_keystore.outputs.filePath }}
+        run: |
+          ./gradlew --write-verification-metadata sha256 --no-daemon \
+            help \
+            app:assembleDhis2Release \
+            app:assembleDhis2PlayServicesRelease \
+            app:assembleDhis2TrainingRelease
+
+      - name: Check if metadata changed
+        id: check-diff
+        run: |
+          echo "repo_name=${GITHUB_REPOSITORY#*/}" >> "$GITHUB_OUTPUT"
+          if git diff --quiet gradle/verification-metadata.xml; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "✅ verification-metadata.xml is up to date on $TARGET_BRANCH."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Close a refresh PR that is no longer needed
+        if: steps.check-diff.outputs.changed == 'false' && !inputs.commit_to_branch
+        env:
+          GH_TOKEN: ${{ secrets.DHIS2_BOT_GITHUB_TOKEN }}
+        run: |
+          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$REFRESH_BRANCH" --base "$TARGET_BRANCH" \
+            --state open --json number --jq '.[0].number // empty')
+          if [ -n "$pr" ]; then
+            gh pr close "$pr" --repo "$GITHUB_REPOSITORY" --delete-branch \
+              --comment "$TARGET_BRANCH already has up-to-date verification metadata."
+          fi
+
+      # An open refresh PR keeps its branch: moving its head to the target tip, even for a moment,
+      # would leave the PR without changes and GitHub could close it. Only refresh PRs change this
+      # file, so committing the regenerated file on top of the existing branch is safe.
+      - name: Find the open refresh PR
+        id: open-pr
+        if: steps.check-diff.outputs.changed == 'true' && !inputs.commit_to_branch
+        env:
+          GH_TOKEN: ${{ secrets.DHIS2_BOT_GITHUB_TOKEN }}
+        run: |
+          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$REFRESH_BRANCH" --base "$TARGET_BRANCH" \
+            --state open --json url --jq '.[0].url // empty')
+          echo "url=$pr" >> "$GITHUB_OUTPUT"
+          if [ -z "$pr" ]; then
+            echo "up_to_date=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          gh api -H "Accept: application/vnd.github.raw" \
+            "repos/$GITHUB_REPOSITORY/contents/gradle/verification-metadata.xml?ref=$REFRESH_BRANCH" \
+            > "$RUNNER_TEMP/open-pr-metadata.xml"
+          if cmp -s "$RUNNER_TEMP/open-pr-metadata.xml" gradle/verification-metadata.xml; then
+            echo "up_to_date=true" >> "$GITHUB_OUTPUT"
+            echo "$pr already has these checksums."
+          else
+            echo "up_to_date=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The commit is created through the API on top of the branch head, so a new refresh branch
+      # must point at the commit this job built.
+      - name: Point the refresh branch at the target head
+        if: steps.check-diff.outputs.changed == 'true' && !inputs.commit_to_branch && steps.open-pr.outputs.url == ''
+        env:
+          GH_TOKEN: ${{ secrets.DHIS2_BOT_GITHUB_TOKEN }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$REFRESH_BRANCH" > /dev/null 2>&1; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/$REFRESH_BRANCH" \
+              -f sha="$sha" -F force=true > /dev/null
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f ref="refs/heads/$REFRESH_BRANCH" -f sha="$sha" > /dev/null
+          fi
+
+      # API commits are signed by GitHub, which the "Require signed commits" ruleset needs.
+      - name: Commit updated metadata
+        if: steps.check-diff.outputs.changed == 'true' && steps.open-pr.outputs.up_to_date != 'true'
+        uses: flex-development/gh-commit@177be4b5bca1b102400ca7220932d9ff7980fddb
+        with:
+          message: 'chore: update dependency verification metadata'
+          files: gradle/verification-metadata.xml
+          ref: ${{ inputs.commit_to_branch && env.TARGET_BRANCH || env.REFRESH_BRANCH }}
+          repo: ${{ steps.check-diff.outputs.repo_name }}
+          token: ${{ secrets.DHIS2_BOT_GITHUB_TOKEN }}
+
+      # Opened with the bot token: a PR opened with GITHUB_TOKEN triggers no workflows, so its
+      # required checks would never run.
+      - name: Open the refresh PR
+        if: steps.check-diff.outputs.changed == 'true' && !inputs.commit_to_branch && steps.open-pr.outputs.url == ''
+        env:
+          GH_TOKEN: ${{ secrets.DHIS2_BOT_GITHUB_TOKEN }}
+        run: |
+          gh pr create --repo "$GITHUB_REPOSITORY" --base "$TARGET_BRANCH" --head "$REFRESH_BRANCH" \
+            --title "chore: update dependency verification metadata ($TARGET_BRANCH)" \
+            --body "Regenerated \`gradle/verification-metadata.xml\` for \`$TARGET_BRANCH\` (run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}). Release builds verify against this file with \`--dependency-verification strict\`. Created by the Refresh Dependency Metadata workflow."
