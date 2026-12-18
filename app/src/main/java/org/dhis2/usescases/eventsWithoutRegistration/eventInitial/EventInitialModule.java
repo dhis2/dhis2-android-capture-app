@@ -111,7 +111,8 @@ public class EventInitialModule {
         if (eventUid == null) return null;
         return new RuleEngineHelper(
                 new EvaluationType.Event(eventUid),
-                new org.dhis2.mobileProgramRules.RulesRepository(d2)
+                new org.dhis2.mobileProgramRules.RulesRepository(d2),
+                false
         );
     }
 }
