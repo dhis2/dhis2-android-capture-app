@@ -160,7 +160,7 @@ class PreferenceProviderImpl internal constructor(
         saveAsJson(BIOMETRIC_CREDENTIALS, ciphertextWrapper)
     }
 
-    /** Credentials an obfuscated release build stored (`{"a":…,"b":…}`) can't be read: they give null. */
+    /** Credentials that can't be read give null; the keys old release builds stored are read by [CiphertextWrapper]. */
     override fun getBiometricCredentials(): CiphertextWrapper? =
         try {
             getObjectFromJson<CiphertextWrapper?>(BIOMETRIC_CREDENTIALS, null)

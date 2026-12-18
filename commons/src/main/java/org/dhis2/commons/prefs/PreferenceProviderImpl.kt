@@ -164,7 +164,7 @@ open class PreferenceProviderImpl(
         setValue(BIOMETRIC_CREDENTIALS, appJson.encodeToString(ciphertextWrapper))
     }
 
-    /** Credentials an obfuscated release build stored (`{"a":…,"b":…}`) can't be read: they give null. */
+    /** Credentials that can't be read give null; the keys old release builds stored are read by [CiphertextWrapper]. */
     override fun getBiometricCredentials(): CiphertextWrapper? =
         try {
             getString(BIOMETRIC_CREDENTIALS, null)?.let { appJson.decodeFromString<CiphertextWrapper>(it) }
