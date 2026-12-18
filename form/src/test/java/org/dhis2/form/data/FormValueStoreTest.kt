@@ -1712,6 +1712,101 @@ class FormValueStoreTest {
             assertTrue(selections.isEmpty())
         }
 
+    @Test
+    fun `should restore the cleared attribute option combo with the date and org unit the event had`() =
+        runTest {
+            givenACategoryOptionValidFrom(date(2025, 12, 26), eventDate = date(2025, 12, 25))
+            givenThePreviousEvent(eventDate = date(2026, 12, 9))
+
+            deValueStore.save(EventRepository.EVENT_REPORT_DATE_UID, "2025-12-25", null)
+            deValueStore.restoreClearedAttributeOptionCombo()
+
+            verify(eventRepository).suspendSetEventDate(date(2026, 12, 9))
+            verify(eventRepository).suspendSetOrganisationUnitUid("orgUnitUid")
+            verify(eventRepository).suspendSetAttributeOptionComboUid(AOC_UID)
+        }
+
+    @Test
+    fun `should restore the date the event had before the first change when the date changes again`() =
+        runTest {
+            givenACategoryOptionValidFrom(date(2025, 12, 26), eventDate = date(2025, 12, 25))
+            val event = eventRepository.suspendGet()
+            val changedAgain: Event =
+                mock {
+                    on { eventDate() } doReturn date(2025, 12, 20)
+                    on { organisationUnit() } doReturn "orgUnitUid"
+                }
+            val previousEvent = previousEvent(date(2026, 12, 9))
+            wheneverBlocking { eventRepository.suspendGet() }.doReturn(previousEvent, event, changedAgain)
+
+            deValueStore.save(EventRepository.EVENT_REPORT_DATE_UID, "2025-12-25", null)
+            deValueStore.save(EventRepository.EVENT_REPORT_DATE_UID, "2025-12-20", null)
+            deValueStore.restoreClearedAttributeOptionCombo()
+
+            verify(eventRepository).suspendSetEventDate(date(2026, 12, 9))
+        }
+
+    @Test
+    fun `should restore the org unit the event had when an org unit change cleared the combo`() =
+        runTest {
+            givenEventAttributeOptionCombo(
+                options = listOf(categoryOption(orgUnits = listOf(ObjectWithUid.create("orgUnitUid")))),
+                orgUnitUid = "otherOrgUnitUid",
+            )
+            givenCategoryOptionErrors()
+            givenThePreviousEvent(eventDate = null)
+
+            deValueStore.save(EventRepository.EVENT_ORG_UNIT_UID, "otherOrgUnitUid", null)
+            deValueStore.restoreClearedAttributeOptionCombo()
+
+            verify(eventRepository).suspendSetOrganisationUnitUid("orgUnitUid")
+            verify(eventRepository).suspendSetAttributeOptionComboUid(AOC_UID)
+        }
+
+    @Test
+    fun `should not restore an attribute option combo the user replaced with a valid one`() =
+        runTest {
+            givenACategoryOptionValidFrom(date(2025, 12, 26), eventDate = date(2025, 12, 25))
+            mockGetCategoryOptionComboUid(CATEGORY_COMBO_UID, listOf(VALID_OPTION_UID), "newAocUid")
+
+            deValueStore.save(EventRepository.EVENT_REPORT_DATE_UID, "2025-12-25", null)
+            deValueStore.save(CATEGORY_COMBO_FIELD_UID, VALID_OPTION_UID, null)
+            deValueStore.restoreClearedAttributeOptionCombo()
+
+            verify(eventRepository, never()).suspendSetAttributeOptionComboUid(any())
+        }
+
+    @Test
+    fun `should not restore anything when no attribute option combo was cleared`() =
+        runTest {
+            deValueStore.restoreClearedAttributeOptionCombo()
+
+            verify(eventRepository, never()).suspendSetEventDate(any())
+            verify(eventRepository, never()).suspendSetAttributeOptionComboUid(any())
+        }
+
+    private fun givenACategoryOptionValidFrom(
+        startDate: Date,
+        eventDate: Date,
+    ) {
+        givenEventAttributeOptionCombo(eventDate = eventDate, options = listOf(categoryOption(startDate = startDate)))
+        givenCategoryOptionErrors()
+    }
+
+    /** The event returned before the change, then the event the store already set up. */
+    private suspend fun givenThePreviousEvent(eventDate: Date?) {
+        val event = eventRepository.suspendGet()
+        val previousEvent = previousEvent(eventDate)
+        wheneverBlocking { eventRepository.suspendGet() }.doReturn(previousEvent, event)
+    }
+
+    private fun previousEvent(eventDate: Date?): Event =
+        mock {
+            on { attributeOptionCombo() } doReturn AOC_UID
+            on { eventDate() } doReturn eventDate
+            on { organisationUnit() } doReturn "orgUnitUid"
+        }
+
     private fun givenCategoryOptionErrors() {
         whenever(
             resourceManager.getString(R.string.event_category_option_not_valid_for_date, OPTION_NAME),

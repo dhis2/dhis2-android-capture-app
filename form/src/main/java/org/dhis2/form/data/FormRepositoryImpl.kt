@@ -457,6 +457,10 @@ class FormRepositoryImpl(
 
     override fun backupOfChangedItems() = backupList.minus(itemList.applyRuleEffects())
 
+    override suspend fun restoreClearedAttributeOptionCombo() { // conventions:allow no Dispatcher here yet; called on io
+        formValueStore.restoreClearedAttributeOptionCombo()
+    }
+
     private suspend fun getFieldsWithError() =
         itemsWithError
             .mapNotNull { errorItem ->
@@ -650,7 +654,7 @@ class FormRepositoryImpl(
     private suspend fun updateField(fieldUiModel: FieldUiModel): FieldUiModel {
         val needsMandatoryWarning = hasMandatoryWarnings(fieldUiModel)
         if (needsMandatoryWarning) {
-            mandatoryItemsWithoutValue[fieldUiModel.label] = fieldUiModel.programStageSection ?: ""
+            addMandatoryItemWithoutValue(fieldUiModel)
         }
 
         return dataEntryRepository.updateField(
@@ -662,6 +666,18 @@ class FormRepositoryImpl(
             ruleEffectsResult?.optionGroupsToHide(fieldUiModel.uid) ?: emptyList(),
             ruleEffectsResult?.optionGroupsToShow(fieldUiModel.uid) ?: emptyList(),
         )
+    }
+
+    /**
+     * The map is keyed by label, so a field labelled like an event detail or the category combo
+     * must not replace its section: the result dialog uses it to block saving.
+     */
+    private fun addMandatoryItemWithoutValue(item: FieldUiModel) {
+        val eventSections =
+            listOf(EventRepository.EVENT_DETAILS_SECTION_UID, EventRepository.EVENT_CATEGORY_COMBO_SECTION_UID)
+        if (mandatoryItemsWithoutValue[item.label] !in eventSections) {
+            mandatoryItemsWithoutValue[item.label] = item.programStageSection ?: ""
+        }
     }
 
     /**
@@ -797,7 +813,7 @@ class FormRepositoryImpl(
         val mergedList =
             this.map { item ->
                 if (hasMandatoryWarnings(item)) {
-                    mandatoryItemsWithoutValue[item.label] = item.programStageSection ?: ""
+                    addMandatoryItemWithoutValue(item)
                 }
                 fieldsWithError.find { it.id == item.uid }?.let { action ->
                     val error =
