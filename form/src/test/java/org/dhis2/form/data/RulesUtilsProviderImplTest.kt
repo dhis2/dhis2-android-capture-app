@@ -20,6 +20,9 @@ import org.hisp.dhis.android.core.option.Option
 import org.hisp.dhis.android.core.program.ProgramRuleActionType
 import org.hisp.dhis.rules.models.RuleAction
 import org.hisp.dhis.rules.models.RuleEffect
+import org.hisp.dhis.rules.models.RuleErrorKind
+import org.hisp.dhis.rules.models.RuleErrorSource
+import org.hisp.dhis.rules.models.RuleEvaluationError
 import org.junit.Assert
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -29,6 +32,7 @@ import org.junit.Before
 import org.junit.Test
 import org.mockito.Mockito
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
@@ -53,7 +57,7 @@ class RulesUtilsProviderImplTest {
 
     @Before
     fun setUp() {
-        ruleUtils = RulesUtilsProviderImpl(d2, optionsRepository)
+        ruleUtils = RulesUtilsProviderImpl(d2, optionsRepository, FAILED_ASSIGN_WARNING)
         fieldFactory =
             FieldViewModelFactoryImpl(
                 hintProvider,
@@ -974,5 +978,261 @@ class RulesUtilsProviderImplTest {
         assertTrue(testFieldViewModels[integerUid]?.value == "5")
         assertTrue(testFieldViewModels[numberUid]?.value == "2.52")
         assertTrue(testFieldViewModels[booleanUid]?.value == "true")
+    }
+
+    @Test
+    fun `Failed ASSIGN action should clear, lock and warn the target field`() {
+        val testingUid = "uid2"
+        val failedAssign =
+            RuleAction(
+                "d2:zScoreWFA(150, 35, 'female')",
+                ProgramRuleActionType.ASSIGN.name,
+                mutableMapOf("field" to testingUid),
+            )
+        testRuleEffects.add(
+            errorEffect(
+                RuleEvaluationError(
+                    source = RuleErrorSource.ACTION,
+                    kind = RuleErrorKind.INVALID_ARGUMENT,
+                    message = "Action ASSIGN from rule ruleUid rejected its input",
+                    failedAction = failedAssign,
+                ),
+            ),
+        )
+        whenever(valueStore.saveWithTypeCheck(any(), anyOrNull())) doReturn
+            Flowable.just(StoreResult(testingUid, ValueStoreResult.VALUE_CHANGED))
+
+        val result =
+            ruleUtils.applyRuleEffects(
+                true,
+                testFieldViewModels,
+                testRuleEffects,
+                valueStore,
+            )
+
+        verify(valueStore, times(1)).saveWithTypeCheck(testingUid, null)
+        assertNull(testFieldViewModels[testingUid]!!.value)
+        assertTrue(!testFieldViewModels[testingUid]!!.editable)
+        assertEquals(FAILED_ASSIGN_WARNING, testFieldViewModels[testingUid]!!.warning)
+        assertTrue(result.fieldsWithWarnings.any { it.fieldUid == testingUid })
+        assertTrue(result.fieldsToUpdate.any { it.fieldUid == testingUid && it.newValue == null })
+        assertTrue(result.unsupportedRules.isEmpty())
+    }
+
+    @Test
+    fun `Failed rule condition should keep the field value and leave it editable`() {
+        val testingUid = "uid2"
+        testRuleEffects.add(
+            errorEffect(
+                RuleEvaluationError(
+                    source = RuleErrorSource.RULE_CONDITION,
+                    kind = RuleErrorKind.INVALID_ARGUMENT,
+                    message = "Rule ruleUid with condition rejected its input",
+                ),
+            ),
+        )
+
+        val result =
+            ruleUtils.applyRuleEffects(
+                true,
+                testFieldViewModels,
+                testRuleEffects,
+                valueStore,
+            )
+
+        verify(valueStore, times(0)).saveWithTypeCheck(any(), anyOrNull())
+        assertEquals("test", testFieldViewModels[testingUid]!!.value)
+        assertTrue(testFieldViewModels[testingUid]!!.editable)
+        assertNull(testFieldViewModels[testingUid]!!.warning)
+        assertTrue(result.fieldsWithWarnings.isEmpty())
+        assertTrue(result.unsupportedRules.isEmpty())
+    }
+
+    @Test
+    fun `Failed ASSIGN action should not warn on a field hidden before it`() {
+        val testingUid = "uid3"
+        testRuleEffects.add(hideFieldEffect(testingUid))
+        testRuleEffects.add(failedAssignEffect(testingUid))
+
+        val result =
+            ruleUtils.applyRuleEffects(
+                true,
+                testFieldViewModels,
+                testRuleEffects,
+                valueStore,
+            )
+
+        assertNull(testFieldViewModels[testingUid])
+        assertTrue(result.fieldsWithWarnings.none { it.fieldUid == testingUid })
+    }
+
+    @Test
+    fun `Failed ASSIGN action should not warn on a field hidden after it`() {
+        val testingUid = "uid3"
+        testRuleEffects.add(failedAssignEffect(testingUid))
+        testRuleEffects.add(hideFieldEffect(testingUid))
+
+        val result =
+            ruleUtils.applyRuleEffects(
+                true,
+                testFieldViewModels,
+                testRuleEffects,
+                valueStore,
+            )
+
+        assertNull(testFieldViewModels[testingUid])
+        assertTrue(result.fieldsWithWarnings.none { it.fieldUid == testingUid })
+    }
+
+    @Test
+    fun `Successful ASSIGN after a failed one should set the value without warning`() {
+        val testingUid = "uid2"
+        testRuleEffects.add(failedAssignEffect(testingUid))
+        testRuleEffects.add(
+            RuleEffect(
+                "ruleUid2",
+                RuleAction("data", ProgramRuleActionType.ASSIGN.name, mutableMapOf("field" to testingUid)),
+                "data",
+            ),
+        )
+        whenever(valueStore.saveWithTypeCheck(any(), anyOrNull())) doReturn
+            Flowable.just(StoreResult(testingUid, ValueStoreResult.VALUE_CHANGED))
+
+        val result =
+            ruleUtils.applyRuleEffects(
+                true,
+                testFieldViewModels,
+                testRuleEffects,
+                valueStore,
+            )
+
+        verify(valueStore, times(1)).saveWithTypeCheck(testingUid, "data")
+        assertEquals("data", testFieldViewModels[testingUid]!!.value)
+        assertTrue(!testFieldViewModels[testingUid]!!.editable)
+        assertNull(testFieldViewModels[testingUid]!!.warning)
+        assertTrue(result.fieldsWithWarnings.isEmpty())
+    }
+
+    @Test
+    fun `Failed ASSIGN after a successful one should clear the value and warn`() {
+        val testingUid = "uid2"
+        testRuleEffects.add(
+            RuleEffect(
+                "ruleUid2",
+                RuleAction("data", ProgramRuleActionType.ASSIGN.name, mutableMapOf("field" to testingUid)),
+                "data",
+            ),
+        )
+        testRuleEffects.add(failedAssignEffect(testingUid))
+        whenever(valueStore.saveWithTypeCheck(any(), anyOrNull())) doReturn
+            Flowable.just(StoreResult(testingUid, ValueStoreResult.VALUE_CHANGED))
+
+        val result =
+            ruleUtils.applyRuleEffects(
+                true,
+                testFieldViewModels,
+                testRuleEffects,
+                valueStore,
+            )
+
+        verify(valueStore, times(1)).saveWithTypeCheck(testingUid, null)
+        assertNull(testFieldViewModels[testingUid]!!.value)
+        assertEquals(FAILED_ASSIGN_WARNING, testFieldViewModels[testingUid]!!.warning)
+        assertTrue(result.fieldsWithWarnings.any { it.fieldUid == testingUid })
+    }
+
+    @Test
+    fun `SHOWWARNING after a failed ASSIGN should keep its own warning on the field`() {
+        val testingUid = "uid2"
+        testRuleEffects.add(failedAssignEffect(testingUid))
+        testRuleEffects.add(showWarningEffect(testingUid))
+
+        ruleUtils.applyRuleEffects(
+            true,
+            testFieldViewModels,
+            testRuleEffects,
+            valueStore,
+        )
+
+        assertNull(testFieldViewModels[testingUid]!!.value)
+        assertEquals("Check weight data", testFieldViewModels[testingUid]!!.warning)
+    }
+
+    @Test
+    fun `Failed ASSIGN after a SHOWWARNING should show the failure warning on the field`() {
+        val testingUid = "uid2"
+        testRuleEffects.add(showWarningEffect(testingUid))
+        testRuleEffects.add(failedAssignEffect(testingUid))
+
+        ruleUtils.applyRuleEffects(
+            true,
+            testFieldViewModels,
+            testRuleEffects,
+            valueStore,
+        )
+
+        assertEquals(FAILED_ASSIGN_WARNING, testFieldViewModels[testingUid]!!.warning)
+    }
+
+    @Test
+    fun `Failed ASSIGN action should not write a field that is not in the form`() {
+        val fieldNotInForm = "attributeUid"
+        testRuleEffects.add(failedAssignEffect(fieldNotInForm))
+
+        val result =
+            ruleUtils.applyRuleEffects(
+                true,
+                testFieldViewModels,
+                testRuleEffects,
+                valueStore,
+            )
+
+        verify(valueStore, times(0)).saveWithTypeCheck(any(), anyOrNull())
+        assertTrue(result.fieldsWithWarnings.isEmpty())
+        assertTrue(result.fieldsToUpdate.isEmpty())
+    }
+
+    private fun showWarningEffect(fieldUid: String) =
+        RuleEffect(
+            "warningRuleUid",
+            RuleAction(
+                "data",
+                ProgramRuleActionType.SHOWWARNING.name,
+                mutableMapOf("content" to "Check weight", "field" to fieldUid),
+            ),
+            "data",
+        )
+
+    private fun hideFieldEffect(fieldUid: String) =
+        RuleEffect(
+            "hideRuleUid",
+            RuleAction(null, ProgramRuleActionType.HIDEFIELD.name, mutableMapOf("field" to fieldUid)),
+        )
+
+    private fun failedAssignEffect(fieldUid: String) =
+        errorEffect(
+            RuleEvaluationError(
+                source = RuleErrorSource.ACTION,
+                kind = RuleErrorKind.INVALID_ARGUMENT,
+                message = "Action ASSIGN from rule ruleUid rejected its input",
+                failedAction =
+                    RuleAction(
+                        "d2:zScoreWFA(150, 35, 'female')",
+                        ProgramRuleActionType.ASSIGN.name,
+                        mutableMapOf("field" to fieldUid),
+                    ),
+            ),
+        )
+
+    private fun errorEffect(error: RuleEvaluationError) =
+        RuleEffect(
+            ruleId = "ruleUid",
+            ruleAction = RuleAction(error.message, "ERROR"),
+            data = error.message,
+            error = error,
+        )
+
+    private companion object {
+        const val FAILED_ASSIGN_WARNING = "Could not be calculated"
     }
 }

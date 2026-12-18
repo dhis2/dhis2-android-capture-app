@@ -10,11 +10,20 @@ import org.hisp.dhis.android.core.program.ProgramRuleActionType
 import org.hisp.dhis.android.core.program.ProgramStage
 import org.hisp.dhis.rules.models.RuleAction
 import org.hisp.dhis.rules.models.RuleEffect
+import org.hisp.dhis.rules.models.RuleErrorSource
+import org.hisp.dhis.rules.models.RuleEvaluationError
 import timber.log.Timber
 
+/**
+ * Applies program rule effects to the fields of a form.
+ *
+ * @param failedAssignWarning warning shown on a field whose ASSIGN action failed. When null, the
+ * rule engine's error message is shown.
+ */
 class RulesUtilsProviderImpl(
     val d2: D2,
     private val optionsRepository: OptionsRepository,
+    private val failedAssignWarning: String? = null,
 ) : RulesUtilsProvider {
     var applyForEvent = false
     var canComplete = true
@@ -32,6 +41,7 @@ class RulesUtilsProviderImpl(
     var currentRuleUid: String? = null
     val stagesToHide = mutableListOf<String>()
     private val valuesToChange = mutableMapOf<String, String?>()
+    private val failedAssignWarnings = mutableMapOf<String, String>()
 
     @Synchronized
     override fun applyRuleEffects(
@@ -53,10 +63,16 @@ class RulesUtilsProviderImpl(
         hiddenFields.clear()
         configurationErrors.clear()
         valuesToChange.clear()
+        failedAssignWarnings.clear()
         this.valueStore = valueStore
 
         calcResult.forEach {
             currentRuleUid = it.ruleId
+
+            if (it.isError()) {
+                applyRuleError(it, fieldViewModels)
+                return@forEach
+            }
 
             when (ProgramRuleActionType.valueOf(it.ruleAction.type)) {
                 ProgramRuleActionType.SHOWWARNING ->
@@ -156,6 +172,8 @@ class RulesUtilsProviderImpl(
             }
         }
 
+        applyFailedAssignWarnings(fieldViewModels)
+
         valuesToChange.entries.forEach {
             if (save(it.key, it.value) == ValueStoreResult.VALUE_CHANGED) {
                 fieldsToUpdate.add(FieldWithNewValue(it.key, it.value))
@@ -247,6 +265,7 @@ class RulesUtilsProviderImpl(
         val model = fieldViewModels[field]
         val warningMessage = "${showWarning.content()} $data"
         if (model != null) {
+            failedAssignWarnings.remove(field)
             fieldViewModels[field] = model.setWarning(warningMessage)
             fieldsWithWarnings.add(
                 FieldWithError(field, warningMessage),
@@ -319,6 +338,7 @@ class RulesUtilsProviderImpl(
     ) {
         val fieldUid = assign.field() ?: ""
         fieldViewModels[fieldUid]?.let { field ->
+            failedAssignWarnings.remove(fieldUid)
             val value =
                 if (
                     field.optionSet != null &&
@@ -374,6 +394,60 @@ class RulesUtilsProviderImpl(
             }
         }
     }
+
+    /**
+     * A failed rule condition is handled as a FALSE condition: nothing changes. A failed ASSIGN
+     * action assigns no value: the target field of the form is cleared, stays locked and shows a
+     * warning. Only fields of the form are cleared; a field outside it keeps its stored value.
+     */
+    private fun applyRuleError(
+        ruleEffect: RuleEffect,
+        fieldViewModels: MutableMap<String, FieldUiModel>,
+    ) {
+        val error = ruleEffect.error
+        Timber.w("Program rule %s failed: %s", ruleEffect.ruleId, error?.message ?: ruleEffect.data)
+        val failedAction = error?.failedAction
+        if (error?.source == RuleErrorSource.ACTION &&
+            failedAction?.type == ProgramRuleActionType.ASSIGN.name
+        ) {
+            failedAction.field()?.takeIf { it.isNotEmpty() }?.let { fieldUid ->
+                clearAssignedField(fieldUid, error, fieldViewModels)
+            }
+        }
+    }
+
+    private fun clearAssignedField(
+        fieldUid: String,
+        error: RuleEvaluationError,
+        fieldViewModels: MutableMap<String, FieldUiModel>,
+    ) {
+        if (hiddenFields.contains(fieldUid)) return
+        fieldViewModels[fieldUid]?.let { field ->
+            valuesToChange[fieldUid] = null
+            fieldViewModels[fieldUid] =
+                field
+                    .setValue(null)
+                    .setDisplayName(null)
+                    .setEditable(false)
+            failedAssignWarnings[fieldUid] = failedAssignWarning ?: error.message
+        }
+    }
+
+    /**
+     * Warns on the fields whose last ASSIGN failed and are still in the form. A later successful
+     * ASSIGN, SHOWWARNING or WARNINGONCOMPLETE on the same field in this evaluation drops the
+     * failure warning, as effects are applied in order.
+     */
+    private fun applyFailedAssignWarnings(fieldViewModels: MutableMap<String, FieldUiModel>) {
+        failedAssignWarnings.forEach { (fieldUid, warningMessage) ->
+            fieldViewModels[fieldUid]?.let { field ->
+                fieldViewModels[fieldUid] = field.setWarning(warningMessage)
+                fieldsWithWarnings.add(FieldWithError(fieldUid, warningMessage))
+            }
+        }
+    }
+
+    private fun RuleEffect.isError() = error != null || ruleAction.type == RULE_ERROR_TYPE
 
     private fun formatDisplayName(
         value: String?,
@@ -459,6 +533,7 @@ class RulesUtilsProviderImpl(
         val model = fieldViewModels[fieldUid]
         val message = warningOnCompletion.content() + " " + data
         if (model != null) {
+            failedAssignWarnings.remove(fieldUid)
             fieldViewModels[fieldUid] = model.setWarning(message)
             fieldsWithWarnings.add(
                 FieldWithError(fieldUid, message),
@@ -568,5 +643,9 @@ class RulesUtilsProviderImpl(
         ) {
             fieldsToUpdate.add(FieldWithNewValue(fieldUid, null))
         }
+    }
+
+    private companion object {
+        const val RULE_ERROR_TYPE = "ERROR"
     }
 }
