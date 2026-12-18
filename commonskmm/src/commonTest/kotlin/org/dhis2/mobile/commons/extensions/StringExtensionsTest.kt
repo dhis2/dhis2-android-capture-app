@@ -137,6 +137,21 @@ class StringExtensionsTest {
             )
         }
 
+    @Test
+    fun `unparseable date and time values are shown unchanged`() =
+        runTest {
+            val invalidValue = "1985-13-45"
+            valueParser.enqueue(
+                defaultValueInfo.copy(isDate = true),
+                defaultValueInfo.copy(isDateTime = true),
+                defaultValueInfo.copy(isTime = true),
+            )
+            repeat(3) {
+                assertEquals(invalidValue, invalidValue.userFriendlyValue(dataElementUid))
+            }
+            assertEquals(emptyList(), crashReportController.trackedErrors)
+        }
+
     private val dateValueInfo =
         ValueInfo(
             isDateTime = false,
@@ -365,16 +380,8 @@ class StringExtensionsTest {
 
         override fun clearServer() = Unit
 
-        override fun trackError(
-            exception: Exception,
-            message: String?,
-        ) {
+        override fun trackError(exception: Exception) {
             trackedErrors += exception
         }
-
-        override fun addBreadCrumb(
-            category: String,
-            message: String,
-        ) = Unit
     }
 }

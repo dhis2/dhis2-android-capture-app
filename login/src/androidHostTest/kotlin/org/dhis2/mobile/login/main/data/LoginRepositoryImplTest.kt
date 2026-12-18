@@ -98,6 +98,28 @@ class LoginRepositoryImplTest {
     }
 
     @Test
+    fun `GIVEN tracking consent WHEN it is granted THEN crash reporting starts`() =
+        runTest {
+            // WHEN
+            repository.updateTrackingPermissions(true)
+
+            // THEN
+            verify(crashReportController).init()
+            verify(crashReportController, never()).close()
+        }
+
+    @Test
+    fun `GIVEN tracking consent WHEN it is revoked THEN crash reporting stops`() =
+        runTest {
+            // WHEN
+            repository.updateTrackingPermissions(false)
+
+            // THEN - an already running crash reporter must not send anything else
+            verify(crashReportController).close()
+            verify(crashReportController, never()).init()
+        }
+
+    @Test
     fun `GIVEN a device holding a client registration WHEN it is checked THEN it is reported as registered`() =
         runTest {
             // GIVEN

@@ -455,7 +455,7 @@ class FormValueStoreTest {
                 .build()
         val result = attrValueStore.save(uid, point, FeatureType.POINT.name)
         verify(enrollmentRepository).setGeometry(any())
-        verify(crashReportController).trackError(any(), any())
+        verify(crashReportController).trackError(any())
         assertTrue(result.valueStoreResult == ValueStoreResult.ERROR_UPDATING_VALUE)
     }
 
@@ -650,7 +650,7 @@ class FormValueStoreTest {
     }
 
     @Test
-    fun `Should log error when trying to save an attribute`() {
+    fun `Should not report the attribute value when saving it fails`() {
         val mockedRepository: TrackedEntityAttributeValueObjectRepository =
             mock {
                 on { blockingExists() } doReturn false
@@ -709,12 +709,8 @@ class FormValueStoreTest {
                 .blockingGet(),
         ) doReturn mockedAttributeValueList()
 
-        val result = attrValueStore.save("uid", "uniqueValue", null)
-        verify(crashReportController).addBreadCrumb(
-            "blockingSetCheck Crash",
-            "Attribute: uid," +
-                "" + " value: uniqueValue",
-        )
+        attrValueStore.save("uid", "uniqueValue", null)
+        verifyNoInteractions(crashReportController)
     }
 
     @Test

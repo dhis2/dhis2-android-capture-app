@@ -39,13 +39,14 @@ import org.dhis2.mobile.commons.customintents.CustomIntentRepository
 import org.dhis2.mobile.commons.customintents.CustomIntentRepositoryImpl
 import org.dhis2.mobile.commons.providers.CustomLabelProviderImpl
 import org.dhis2.mobile.commons.providers.FieldErrorMessageProvider
-import org.dhis2.mobile.commons.reporting.CrashReportControllerImpl
+import org.dhis2.mobile.commons.reporting.CrashReportController
 import org.dhis2.mobileProgramRules.EvaluationType
 import org.dhis2.mobileProgramRules.RuleEngineHelper
 import org.dhis2.mobileProgramRules.RulesRepository
 import org.hisp.dhis.android.core.D2Manager
 import org.hisp.dhis.android.core.enrollment.EnrollmentObjectRepository
 import org.hisp.dhis.android.core.event.EventObjectRepository
+import org.koin.mp.KoinPlatform.getKoin
 
 object Injector {
     fun provideFormViewModelFactory(
@@ -232,7 +233,7 @@ object Injector {
             entryMode = entryMode,
             enrollmentRepository = enrollmentObjectRepository,
             eventRepository = eventObjectRepository,
-            crashReportController = provideCrashReportController(context),
+            crashReportController = provideCrashReportController(),
             networkUtils = provideNetworkUtils(context),
             resourceManager = provideResourcesManager(context),
         )
@@ -243,7 +244,7 @@ object Injector {
     private fun provideEnrollmentObjectRepository(enrollmentUid: String): EnrollmentObjectRepository =
         provideD2().enrollmentModule().enrollments().uid(enrollmentUid)
 
-    private fun provideCrashReportController(context: Context) = CrashReportControllerImpl(context, sentryDsn = "")
+    private fun provideCrashReportController(): CrashReportController = getKoin().get()
 
     private fun provideNetworkUtils(context: Context) = NetworkUtils(context)
 

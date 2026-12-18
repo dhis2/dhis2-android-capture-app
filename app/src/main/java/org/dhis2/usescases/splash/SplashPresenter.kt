@@ -45,9 +45,7 @@ class SplashPresenter internal constructor(
                     .subscribe(
                         { (userLogged, needsOfflinePin, trackingInfo) ->
                             trackingInfo?.let {
-                                trackUserInfo(
-                                    serverVersion = it.serverVersion,
-                                )
+                                trackUserInfo(serverVersion = it.serverVersion)
                             }
                             view.goToNextScreen(
                                 userLogged,
