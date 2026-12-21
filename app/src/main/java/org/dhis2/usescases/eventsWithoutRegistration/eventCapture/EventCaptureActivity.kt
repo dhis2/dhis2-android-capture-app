@@ -1,12 +1,12 @@
 package org.dhis2.usescases.eventsWithoutRegistration.eventCapture
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import androidx.activity.addCallback
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -123,6 +123,8 @@ class EventCaptureActivity :
         super.onCreate(savedInstanceState)
         binding = DataBindingUtil.setContentView(this, R.layout.activity_event_capture)
         binding.presenter = presenter
+        // With predictive back (targetSdk 36+) the system back no longer calls onBackPressed()
+        onBackPressedDispatcher.addCallback(this) { finishEditMode() }
         eventViewPager =
             when {
                 this.isLandscape() -> binding.eventViewLandPager
@@ -172,6 +174,8 @@ class EventCaptureActivity :
                 eventMode,
             )
         eventViewPager?.adapter = adapter
+        // The form keeps unsaved state, so it must outlive the other tabs
+        eventViewPager?.offscreenPageLimit = (adapter!!.itemCount - 1).coerceAtLeast(1)
         eventViewPager?.registerOnPageChangeCallback(
             object : OnPageChangeCallback() {
                 override fun onPageSelected(position: Int) {
@@ -306,13 +310,14 @@ class EventCaptureActivity :
     }
 
     private fun runIfCurrentEventCanBeSynced(onAllowed: () -> Unit) {
-        // The form fragment lives in R.id.event_form (landscape) or in the view pager (portrait)
+        formFragment()?.checkFormCanBeClosed(onAllowed, allowDiscard = false) ?: onAllowed()
+    }
+
+    // The form fragment lives in R.id.event_form (landscape) or in the view pager (portrait)
+    private fun formFragment() =
         supportFragmentManager.fragments
             .filterIsInstance<EventCaptureFormFragment>()
             .firstOrNull()
-            ?.checkFormCanBeClosed(onAllowed, allowDiscard = false)
-            ?: onAllowed()
-    }
 
     fun openDetails() {
         presenter.onNavigationPageChanged(NavigationPage.DETAILS)
@@ -343,12 +348,6 @@ class EventCaptureActivity :
     }
 
     override fun goBack() {
-        onBackPressed()
-    }
-
-    @SuppressLint("MissingSuperCall")
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
         finishEditMode()
     }
 
@@ -382,7 +381,9 @@ class EventCaptureActivity :
         } else if (isFormScreen()) {
             presenter.emitAction(EventCaptureAction.ON_BACK)
         } else {
-            finishDataEntry()
+            // Leaving from another tab runs the same checks as leaving from the form
+            binding.eventViewPager?.currentItem = 0
+            formFragment()?.checkFormCanBeClosed({ finishDataEntry() }) ?: finishDataEntry()
         }
     }
 

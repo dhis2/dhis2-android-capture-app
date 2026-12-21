@@ -62,6 +62,9 @@ class FormValueStore(
     /** The options the user picked for the cleared attribute option combo, until they complete it. */
     private var pickedCategoryOptionUids: List<String>? = null
 
+    /** The event as it was before its attribute option combo was cleared. */
+    private var eventBeforeClearing: Event? = null
+
     fun save(
         uid: String,
         value: String?,
@@ -88,12 +91,16 @@ class FormValueStore(
         when (uid) {
             EVENT_REPORT_DATE_UID -> {
                 val storeResult =
-                    value?.toDate()?.let {
-                        eventRepository?.setEventDate(it)
+                    value?.toDate()?.let { date ->
                         StoreResult(
                             EVENT_REPORT_DATE_UID,
                             ValueStoreResult.VALUE_CHANGED,
-                            invalidCategorySelections = runBlocking { clearInvalidAttributeOptionCombo() },
+                            invalidCategorySelections =
+                                runBlocking {
+                                    val previousEvent = eventRepository?.suspendGet()
+                                    eventRepository?.setEventDate(date)
+                                    clearInvalidAttributeOptionCombo(previousEvent)
+                                },
                         )
                     } ?: StoreResult(
                         EVENT_REPORT_DATE_UID,
@@ -105,12 +112,16 @@ class FormValueStore(
 
             EVENT_ORG_UNIT_UID -> {
                 val storeResult =
-                    value?.takeIf { it.isNotEmpty() }?.let {
-                        eventRepository?.setOrganisationUnitUid(it)
+                    value?.takeIf { it.isNotEmpty() }?.let { orgUnitUid ->
                         StoreResult(
                             EVENT_ORG_UNIT_UID,
                             ValueStoreResult.VALUE_CHANGED,
-                            invalidCategorySelections = runBlocking { clearInvalidAttributeOptionCombo() },
+                            invalidCategorySelections =
+                                runBlocking {
+                                    val previousEvent = eventRepository?.suspendGet()
+                                    eventRepository?.setOrganisationUnitUid(orgUnitUid)
+                                    clearInvalidAttributeOptionCombo(previousEvent)
+                                },
                         )
                     } ?: StoreResult(
                         EVENT_ORG_UNIT_UID,
@@ -142,9 +153,12 @@ class FormValueStore(
      * Options of a read-only selection (one the user can't write to) are never reported, so their
      * attribute option combo is kept.
      *
+     * [previousEvent] is the event before this change, kept so [restoreClearedAttributeOptionCombo]
+     * can put back its date and org unit.
+     *
      * @return the invalid selection of the category combo field, by field uid.
      */
-    private suspend fun clearInvalidAttributeOptionCombo(): Map<String, InvalidCategorySelection> {
+    private suspend fun clearInvalidAttributeOptionCombo(previousEvent: Event? = null): Map<String, InvalidCategorySelection> {
         val event = eventRepository?.suspendGet() ?: return emptyMap()
         val attributeOptionComboUid =
             event.attributeOptionCombo() ?: clearedAttributeOptionComboUid ?: return emptyMap()
@@ -171,13 +185,13 @@ class FormValueStore(
             if (event.attributeOptionCombo() == null) {
                 eventRepository.setAttributeOptionComboUid(attributeOptionComboUid)
             }
-            clearedAttributeOptionComboUid = null
-            pickedCategoryOptionUids = null
+            forgetClearedAttributeOptionCombo()
             return emptyMap()
         }
         if (event.attributeOptionCombo() != null) {
             eventRepository.setAttributeOptionComboUid(null)
             pickedCategoryOptionUids = null
+            eventBeforeClearing = previousEvent ?: event
         }
         clearedAttributeOptionComboUid = attributeOptionComboUid
 
@@ -295,6 +309,25 @@ class FormValueStore(
         return if (lockedByCategoryCombo) clearInvalidAttributeOptionCombo() else emptyMap()
     }
 
+    /**
+     * Puts back the attribute option combo this store cleared, with the date and org unit the event
+     * had before, so leaving without a valid selection keeps the last stored one.
+     */
+    suspend fun restoreClearedAttributeOptionCombo() {
+        val event = eventBeforeClearing ?: return
+        val attributeOptionComboUid = clearedAttributeOptionComboUid ?: return
+        eventRepository?.suspendSetEventDate(event.eventDate())
+        eventRepository?.suspendSetOrganisationUnitUid(event.organisationUnit())
+        eventRepository?.suspendSetAttributeOptionComboUid(attributeOptionComboUid)
+        forgetClearedAttributeOptionCombo()
+    }
+
+    private fun forgetClearedAttributeOptionCombo() {
+        clearedAttributeOptionComboUid = null
+        pickedCategoryOptionUids = null
+        eventBeforeClearing = null
+    }
+
     fun eventState(): EventStatus? =
         d2
             .eventModule()
@@ -369,8 +402,7 @@ class FormValueStore(
         val storeResult =
             categoryOptionComboUid?.let {
                 eventRepository?.setAttributeOptionComboUid(categoryOptionComboUid)
-                clearedAttributeOptionComboUid = null
-                pickedCategoryOptionUids = null
+                forgetClearedAttributeOptionCombo()
                 StoreResult(
                     EVENT_CATEGORY_COMBO_UID,
                     ValueStoreResult.VALUE_CHANGED,

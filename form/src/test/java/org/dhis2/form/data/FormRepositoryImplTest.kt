@@ -732,6 +732,63 @@ class FormRepositoryImplTest {
             assertNull(list.categoryError(categoryComboUid, "categoryUid2"))
         }
 
+    @Test
+    fun `Should report the category combo as blocking while a date change leaves it invalid`() =
+        runBlocking {
+            val categoryComboUid = "EVENT_CATEGORY_COMBO_UID-uid001"
+            givenAnActiveEvent()
+            whenever(
+                formValueStore.save(EventRepository.EVENT_REPORT_DATE_UID, "2025-12-25", null),
+            ) doReturn
+                StoreResult(
+                    EventRepository.EVENT_REPORT_DATE_UID,
+                    ValueStoreResult.VALUE_CHANGED,
+                    invalidCategorySelections =
+                        mapOf(
+                            categoryComboUid to
+                                InvalidCategorySelection(
+                                    mapOf("categoryUid1" to "Index is not valid for the event date"),
+                                    listOf("option2"),
+                                ),
+                        ),
+                )
+            // The options of the cleared combo still look selected
+            whenever(dataEntryRepository.list()) doReturn
+                Flowable.just(provideMandatoryListWithCategoryCombo("option1,option2").inCategoryComboSection())
+
+            repository.save(EventRepository.EVENT_REPORT_DATE_UID, "2025-12-25", null)
+            repository.fetchFormItems()
+            val result = repository.runDataIntegrityCheck(false)
+
+            assertTrue(result is MissingMandatoryResult)
+            assertEquals(
+                mapOf("field1" to EventRepository.EVENT_CATEGORY_COMBO_SECTION_UID),
+                (result as MissingMandatoryResult).mandatoryFields,
+            )
+        }
+
+    @Test
+    fun `Should keep the category combo as blocking when a mandatory field has the same label`() =
+        runBlocking {
+            givenAnActiveEvent()
+            // The empty mandatory field "uid001" is labelled "field1", like the category combo
+            whenever(dataEntryRepository.list()) doReturn
+                Flowable.just(
+                    provideMandatoryListWithCategoryCombo("").inCategoryComboSection() + provideMandatoryItemList()[1],
+                )
+
+            repository.fetchFormItems()
+            val result = repository.runDataIntegrityCheck(false) as MissingMandatoryResult
+
+            assertEquals(EventRepository.EVENT_CATEGORY_COMBO_SECTION_UID, result.mandatoryFields["field1"])
+        }
+
+    private fun givenAnActiveEvent() {
+        whenever(dataEntryRepository.isEvent()) doReturn true
+        whenever(formValueStore.eventState()) doReturn EventStatus.ACTIVE
+        whenever(dataEntryRepository.validationStrategy()) doReturn ValidationStrategy.ON_COMPLETE
+    }
+
     private fun List<FieldUiModel>.categoryError(
         fieldUid: String,
         categoryUid: String,
@@ -962,6 +1019,15 @@ class FormRepositoryImplTest {
                     ),
             ),
         )
+
+    private fun List<FieldUiModel>.inCategoryComboSection() =
+        map { field ->
+            if (field.eventCategories == null) {
+                field
+            } else {
+                (field as FieldUiModelImpl).copy(programStageSection = EventRepository.EVENT_CATEGORY_COMBO_SECTION_UID)
+            }
+        }
 
     private fun provideMandatoryItemList() =
         listOf(
