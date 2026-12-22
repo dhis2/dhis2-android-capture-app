@@ -59,17 +59,17 @@ class PreferenceProviderImplTest {
         assertNull(provider.getBiometricCredentials())
     }
 
-    /** Release builds hold `{"a":[…],"b":[…]}` because R8 renamed the fields. It must not crash. */
+    /** Release builds up to 3.5.1 stored the credentials with the field names R8 gave them. */
     @Test
-    fun `credentials stored by an obfuscated release build give no ciphertext`() {
-        stored[BIOMETRIC_CREDENTIALS] = """{"a":[12,-3],"b":[1,2,3]}"""
+    fun `reads biometric credentials stored by an obfuscated release build`() {
+        stored[BIOMETRIC_CREDENTIALS] = """{"a":[12,-3,127,-128,0],"b":[1,2,3]}"""
 
-        assertNull(provider.getBiometricCredentials()?.ciphertext)
+        assertEquals(CIPHERTEXT_WRAPPER, provider.getBiometricCredentials())
     }
 
     @Test
-    fun `credentials stored by an obfuscated release build read as no credentials`() {
-        stored[BIOMETRIC_CREDENTIALS] = """{"a":[12,-3],"b":[1,2,3]}"""
+    fun `incomplete biometric credentials read as no credentials`() {
+        stored[BIOMETRIC_CREDENTIALS] = """{"a":[12,-3]}"""
 
         assertNull(provider.getBiometricCredentials())
     }
