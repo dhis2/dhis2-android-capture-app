@@ -60,7 +60,6 @@ class AnalyticsPluginTest {
             client(HttpStatusCode.NotFound).get(API_URL)
             advanceUntilIdle()
 
-            // The event names the call and carries the code and both versions
             verify(analyticActions).trackMatomoEvent(API_CALL, "GET_/api/me", "404_3.6.0_2.42.1")
         }
 
@@ -72,7 +71,6 @@ class AnalyticsPluginTest {
             client(HttpStatusCode.Conflict).get("https://test.server.org/api/trackedEntities/aBcDeFgHiJk?filter=name:eq:Jane")
             advanceUntilIdle()
 
-            // Neither the identifier nor the query reaches Matomo
             verify(analyticActions).trackMatomoEvent(API_CALL, "GET_/api/trackedEntities/*", "409_3.6.0_2.42.1")
         }
 
@@ -86,7 +84,6 @@ class AnalyticsPluginTest {
 
             val response = client(HttpStatusCode.NotFound).get(API_URL)
 
-            // The call is answered while tracking still waits
             assertEquals(HttpStatusCode.NotFound, response.status)
             verify(analyticActions, never()).trackMatomoEvent(any(), any(), any())
 
@@ -145,7 +142,6 @@ class AnalyticsPluginTest {
     @Test
     fun `should not track errors while the server version is unknown`() =
         runTest {
-            // No system info has been downloaded yet
             givenSession(logged = true, serverVersion = null)
 
             client(HttpStatusCode.NotFound).get(API_URL)
@@ -157,14 +153,12 @@ class AnalyticsPluginTest {
     @Test
     fun `should still return the response when tracking fails`() =
         runTest {
-            // The server version cannot be read
             givenSession(logged = true, serverVersion = "2.42.1")
             whenever(d2.systemInfoModule().systemInfo().suspendGet()).thenAnswer { error("No system info") }
 
             val response = client(HttpStatusCode.InternalServerError).get(API_URL)
             advanceUntilIdle()
 
-            // Analytics never breaks the call it reports on, nor the scope it tracks on
             assertEquals(HttpStatusCode.InternalServerError, response.status)
             verify(analyticActions, never()).trackMatomoEvent(any(), any(), any())
         }
