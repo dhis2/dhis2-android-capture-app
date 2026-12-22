@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.dhis2.R
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.ColorStyle
 import org.hisp.dhis.mobile.ui.designsystem.theme.SurfaceColor
@@ -26,12 +27,15 @@ internal fun DeleteLocalDatabaseSettingItem(
         icon = Icons.Outlined.FolderDelete,
         extraActions = {
             Button(
-                modifier = Modifier.fillMaxWidth(),
-                text = stringResource(R.string.delete),
-                colorStyle = ColorStyle.ERROR,
-                style = ButtonStyle.OUTLINED,
-                enabled = true,
+                state =
+                    ButtonState(
+                        text = stringResource(R.string.delete),
+                        enabled = true,
+                        style = ButtonStyle.OUTLINED,
+                        colorStyle = ColorStyle.ERROR,
+                    ),
                 onClick = onDeleteLocalDataClick,
+                modifier = Modifier.fillMaxWidth(),
                 icon = {
                     Icon(
                         imageVector = Icons.Outlined.Delete,

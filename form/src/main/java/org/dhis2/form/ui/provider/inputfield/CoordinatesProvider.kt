@@ -31,8 +31,8 @@ fun ProvidePolygon(
         legendData = fieldUiModel.legend(),
         polygonAdded = !fieldUiModel.value.isNullOrEmpty(),
         isRequired = fieldUiModel.mandatory,
-        onResetButtonClicked = { fieldUiModel.onClear() },
-        onUpdateButtonClicked = { fieldUiModel.invokeUiEvent(UiEventType.REQUEST_LOCATION_BY_MAP) },
+        onClear = { fieldUiModel.onClear() },
+        onUpdateButtonClick = { fieldUiModel.invokeUiEvent(UiEventType.REQUEST_LOCATION_BY_MAP) },
     )
 }
 
@@ -54,7 +54,7 @@ fun ProvideInputCoordinate(
         addLocationBtnText = stringResource(R.string.add_location),
         isRequired = fieldUiModel.mandatory,
         modifier = modifier,
-        onResetButtonClicked = {
+        onClear = {
             intentHandler.invoke(
                 FormIntent.OnSave(
                     uid = fieldUiModel.uid,
@@ -63,7 +63,7 @@ fun ProvideInputCoordinate(
                 ),
             )
         },
-        onUpdateButtonClicked = {
+        onUpdateButtonClick = {
             uiEventHandler.invoke(
                 RecyclerViewUiEvents.RequestLocationByMap(
                     uid = fieldUiModel.uid,

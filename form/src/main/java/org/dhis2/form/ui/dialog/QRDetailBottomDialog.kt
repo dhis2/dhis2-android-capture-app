@@ -155,7 +155,7 @@ QRDetailBottomDialog(
                         carouselButtonList = buttonList,
                     )
                 },
-                onDismiss = {
+                onDismissRequest = {
                     dismiss()
                     showDialog = false
                 },

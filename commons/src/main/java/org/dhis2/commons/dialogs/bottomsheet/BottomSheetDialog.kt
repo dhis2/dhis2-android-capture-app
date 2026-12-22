@@ -32,6 +32,7 @@ import org.dhis2.commons.R
 import org.hisp.dhis.mobile.ui.designsystem.component.BottomSheetShell
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonBlock
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.ColorStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.state.BottomSheetShellDefaults
@@ -105,7 +106,7 @@ class BottomSheetDialog(
                                 onSecondaryButtonClicked = onSecondaryButtonClicked,
                             )
                         },
-                        onDismiss = {
+                        onDismissRequest = {
                             dismiss()
                         },
                         content =
@@ -146,13 +147,16 @@ class BottomSheetDialog(
                     bottomSheetDialogUiModel.secondaryButton?.let { style ->
 
                         Button(
-                            style = bottomSheetDialogUiModel.secondaryButton?.buttonStyle ?: ButtonStyle.TEXT,
-                            text =
-                                bottomSheetDialogUiModel.secondaryButton?.let {
-                                    it.textLabel
-                                        ?: stringResource(id = it.textResource)
-                                } ?: "",
-                            colorStyle = getSecondaryButtonColor(style),
+                            state =
+                                ButtonState(
+                                    text =
+                                        bottomSheetDialogUiModel.secondaryButton?.let {
+                                            it.textLabel
+                                                ?: stringResource(id = it.textResource)
+                                        } ?: "",
+                                    style = bottomSheetDialogUiModel.secondaryButton?.buttonStyle ?: ButtonStyle.TEXT,
+                                    colorStyle = getSecondaryButtonColor(style),
+                                ),
                             onClick = {
                                 onSecondaryButtonClicked()
                                 dismiss()
@@ -167,10 +171,13 @@ class BottomSheetDialog(
                 secondaryButton = {
                     bottomSheetDialogUiModel.mainButton?.let {
                         Button(
-                            style = ButtonStyle.FILLED,
-                            text =
-                                it.textLabel
-                                    ?: stringResource(id = it.textResource),
+                            state =
+                                ButtonState(
+                                    text =
+                                        it.textLabel
+                                            ?: stringResource(id = it.textResource),
+                                    style = ButtonStyle.FILLED,
+                                ),
                             onClick = {
                                 onMainButtonClicked(this@BottomSheetDialog)
                                 dismiss()

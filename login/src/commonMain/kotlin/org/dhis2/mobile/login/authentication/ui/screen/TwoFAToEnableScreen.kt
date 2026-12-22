@@ -46,6 +46,7 @@ import org.dhis2.mobile.login.resources.two_fa_turn_on_button
 import org.dhis2.mobile.login.resources.two_fa_turn_on_title
 import org.dhis2.mobile.login.resources.two_fa_turning_on_button
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.IconButton
 import org.hisp.dhis.mobile.ui.designsystem.component.IconButtonStyle
@@ -123,12 +124,16 @@ fun TwoFAAuthStepOne(onAuthenticatorButtonClicked: () -> Unit) {
                 )
 
                 Button(
+                    state =
+                        ButtonState(
+                            text = stringResource(Res.string.two_fa_to_enable_google_authenticator),
+                            style = ButtonStyle.ELEVATED,
+                        ),
+                    onClick = onAuthenticatorButtonClicked,
                     modifier =
                         Modifier
                             .fillMaxWidth()
                             .padding(top = 16.dp),
-                    style = ButtonStyle.ELEVATED,
-                    text = stringResource(Res.string.two_fa_to_enable_google_authenticator),
                     icon = {
                         Icon(
                             painter = painterResource(Res.drawable.play_store),
@@ -136,7 +141,6 @@ fun TwoFAAuthStepOne(onAuthenticatorButtonClicked: () -> Unit) {
                             tint = Color.Unspecified,
                         )
                     },
-                    onClick = onAuthenticatorButtonClicked,
                 )
             }
         }
@@ -250,7 +254,7 @@ fun TwoFAAuthStepThree(
             )
             InputSegmentedShell(
                 segmentCount = 6,
-                inputStyle = InputStyle.BrightInputStyle(),
+                inputStyle = InputStyle.BrightInputStyle,
                 enabled = !enableUiState.isEnabling,
                 supportingTextData =
                     enableUiState.enableErrorMessage?.let {
@@ -260,42 +264,45 @@ fun TwoFAAuthStepThree(
                         )
                     },
                 initialValue = textValue,
-                onValueChanged = {
+                onValueChange = {
                     textValue = it.replace("-", "")
                 },
             )
 
             Button(
-                enabled =
-                    when (enableUiState.isEnabling) {
-                        true -> false
-                        else -> {
-                            textValue.length == 6
-                        }
-                    },
+                state =
+                    ButtonState(
+                        text =
+                            when (enableUiState.isEnabling) {
+                                true -> {
+                                    stringResource(Res.string.two_fa_turning_on_button)
+                                }
+
+                                else -> {
+                                    stringResource(Res.string.two_fa_turn_on_button)
+                                }
+                            },
+                        enabled =
+                            when (enableUiState.isEnabling) {
+                                true -> false
+                                else -> {
+                                    textValue.length == 6
+                                }
+                            },
+                        style = ButtonStyle.FILLED,
+                    ),
+                onClick = { onEnableButtonClicked(textValue) },
                 modifier =
                     Modifier
                         .testTag(TURN_ON_BUTTON_TEST_TAG)
                         .fillMaxWidth()
                         .padding(top = 16.dp),
-                style = ButtonStyle.FILLED,
-                text =
-                    when (enableUiState.isEnabling) {
-                        true -> {
-                            stringResource(Res.string.two_fa_turning_on_button)
-                        }
-
-                        else -> {
-                            stringResource(Res.string.two_fa_turn_on_button)
-                        }
-                    },
                 icon = {
                     Icon(
                         imageVector = Icons.Outlined.Key,
                         contentDescription = "Status Icon",
                     )
                 },
-                onClick = { onEnableButtonClicked(textValue) },
             )
         }
     }

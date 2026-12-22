@@ -106,7 +106,7 @@ private fun ProvideQRInput(
             clickedOnNext = true
             onNextClicked()
         },
-        onValueChanged = {
+        onValueChange = {
             value = it ?: TextFieldValue()
             intentHandler(
                 FormIntent.OnTextChange(
@@ -116,7 +116,7 @@ private fun ProvideQRInput(
                 ),
             )
         },
-        onQRButtonClicked = {
+        onQRButtonClick = {
             if (value.text.isEmpty()) {
                 uiEventHandler.invoke(
                     RecyclerViewUiEvents.ScanQRCode(
@@ -138,7 +138,7 @@ private fun ProvideQRInput(
                 )
             }
         },
-        onFocusChanged = { isFocused ->
+        onFocusChange = { isFocused ->
             lostFocus = lostFocus == true && isFocused == false
             onFieldFocusChanged(
                 fieldUid = fieldUiModel.uid,
@@ -150,7 +150,7 @@ private fun ProvideQRInput(
             )
         },
         autoCompleteList = fieldUiModel.autocompleteList(),
-        autoCompleteItemSelected = {
+        onAutoCompleteItemSelected = {
             focusManager.clearFocus()
         },
     )
@@ -159,7 +159,7 @@ private fun ProvideQRInput(
 @Composable
 private fun ProvideDefaultTextInput(
     modifier: Modifier,
-    inputStyle: InputStyle = InputStyle.DarkInputStyle(),
+    inputStyle: InputStyle = InputStyle.DarkInputStyle,
     fieldUiModel: FieldUiModel,
     intentHandler: (FormIntent) -> Unit,
     focusManager: FocusManager,
@@ -191,7 +191,7 @@ private fun ProvideDefaultTextInput(
             clickedOnNext = true
             onNextClicked()
         },
-        onValueChanged = {
+        onValueChange = {
             value = it ?: TextFieldValue()
             intentHandler(
                 FormIntent.OnTextChange(
@@ -201,7 +201,7 @@ private fun ProvideDefaultTextInput(
                 ),
             )
         },
-        onFocusChanged = { isFocused ->
+        onFocusChange = { isFocused ->
             lostFocus = lostFocus == true && isFocused == false
             onFieldFocusChanged(
                 fieldUid = fieldUiModel.uid,
@@ -256,7 +256,7 @@ private fun ProvideBarcodeInput(
             clickedOnNext = true
             onNextClicked()
         },
-        onValueChanged = {
+        onValueChange = {
             value = it ?: TextFieldValue()
             intentHandler(
                 FormIntent.OnTextChange(
@@ -266,7 +266,7 @@ private fun ProvideBarcodeInput(
                 ),
             )
         },
-        onActionButtonClicked = {
+        onActionButtonClick = {
             if (value.text.isEmpty()) {
                 uiEventHandler.invoke(
                     RecyclerViewUiEvents.ScanQRCode(
@@ -288,7 +288,7 @@ private fun ProvideBarcodeInput(
                 )
             }
         },
-        onFocusChanged = { isFocused ->
+        onFocusChange = { isFocused ->
             lostFocus = lostFocus == true && isFocused == false
             onFieldFocusChanged(
                 fieldUid = fieldUiModel.uid,
@@ -300,7 +300,7 @@ private fun ProvideBarcodeInput(
             )
         },
         autoCompleteList = fieldUiModel.autocompleteList(),
-        autoCompleteItemSelected = {
+        onAutoCompleteItemSelected = {
             focusManager.clearFocus()
         },
     )

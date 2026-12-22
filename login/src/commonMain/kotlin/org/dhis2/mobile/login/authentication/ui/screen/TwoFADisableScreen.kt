@@ -31,6 +31,7 @@ import org.dhis2.mobile.login.resources.two_fa_disable_title
 import org.dhis2.mobile.login.resources.two_fa_disabling_button
 import org.dhis2.mobile.login.resources.two_fa_is_on
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.ColorStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.InfoBar
@@ -83,7 +84,7 @@ fun TwoFADisableScreen(
             )
             InputSegmentedShell(
                 segmentCount = 6,
-                inputStyle = InputStyle.BrightInputStyle(),
+                inputStyle = InputStyle.BrightInputStyle,
                 enabled = !twoFADisableUiState.isDisabling,
                 supportingTextData =
                     if (twoFADisableUiState.state == InputShellState.ERROR) {
@@ -95,22 +96,25 @@ fun TwoFADisableScreen(
                         null
                     },
                 initialValue = authCode,
-                onValueChanged = {
+                onValueChange = {
                     authCode = it.replace("-", "")
                     onAuthCodeUpdated(authCode)
                 },
             )
             Button(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                text =
-                    when (twoFADisableUiState.isDisabling) {
-                        true -> stringResource(Res.string.two_fa_disabling_button)
-                        else -> stringResource(Res.string.two_fa_disable_button)
-                    },
-                colorStyle = ColorStyle.ERROR,
-                style = ButtonStyle.FILLED,
-                enabled = authCode.length >= 6 && twoFADisableUiState.isDisabling.not(),
+                state =
+                    ButtonState(
+                        text =
+                            when (twoFADisableUiState.isDisabling) {
+                                true -> stringResource(Res.string.two_fa_disabling_button)
+                                else -> stringResource(Res.string.two_fa_disable_button)
+                            },
+                        enabled = authCode.length >= 6 && twoFADisableUiState.isDisabling.not(),
+                        style = ButtonStyle.FILLED,
+                        colorStyle = ColorStyle.ERROR,
+                    ),
                 onClick = { onDisable(authCode) },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 icon = {
                     Icon(
                         imageVector = Icons.Outlined.KeyOff,

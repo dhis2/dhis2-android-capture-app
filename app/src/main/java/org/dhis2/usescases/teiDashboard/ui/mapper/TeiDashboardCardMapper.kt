@@ -123,7 +123,7 @@ class TeiDashboardCardMapper(
                             )
                         },
                         color = SurfaceColor.Primary,
-                        action = { phoneCallback.invoke(it.second.value() ?: "") },
+                        onClick = { phoneCallback.invoke(it.second.value() ?: "") },
                     )
                 } else if (it.first.valueType() == ValueType.EMAIL) {
                     AdditionalInfoItem(
@@ -137,7 +137,7 @@ class TeiDashboardCardMapper(
                             )
                         },
                         color = SurfaceColor.Primary,
-                        action = { emailCallback.invoke(it.second.value() ?: "") },
+                        onClick = { emailCallback.invoke(it.second.value() ?: "") },
                     )
                 } else {
                     AdditionalInfoItem(
@@ -219,7 +219,7 @@ class TeiDashboardCardMapper(
                 key = resourceManager.getString(R.string.programs),
                 value = names.joinToString(", "),
                 isConstantItem = true,
-                action = { programsCallback.invoke() },
+                onClick = { programsCallback.invoke() },
             ),
         )
     }

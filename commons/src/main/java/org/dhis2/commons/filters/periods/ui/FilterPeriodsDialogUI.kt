@@ -183,7 +183,7 @@ fun FilterPeriodsDialogUI(
                     }
                 }
             },
-            onDismiss = onDismiss,
+            onDismissRequest = onDismiss,
         )
     }
 }

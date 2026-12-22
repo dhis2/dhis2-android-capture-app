@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import org.dhis2.maps.R
 import org.dhis2.maps.model.AccuracyRange
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ProgressIndicator
 import org.hisp.dhis.mobile.ui.designsystem.component.ProgressIndicatorType
 import org.hisp.dhis.mobile.ui.designsystem.component.Tag
@@ -380,25 +381,28 @@ private fun NoneToValuePreview() {
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
-            Button(text = "Change accuracy") {
-                accuracyRange =
-                    when (accuracyRange) {
-                        is AccuracyRange.None ->
-                            AccuracyRange.Low(210)
+            Button(
+                state = ButtonState(text = stringResource(id = R.string.accuracy_change)),
+                onClick = {
+                    accuracyRange =
+                        when (accuracyRange) {
+                            is AccuracyRange.None ->
+                                AccuracyRange.Low(210)
 
-                        is AccuracyRange.Good ->
-                            AccuracyRange.VeryGood(5)
+                            is AccuracyRange.Good ->
+                                AccuracyRange.VeryGood(5)
 
-                        is AccuracyRange.Low ->
-                            AccuracyRange.Medium(35)
+                            is AccuracyRange.Low ->
+                                AccuracyRange.Medium(35)
 
-                        is AccuracyRange.Medium ->
-                            AccuracyRange.Good(20)
+                            is AccuracyRange.Medium ->
+                                AccuracyRange.Good(20)
 
-                        is AccuracyRange.VeryGood ->
-                            AccuracyRange.None()
-                    }
-            }
+                            is AccuracyRange.VeryGood ->
+                                AccuracyRange.None()
+                        }
+                },
+            )
         }
     }
 }

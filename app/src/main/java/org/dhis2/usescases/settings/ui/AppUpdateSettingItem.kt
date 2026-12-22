@@ -9,6 +9,7 @@ import androidx.compose.ui.res.stringResource
 import org.dhis2.R
 import org.hisp.dhis.mobile.ui.designsystem.component.AdditionalInfoItem
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 
 @Composable
@@ -30,11 +31,14 @@ internal fun AppUpdateSettingItem(
         icon = Icons.Outlined.SystemUpdate,
         extraActions = {
             Button(
-                modifier = Modifier.fillMaxWidth(),
-                text = stringResource(R.string.check_for_updates),
-                style = ButtonStyle.TONAL,
-                enabled = true,
+                state =
+                    ButtonState(
+                        text = stringResource(R.string.check_for_updates),
+                        enabled = true,
+                        style = ButtonStyle.TONAL,
+                    ),
                 onClick = onCheckVersionUpdate,
+                modifier = Modifier.fillMaxWidth(),
             )
         },
         showExtraActions = isOpened,

@@ -52,7 +52,7 @@ class ImageDetailActivity : AppCompatActivity() {
             FullScreenImage(
                 painter = painter!!,
                 title = title.orEmpty(),
-                onDismiss = { finish() },
+                onDismissRequest = { finish() },
                 onDownloadButtonClick = { shareImage(imagePath) },
                 onShareButtonClick = { shareImage(imagePath) },
             )

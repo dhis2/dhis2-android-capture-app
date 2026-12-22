@@ -58,7 +58,7 @@ import org.hisp.dhis.mobile.ui.designsystem.component.model.RegExValidations
 @Composable
 fun FieldProvider(
     modifier: Modifier,
-    inputStyle: InputStyle = InputStyle.DarkInputStyle(),
+    inputStyle: InputStyle = InputStyle.DarkInputStyle,
     fieldUiModel: FieldUiModel,
     uiEventHandler: (RecyclerViewUiEvents) -> Unit,
     intentHandler: (FormIntent) -> Unit,
@@ -578,7 +578,7 @@ private fun ProvideIntegerPositive(
             clickedOnNext = true
             onNextClicked()
         },
-        onValueChanged = {
+        onValueChange = {
             value = it ?: TextFieldValue()
             savedTextSelection = it?.selection ?: TextRange.Zero
             intentHandler(
@@ -590,7 +590,7 @@ private fun ProvideIntegerPositive(
             )
         },
         autoCompleteList = fieldUiModel.autocompleteList(),
-        onFocusChanged = { isFocused ->
+        onFocusChange = { isFocused ->
             lostFocus = lostFocus == true && isFocused == false
             onFieldFocusChanged(
                 fieldUid = fieldUiModel.uid,
@@ -601,7 +601,7 @@ private fun ProvideIntegerPositive(
                 intentHandler = intentHandler,
             )
         },
-        autoCompleteItemSelected = {
+        onAutoCompleteItemSelected = {
             focusManager.clearFocus()
         },
     )
@@ -647,7 +647,7 @@ private fun ProvideIntegerPositiveOrZero(
             clickedOnNext = true
             onNextClicked()
         },
-        onValueChanged = {
+        onValueChange = {
             value = it ?: TextFieldValue()
             savedTextSelection = it?.selection ?: TextRange.Zero
             intentHandler(
@@ -658,7 +658,7 @@ private fun ProvideIntegerPositiveOrZero(
                 ),
             )
         },
-        onFocusChanged = { isFocused ->
+        onFocusChange = { isFocused ->
             lostFocus = lostFocus == true && isFocused == false
             onFieldFocusChanged(
                 fieldUid = fieldUiModel.uid,
@@ -670,7 +670,7 @@ private fun ProvideIntegerPositiveOrZero(
             )
         },
         autoCompleteList = fieldUiModel.autocompleteList(),
-        autoCompleteItemSelected = {
+        onAutoCompleteItemSelected = {
             focusManager.clearFocus()
         },
     )
@@ -716,7 +716,7 @@ private fun ProvidePercentage(
             clickedOnNext = true
             onNextClicked()
         },
-        onValueChanged = {
+        onValueChange = {
             value = it ?: TextFieldValue()
             savedTextSelection = it?.selection ?: TextRange.Zero
             intentHandler(
@@ -727,7 +727,7 @@ private fun ProvidePercentage(
                 ),
             )
         },
-        onFocusChanged = { isFocused ->
+        onFocusChange = { isFocused ->
             lostFocus = lostFocus == true && isFocused == false
             onFieldFocusChanged(
                 fieldUid = fieldUiModel.uid,
@@ -739,7 +739,7 @@ private fun ProvidePercentage(
             )
         },
         autoCompleteList = fieldUiModel.autocompleteList(),
-        autoCompleteItemSelected = {
+        onAutoCompleteItemSelected = {
             focusManager.clearFocus()
         },
     )
@@ -785,7 +785,7 @@ private fun ProvideNumber(
             clickedOnNext = true
             onNextClicked()
         },
-        onValueChanged = {
+        onValueChange = {
             value = it ?: TextFieldValue()
             savedTextSelection = it?.selection ?: TextRange.Zero
             intentHandler(
@@ -798,7 +798,7 @@ private fun ProvideNumber(
         },
         notation = RegExValidations.BRITISH_DECIMAL_NOTATION,
         autoCompleteList = fieldUiModel.autocompleteList(),
-        onFocusChanged = { isFocused ->
+        onFocusChange = { isFocused ->
             lostFocus = lostFocus == true && isFocused == false
             onFieldFocusChanged(
                 fieldUid = fieldUiModel.uid,
@@ -809,7 +809,7 @@ private fun ProvideNumber(
                 intentHandler = intentHandler,
             )
         },
-        autoCompleteItemSelected = {
+        onAutoCompleteItemSelected = {
             focusManager.clearFocus()
         },
     )
@@ -859,7 +859,7 @@ private fun ProvideIntegerNegative(
             clickedOnNext = true
             onNextClicked()
         },
-        onValueChanged = {
+        onValueChange = {
             value = it ?: TextFieldValue()
             savedTextSelection = it?.selection ?: TextRange.Zero
             intentHandler(
@@ -870,7 +870,7 @@ private fun ProvideIntegerNegative(
                 ),
             )
         },
-        onFocusChanged = { isFocused ->
+        onFocusChange = { isFocused ->
             lostFocus = lostFocus == true && isFocused == false
             onFieldFocusChanged(
                 fieldUid = fieldUiModel.uid,
@@ -882,7 +882,7 @@ private fun ProvideIntegerNegative(
             )
         },
         autoCompleteList = fieldUiModel.autocompleteList(),
-        autoCompleteItemSelected = {
+        onAutoCompleteItemSelected = {
             focusManager.clearFocus()
         },
     )
@@ -932,7 +932,7 @@ private fun ProvideLongText(
                 }
             }
         },
-        onValueChanged = {
+        onValueChange = {
             value = it ?: TextFieldValue()
             savedTextSelection = it?.selection ?: TextRange.Zero
             intentHandler(
@@ -943,7 +943,7 @@ private fun ProvideLongText(
                 ),
             )
         },
-        onFocusChanged = { isFocused ->
+        onFocusChange = { isFocused ->
             lostFocus = lostFocus == true && isFocused == false
             onFieldFocusChanged(
                 fieldUid = fieldUiModel.uid,
@@ -956,7 +956,7 @@ private fun ProvideLongText(
         },
         imeAction = ImeAction.Default,
         autoCompleteList = fieldUiModel.autocompleteList(),
-        autoCompleteItemSelected = {
+        onAutoCompleteItemSelected = {
             focusManager.clearFocus()
         },
     )
@@ -1002,7 +1002,7 @@ private fun ProvideLetter(
             clickedOnNext = true
             onNextClicked()
         },
-        onValueChanged = {
+        onValueChange = {
             value = it ?: TextFieldValue()
             savedTextSelection = it?.selection ?: TextRange.Zero
             intentHandler(
@@ -1013,7 +1013,7 @@ private fun ProvideLetter(
                 ),
             )
         },
-        onFocusChanged = { isFocused ->
+        onFocusChange = { isFocused ->
             lostFocus = lostFocus == true && isFocused == false
             onFieldFocusChanged(
                 fieldUid = fieldUiModel.uid,
@@ -1025,7 +1025,7 @@ private fun ProvideLetter(
             )
         },
         autoCompleteList = fieldUiModel.autocompleteList(),
-        autoCompleteItemSelected = {
+        onAutoCompleteItemSelected = {
             focusManager.clearFocus()
         },
     )
@@ -1071,7 +1071,7 @@ private fun ProvideInteger(
             clickedOnNext = true
             onNextClicked()
         },
-        onValueChanged = {
+        onValueChange = {
             value = it ?: TextFieldValue()
             savedTextSelection = it?.selection ?: TextRange.Zero
             intentHandler(
@@ -1082,7 +1082,7 @@ private fun ProvideInteger(
                 ),
             )
         },
-        onFocusChanged = { isFocused ->
+        onFocusChange = { isFocused ->
             lostFocus = lostFocus == true && isFocused == false
             onFieldFocusChanged(
                 fieldUid = fieldUiModel.uid,
@@ -1094,7 +1094,7 @@ private fun ProvideInteger(
             )
         },
         autoCompleteList = fieldUiModel.autocompleteList(),
-        autoCompleteItemSelected = {
+        onAutoCompleteItemSelected = {
             focusManager.clearFocus()
         },
     )
@@ -1141,7 +1141,7 @@ private fun ProvideEmail(
             clickedOnNext = true
             onNextClicked()
         },
-        onValueChanged = {
+        onValueChange = {
             value = it ?: TextFieldValue()
             savedTextSelection = it?.selection ?: TextRange.Zero
             intentHandler(
@@ -1152,7 +1152,7 @@ private fun ProvideEmail(
                 ),
             )
         },
-        onEmailActionCLicked = {
+        onEmailActionClick = {
             uiEventHandler.invoke(
                 RecyclerViewUiEvents.OpenChooserIntent(
                     Intent.ACTION_SENDTO,
@@ -1161,7 +1161,7 @@ private fun ProvideEmail(
                 ),
             )
         },
-        onFocusChanged = { isFocused ->
+        onFocusChange = { isFocused ->
             lostFocus = lostFocus == true && isFocused == false
             onFieldFocusChanged(
                 fieldUid = fieldUiModel.uid,
@@ -1173,7 +1173,7 @@ private fun ProvideEmail(
             )
         },
         autoCompleteList = fieldUiModel.autocompleteList(),
-        autoCompleteItemSelected = {
+        onAutoCompleteItemSelected = {
             focusManager.clearFocus()
         },
     )
@@ -1220,7 +1220,7 @@ private fun ProvideInputPhoneNumber(
             clickedOnNext = true
             onNextClicked()
         },
-        onValueChanged = {
+        onValueChange = {
             value = it ?: TextFieldValue()
             savedTextSelection = it?.selection ?: TextRange.Zero
             intentHandler(
@@ -1231,7 +1231,7 @@ private fun ProvideInputPhoneNumber(
                 ),
             )
         },
-        onCallActionClicked = {
+        onCallActionClick = {
             uiEventHandler.invoke(
                 RecyclerViewUiEvents.OpenChooserIntent(
                     Intent.ACTION_DIAL,
@@ -1240,7 +1240,7 @@ private fun ProvideInputPhoneNumber(
                 ),
             )
         },
-        onFocusChanged = { isFocused ->
+        onFocusChange = { isFocused ->
             lostFocus = lostFocus == true && isFocused == false
             onFieldFocusChanged(
                 fieldUid = fieldUiModel.uid,
@@ -1252,7 +1252,7 @@ private fun ProvideInputPhoneNumber(
             )
         },
         autoCompleteList = fieldUiModel.autocompleteList(),
-        autoCompleteItemSelected = {
+        onAutoCompleteItemSelected = {
             focusManager.clearFocus()
         },
     )
@@ -1299,7 +1299,7 @@ private fun ProvideInputLink(
             clickedOnNext = true
             onNextClicked()
         },
-        onValueChanged = {
+        onValueChange = {
             value = it ?: TextFieldValue()
             savedTextSelection = it?.selection ?: TextRange.Zero
             intentHandler(
@@ -1310,7 +1310,7 @@ private fun ProvideInputLink(
                 ),
             )
         },
-        onLinkActionCLicked = {
+        onLinkActionClick = {
             uiEventHandler.invoke(
                 RecyclerViewUiEvents.OpenChooserIntent(
                     Intent.ACTION_VIEW,
@@ -1319,7 +1319,7 @@ private fun ProvideInputLink(
                 ),
             )
         },
-        onFocusChanged = { isFocused ->
+        onFocusChange = { isFocused ->
             lostFocus = lostFocus == true && isFocused == false
             onFieldFocusChanged(
                 fieldUid = fieldUiModel.uid,
@@ -1331,7 +1331,7 @@ private fun ProvideInputLink(
             )
         },
         autoCompleteList = fieldUiModel.autocompleteList(),
-        autoCompleteItemSelected = {
+        onAutoCompleteItemSelected = {
             focusManager.clearFocus()
         },
     )
@@ -1362,7 +1362,7 @@ private fun ProvideOrgUnitInput(
         legendData = fieldUiModel.legend(),
         inputText = inputFieldValue ?: "",
         isRequiredField = fieldUiModel.mandatory,
-        onValueChanged = {
+        onValueChange = {
             inputFieldValue = it
             intentHandler(
                 FormIntent.OnSave(
@@ -1372,7 +1372,7 @@ private fun ProvideOrgUnitInput(
                 ),
             )
         },
-        onOrgUnitActionCLicked = {
+        onOrgUnitActionClick = {
             uiEventHandler.invoke(
                 RecyclerViewUiEvents.OpenOrgUnitDialog(
                     fieldUiModel.uid,

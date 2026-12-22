@@ -31,6 +31,7 @@ import org.dhis2.usescases.teiDashboard.dialogs.scheduling.SchedulingDialog.Laun
 import org.hisp.dhis.android.core.program.ProgramStage
 import org.hisp.dhis.mobile.ui.designsystem.component.BottomSheetShell
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.ColorStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.DropdownItem
@@ -106,7 +107,7 @@ fun SchedulingDialogUi(
                         orientation = Orientation.HORIZONTAL,
                         content = yesNoOptions,
                         itemSelected = optionSelected,
-                        onItemChange = {
+                        onItemSelected = {
                             optionSelected = it
                         },
                     )
@@ -121,7 +122,7 @@ fun SchedulingDialogUi(
                 }
             }
         },
-        onDismiss = onDismiss,
+        onDismissRequest = onDismiss,
     )
 }
 
@@ -141,19 +142,22 @@ private fun ButtonBlock(
         when (launchMode) {
             is LaunchMode.NewSchedule -> {
                 Button(
-                    modifier = Modifier.fillMaxWidth(),
-                    style = ButtonStyle.FILLED,
-                    enabled =
-                        !scheduleNew ||
-                            uiState.eventDate.isValid &&
-                            uiState.eventCatCombo.isCompleted,
-                    text = buttonTitle(scheduleNew),
+                    state =
+                        ButtonState(
+                            text = buttonTitle(scheduleNew),
+                            enabled =
+                                !scheduleNew ||
+                                    uiState.eventDate.isValid &&
+                                    uiState.eventCatCombo.isCompleted,
+                            style = ButtonStyle.FILLED,
+                        ),
                     onClick = {
                         when {
                             scheduleNew -> viewModel.scheduleEvent(launchMode)
                             else -> onDismiss()
                         }
                     },
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
 
@@ -165,28 +169,34 @@ private fun ButtonBlock(
                     val eventLabel =
                         uiState.programStage?.displayEventLabel() ?: stringResource(R.string.event)
                     Button(
-                        modifier = Modifier.fillMaxWidth(),
-                        style = ButtonStyle.FILLED,
-                        enabled = uiState.eventDate.isValid,
-                        text = stringResource(R.string.enter_event, eventLabel),
+                        state =
+                            ButtonState(
+                                text = stringResource(R.string.enter_event, eventLabel),
+                                enabled = uiState.eventDate.isValid,
+                                style = ButtonStyle.FILLED,
+                            ),
                         onClick = {
                             viewModel.enterEvent(launchMode)
                         },
+                        modifier = Modifier.fillMaxWidth(),
                     )
                     Button(
+                        state =
+                            ButtonState(
+                                text = stringResource(R.string.cancel_event, eventLabel),
+                                style = ButtonStyle.OUTLINED,
+                                colorStyle = ColorStyle.WARNING,
+                            ),
+                        onClick = {
+                            viewModel.onCancelEvent()
+                        },
                         modifier = Modifier.fillMaxWidth(),
-                        style = ButtonStyle.OUTLINED,
-                        colorStyle = ColorStyle.WARNING,
-                        text = stringResource(R.string.cancel_event, eventLabel),
                         icon = {
                             Icon(
                                 imageVector = Icons.Outlined.EventBusy,
                                 contentDescription = null,
                                 tint = TextColor.OnWarningContainer,
                             )
-                        },
-                        onClick = {
-                            viewModel.onCancelEvent()
                         },
                     )
                 }
@@ -257,7 +267,7 @@ fun ProvideScheduleNewEventForm(
                 // no-op
             },
             selectedItem = DropdownItem(uiState.programStage?.displayName().orEmpty()),
-            onResetButtonClicked = {},
+            onClear = {},
             onItemSelected = { index, _ ->
                 uiState.programStages[index].let { viewModel.updateStage(it) }
             },

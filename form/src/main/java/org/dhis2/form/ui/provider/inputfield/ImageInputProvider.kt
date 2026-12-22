@@ -91,7 +91,7 @@ internal fun ProvideInputImage(
             onShareButtonClick = {
                 uiEventHandler.invoke(RecyclerViewUiEvents.OpenFile(fieldUiModel))
             },
-            onResetButtonClicked = {
+            onClear = {
                 fieldUiModel.onClear()
                 uploadState = getUploadState(fieldUiModel.displayName, false)
                 intentHandler.invoke(
@@ -100,7 +100,7 @@ internal fun ProvideInputImage(
                     ),
                 )
             },
-            onAddButtonClicked = {
+            onAddButtonClick = {
                 showImageOptions = true
             },
         )

@@ -66,6 +66,7 @@ import org.hisp.dhis.mobile.ui.designsystem.component.AvatarStyleData
 import org.hisp.dhis.mobile.ui.designsystem.component.BottomSheetShell
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonBlock
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.ColorStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.Description
@@ -323,16 +324,20 @@ private fun RelationShipTypeSection(
                 stringResource(resource = Res.string.show_number_more, relationships.size - 3)
             val showLessText = stringResource(resource = Res.string.show_less) + "..."
             Button(
-                style = ButtonStyle.TEXT,
-                text =
-                    if (expanded) {
-                        showLessText
-                    } else {
-                        showMoreText
-                    },
-            ) {
-                expanded = !expanded
-            }
+                state =
+                    ButtonState(
+                        text =
+                            if (expanded) {
+                                showLessText
+                            } else {
+                                showMoreText
+                            },
+                        style = ButtonStyle.TEXT,
+                    ),
+                onClick = {
+                    expanded = !expanded
+                },
+            )
         }
     }
 }
@@ -417,33 +422,39 @@ fun DeleteRelationshipsConfirmation(
                 modifier = Modifier.padding(BottomSheetShellDefaults.buttonBlockPaddings()),
                 primaryButton = {
                     Button(
-                        style = ButtonStyle.OUTLINED,
-                        text = stringResource(Res.string.cancel),
+                        state =
+                            ButtonState(
+                                text = stringResource(Res.string.cancel),
+                                style = ButtonStyle.OUTLINED,
+                            ),
                         onClick = onDismiss,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 },
                 secondaryButton = {
                     Button(
-                        style = ButtonStyle.FILLED,
+                        state =
+                            ButtonState(
+                                text = stringResource(Res.string.remove),
+                                style = ButtonStyle.FILLED,
+                                colorStyle = ColorStyle.ERROR,
+                            ),
+                        onClick = {
+                            onDelete()
+                            onDismiss()
+                        },
                         icon = {
                             Icon(
                                 imageVector = Icons.Outlined.Delete,
                                 contentDescription = "Delete",
                             )
                         },
-                        text = stringResource(Res.string.remove),
-                        colorStyle = ColorStyle.ERROR,
                         modifier = Modifier.fillMaxWidth(),
-                        onClick = {
-                            onDelete()
-                            onDismiss()
-                        },
                     )
                 },
             )
         },
-        onDismiss = onDismiss,
+        onDismissRequest = onDismiss,
         content = null,
     )
 }

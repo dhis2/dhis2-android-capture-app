@@ -31,6 +31,7 @@ import org.dhis2.mobile.login.accounts.ui.viewmodel.AccountsViewModel
 import org.dhis2.mobile.login.resources.Res
 import org.dhis2.mobile.login.resources.add_account
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -100,9 +101,13 @@ fun AccountsScreen(
             }
         }
         Button(
+            state =
+                ButtonState(
+                    text = stringResource(Res.string.add_account),
+                    style = ButtonStyle.FILLED,
+                ),
+            onClick = viewModel::onAddAccountClicked,
             modifier = Modifier.fillMaxWidth(),
-            style = ButtonStyle.FILLED,
-            text = stringResource(Res.string.add_account),
             icon = {
                 Icon(
                     imageVector = Icons.Filled.Add,
@@ -110,7 +115,6 @@ fun AccountsScreen(
                     tint = Color.White,
                 )
             },
-            onClick = viewModel::onAddAccountClicked,
         )
     }
 }

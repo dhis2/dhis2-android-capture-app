@@ -40,7 +40,7 @@ fun ProvideUnitIntervalInput(
         inputTextFieldValue = value,
         isRequiredField = fieldUiModel.mandatory,
         onImeActionClick = { onNextClicked() },
-        onValueChanged = {
+        onValueChange = {
             value = it ?: TextFieldValue()
             intentHandler(
                 FormIntent.OnTextChange(

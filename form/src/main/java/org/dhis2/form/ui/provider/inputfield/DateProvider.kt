@@ -86,7 +86,7 @@ fun ProvideInputDate(
             modifier.semantics {
                 contentDescription = formatStoredDateToUI(value.text, fieldUiModel.valueType)
             },
-        onValueChanged = {
+        onValueChange = {
             value = it ?: TextFieldValue()
             val formIntent =
                 if (checkValueLengthWithTypeIsValid(value.text.length, fieldUiModel.valueType)) {

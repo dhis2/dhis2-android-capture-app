@@ -135,7 +135,7 @@ private fun ProvideCategorySelector(
             inputStyle = inputStyle,
             selectedItem = selectedItem,
             supportingTextData = supportingText,
-            onResetButtonClicked = {
+            onClear = {
                 showCategoryError = false
                 onCategoryOptionSelected(null)
             },
@@ -197,7 +197,7 @@ fun ProvideEmptyCategorySelector(
         inputStyle = inputStyle,
         selectedItem = DropdownItem(""),
         supportingTextData = supportingTextData,
-        onResetButtonClicked = { /*no-op*/ },
+        onClear = { /*no-op*/ },
         onItemSelected = { _, _ -> },
         fetchItem = { index ->
             emptyItems[index]

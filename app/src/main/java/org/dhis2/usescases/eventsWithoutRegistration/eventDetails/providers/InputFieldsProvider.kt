@@ -103,7 +103,7 @@ fun ProvideInputDate(
         InputDateTime(
             state = inputState,
             modifier = modifier.testTag(INPUT_EVENT_INITIAL_DATE),
-            onValueChanged = {
+            onValueChange = {
                 value = it ?: TextFieldValue()
                 it?.let { dateValue ->
                     manageActionBasedOnValue(
@@ -112,7 +112,7 @@ fun ProvideInputDate(
                     )
                 }
             },
-            onFocusChanged = { focused ->
+            onFocusChange = { focused ->
                 if (!focused && !isValid(value.text) && state == InputShellState.FOCUSED) {
                     state = InputShellState.ERROR
                 }
@@ -222,13 +222,13 @@ fun ProvideOrgUnit(
             title = resources.getString(R.string.org_unit),
             state = state,
             inputText = inputFieldValue ?: "",
-            onValueChanged = {
+            onValueChange = {
                 inputFieldValue = it
                 if (it.isNullOrEmpty()) {
                     onClear()
                 }
             },
-            onOrgUnitActionCLicked = onOrgUnitClick,
+            onOrgUnitActionClick = onOrgUnitClick,
             isRequiredField = required,
         )
     }
@@ -265,7 +265,7 @@ fun ProvideCategorySelector(
             title = eventCatComboUiModel.category.name,
             state = getInputState(eventCatComboUiModel.detailsEnabled),
             selectedItem = DropdownItem(selectedItem ?: ""),
-            onResetButtonClicked = {
+            onClear = {
                 selectedItem = null
                 eventCatComboUiModel.onClearCatCombo(eventCatComboUiModel.category)
             },
@@ -308,7 +308,7 @@ fun ProvidePeriodSelector(
         title = uiModel.eventDate.label ?: "",
         state = state,
         selectedItem = DropdownItem(selectedItem ?: ""),
-        onResetButtonClicked = {
+        onClear = {
             selectedItem = null
             uiModel.onClear?.let { it() }
         },
@@ -317,7 +317,7 @@ fun ProvidePeriodSelector(
         },
         isRequiredField = uiModel.required,
         legendData = null,
-        onFocusChanged = {},
+        onFocusChange = {},
         supportingTextData = null,
         focusRequester =
             remember {
@@ -342,7 +342,7 @@ fun ProvideEmptyCategorySelector(
         title = name,
         state = InputShellState.UNFOCUSED,
         selectedItem = DropdownItem(selectedItem),
-        onResetButtonClicked = {
+        onClear = {
             selectedItem = ""
         },
         onItemSelected = { _, newSelectedDropdownItem ->
@@ -377,8 +377,8 @@ fun ProvideCoordinates(
                     title = resources.getString(R.string.polygon),
                     state = getInputState(detailsEnabled && coordinates.model.editable),
                     polygonAdded = !coordinates.model.value.isNullOrEmpty(),
-                    onResetButtonClicked = { coordinates.model.onClear() },
-                    onUpdateButtonClicked = {
+                    onClear = { coordinates.model.onClear() },
+                    onUpdateButtonClick = {
                         coordinates.model.invokeUiEvent(UiEventType.REQUEST_LOCATION_BY_MAP)
                     },
                 )
@@ -392,10 +392,10 @@ fun ProvideCoordinates(
                     latitudeText = resources.getString(R.string.latitude),
                     longitudeText = resources.getString(R.string.longitude),
                     addLocationBtnText = resources.getString(R.string.add_location),
-                    onResetButtonClicked = {
+                    onClear = {
                         coordinates.model?.onClear()
                     },
-                    onUpdateButtonClicked = {
+                    onUpdateButtonClick = {
                         coordinates.model?.invokeUiEvent(UiEventType.REQUEST_LOCATION_BY_MAP)
                     },
                 )

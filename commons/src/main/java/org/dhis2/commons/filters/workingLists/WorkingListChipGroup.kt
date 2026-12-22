@@ -122,7 +122,7 @@ fun WorkingListChipGroup(
                         ),
                     label = workingList.label,
                     selected = selectedWorkingList?.uid == workingList.uid,
-                    onSelected = { _ ->
+                    onSelectedChange = { _ ->
                         workingListFilter.onChecked(workingList.id())
                     },
                 )

@@ -42,6 +42,7 @@ import cat.ereza.customactivityoncrash.config.CaocConfig
 import org.dhis2.BuildConfig
 import org.dhis2.R
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.ColorStyle
 import org.hisp.dhis.mobile.ui.designsystem.theme.DHIS2Theme
@@ -238,7 +239,7 @@ fun CrashStackTraceInfo(
             )
         }
         Button(
-            text = stringResource(id = R.string.customactivityoncrash_error_activity_error_details_copy),
+            state = ButtonState(text = stringResource(id = R.string.customactivityoncrash_error_activity_error_details_copy)),
             onClick = { onCopy(stackTrace) },
         )
     }
@@ -253,13 +254,16 @@ fun CrashGoBackButton(onGoBack: () -> Unit) {
         horizontalArrangement = Arrangement.Center,
     ) {
         Button(
-            text =
-                stringResource(
-                    id = R.string.customactivityoncrash_error_activity_restart_app,
+            state =
+                ButtonState(
+                    text =
+                        stringResource(
+                            id = R.string.customactivityoncrash_error_activity_restart_app,
+                        ),
+                    style = ButtonStyle.FILLED,
+                    colorStyle = ColorStyle.DEFAULT,
                 ),
             onClick = { onGoBack() },
-            colorStyle = ColorStyle.DEFAULT,
-            style = ButtonStyle.FILLED,
         )
     }
 }

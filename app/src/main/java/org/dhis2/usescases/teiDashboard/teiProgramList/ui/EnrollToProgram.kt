@@ -30,6 +30,7 @@ import org.dhis2.usescases.main.program.ProgramDownloadState
 import org.dhis2.usescases.main.program.ProgramUiModel
 import org.hisp.dhis.android.core.common.State
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.ImageCardData
 import org.hisp.dhis.mobile.ui.designsystem.component.MetadataAvatar
@@ -97,14 +98,17 @@ fun EnrollToProgram(
             )
 
             Button(
-                text = stringResource(id = R.string.enroll),
+                state =
+                    ButtonState(
+                        text = stringResource(id = R.string.enroll),
+                        enabled = !programUiModel.isDownloading(),
+                        style = ButtonStyle.TONAL,
+                    ),
+                onClick = onEnrollClickListener,
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .testTag(PROGRAM_TO_ENROLL.format(programUiModel.title)),
-                enabled = !programUiModel.isDownloading(),
-                onClick = onEnrollClickListener,
-                style = ButtonStyle.TONAL,
             )
         }
     }

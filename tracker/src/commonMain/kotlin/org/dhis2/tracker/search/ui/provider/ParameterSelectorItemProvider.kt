@@ -38,7 +38,7 @@ fun provideParameterSelectorItem(
         inputField = {
             TrackerInputProvider(
                 modifier = Modifier,
-                inputStyle = ParameterInputStyle(),
+                inputStyle = ParameterInputStyle,
                 inputModel = inputModel,
                 onNextClicked = onNextClicked,
                 onUiEvent = onUiEvent,

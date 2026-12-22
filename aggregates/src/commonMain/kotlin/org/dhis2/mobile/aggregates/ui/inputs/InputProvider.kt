@@ -92,7 +92,6 @@ import org.hisp.dhis.mobile.ui.designsystem.component.state.InputDateTimeData
 import org.hisp.dhis.mobile.ui.designsystem.component.state.rememberInputAgeState
 import org.hisp.dhis.mobile.ui.designsystem.component.state.rememberInputDateTimeState
 import org.hisp.dhis.mobile.ui.designsystem.theme.Radius
-import org.hisp.dhis.mobile.ui.designsystem.theme.Spacing.Spacing0
 import org.hisp.dhis.mobile.ui.designsystem.theme.Spacing.Spacing8
 import org.jetbrains.compose.resources.stringResource
 import java.io.File
@@ -204,7 +203,7 @@ internal fun InputProvider(
                         legendData = inputData.legendData,
                         supportingText = inputData.supportingText,
                     ),
-                onValueChanged = { ageInputType ->
+                onValueChange = { ageInputType ->
                     if (ageInputType != null) {
                         inputType = ageInputType
                     }
@@ -242,7 +241,7 @@ internal fun InputProvider(
                             false -> InputYesNoFieldValues.NO
                         }
                     },
-                onItemChange = {
+                onItemSelected = {
                     val value =
                         when (it) {
                             InputYesNoFieldValues.YES -> true
@@ -267,10 +266,10 @@ internal fun InputProvider(
                 addLocationBtnText = stringResource(Res.string.input_coordinate_add_location),
                 isRequired = inputData.isRequired,
                 modifier = modifierWithFocus,
-                onResetButtonClicked = {
+                onClear = {
                     onAction(UiAction.OnValueChanged(inputData.id, null))
                 },
-                onUpdateButtonClicked = {
+                onUpdateButtonClick = {
                     onAction(
                         UiAction.OnCaptureCoordinates(
                             id = inputData.id,
@@ -321,8 +320,8 @@ internal fun InputProvider(
                         legendData = inputData.legendData,
                         supportingText = inputData.supportingText,
                     ),
-                onFocusChanged = { onAction.invoke(UiAction.OnFocusChanged(inputData.id, it)) },
-                onValueChanged = {
+                onFocusChange = { onAction.invoke(UiAction.OnFocusChanged(inputData.id, it)) },
+                onValueChange = {
                     dateTextValue = it ?: TextFieldValue()
                     onAction(UiAction.OnValueChanged(inputData.id, dateTextValue.text))
                 },
@@ -340,14 +339,14 @@ internal fun InputProvider(
                 inputTextFieldValue = textValue,
                 isRequiredField = inputData.isRequired,
                 onImeActionClick = { onAction.invoke(UiAction.OnNextClick(inputData.id)) },
-                onValueChanged = {
+                onValueChange = {
                     textValue = it ?: TextFieldValue()
                     onAction(UiAction.OnValueChanged(inputData.id, textValue.text))
                 },
-                onFocusChanged = { onAction(UiAction.OnFocusChanged(inputData.id, it)) },
+                onFocusChange = { onAction(UiAction.OnFocusChanged(inputData.id, it)) },
                 imeAction = imeAction,
                 modifier = modifierWithFocus,
-                onEmailActionCLicked = {
+                onEmailActionClick = {
                     onAction(
                         UiAction.OnEmailAction(
                             inputData.id,
@@ -420,8 +419,8 @@ internal fun InputProvider(
                 modifier = modifierWithFocus,
                 onDownloadButtonClick = { onAction(UiAction.OnDownloadFile(inputData.id, inputData.fileExtras().filePath)) },
                 onShareButtonClick = { onAction(UiAction.OnDownloadFile(inputData.id, inputData.fileExtras().filePath)) },
-                onResetButtonClicked = { onAction(UiAction.OnValueChanged(inputData.id, null)) },
-                onAddButtonClicked = { showImageOptions = true },
+                onClear = { onAction(UiAction.OnValueChanged(inputData.id, null)) },
+                onAddButtonClick = { showImageOptions = true },
             )
 
             ImagePickerOptionsDialog(
@@ -449,11 +448,11 @@ internal fun InputProvider(
                 inputTextFieldValue = textValue,
                 isRequiredField = inputData.isRequired,
                 onImeActionClick = { onAction.invoke(UiAction.OnNextClick(inputData.id)) },
-                onValueChanged = {
+                onValueChange = {
                     textValue = it ?: TextFieldValue()
                     onAction(UiAction.OnValueChanged(inputData.id, textValue.text))
                 },
-                onFocusChanged = { onAction.invoke(UiAction.OnFocusChanged(inputData.id, it)) },
+                onFocusChange = { onAction.invoke(UiAction.OnFocusChanged(inputData.id, it)) },
                 imeAction = imeAction,
                 modifier = modifierWithFocus,
             )
@@ -469,11 +468,11 @@ internal fun InputProvider(
                 inputTextFieldValue = textValue,
                 isRequiredField = inputData.isRequired,
                 onImeActionClick = { onAction.invoke(UiAction.OnNextClick(inputData.id)) },
-                onValueChanged = {
+                onValueChange = {
                     textValue = it ?: TextFieldValue()
                     onAction(UiAction.OnValueChanged(inputData.id, textValue.text))
                 },
-                onFocusChanged = { onAction.invoke(UiAction.OnFocusChanged(inputData.id, it)) },
+                onFocusChange = { onAction.invoke(UiAction.OnFocusChanged(inputData.id, it)) },
                 imeAction = imeAction,
                 modifier = modifierWithFocus,
             )
@@ -489,11 +488,11 @@ internal fun InputProvider(
                 inputTextFieldValue = textValue,
                 isRequiredField = inputData.isRequired,
                 onImeActionClick = { onAction.invoke(UiAction.OnNextClick(inputData.id)) },
-                onValueChanged = {
+                onValueChange = {
                     textValue = it ?: TextFieldValue()
                     onAction(UiAction.OnValueChanged(inputData.id, textValue.text))
                 },
-                onFocusChanged = { onAction.invoke(UiAction.OnFocusChanged(inputData.id, it)) },
+                onFocusChange = { onAction.invoke(UiAction.OnFocusChanged(inputData.id, it)) },
                 imeAction = imeAction,
                 modifier = modifierWithFocus,
             )
@@ -509,11 +508,11 @@ internal fun InputProvider(
                 inputTextFieldValue = textValue,
                 isRequiredField = inputData.isRequired,
                 onImeActionClick = { onAction.invoke(UiAction.OnNextClick(inputData.id)) },
-                onValueChanged = {
+                onValueChange = {
                     textValue = it ?: TextFieldValue()
                     onAction(UiAction.OnValueChanged(inputData.id, textValue.text))
                 },
-                onFocusChanged = { onAction.invoke(UiAction.OnFocusChanged(inputData.id, it)) },
+                onFocusChange = { onAction.invoke(UiAction.OnFocusChanged(inputData.id, it)) },
                 imeAction = imeAction,
                 modifier = modifierWithFocus,
             )
@@ -529,13 +528,13 @@ internal fun InputProvider(
                 inputTextFieldValue = textValue,
                 isRequiredField = inputData.isRequired,
                 onImeActionClick = { onAction.invoke(UiAction.OnNextClick(inputData.id)) },
-                onValueChanged = {
+                onValueChange = {
                     if (textValue.text != it?.text) {
                         textValue = it ?: TextFieldValue()
                         onAction(UiAction.OnValueChanged(inputData.id, textValue.text))
                     }
                 },
-                onFocusChanged = { onAction.invoke(UiAction.OnFocusChanged(inputData.id, it)) },
+                onFocusChange = { onAction.invoke(UiAction.OnFocusChanged(inputData.id, it)) },
                 imeAction = imeAction,
                 modifier = modifierWithFocus,
             )
@@ -551,11 +550,11 @@ internal fun InputProvider(
                 inputTextFieldValue = textValue,
                 isRequiredField = inputData.isRequired,
                 onImeActionClick = { onAction.invoke(UiAction.OnNextClick(inputData.id)) },
-                onValueChanged = {
+                onValueChange = {
                     textValue = it ?: TextFieldValue()
                     onAction(UiAction.OnValueChanged(inputData.id, textValue.text))
                 },
-                onFocusChanged = { onAction.invoke(UiAction.OnFocusChanged(inputData.id, it)) },
+                onFocusChange = { onAction.invoke(UiAction.OnFocusChanged(inputData.id, it)) },
                 imeAction = imeAction,
                 modifier = modifierWithFocus,
             )
@@ -608,7 +607,7 @@ internal fun InputProvider(
                     legendData = inputData.legendData,
                     isRequired = inputData.isRequired,
                     itemSelected = options.find { it.textInput?.text == inputData.displayValue },
-                    onItemChange = { data ->
+                    onItemSelected = { data ->
                         onAction(UiAction.OnValueChanged(inputData.id, data?.uid))
                     },
                 )
@@ -641,7 +640,7 @@ internal fun InputProvider(
                     legendData = inputData.legendData,
                     isRequiredField = inputData.isRequired,
                     modifier = modifierWithFocus,
-                    onResetButtonClicked = {
+                    onClear = {
                         onAction(UiAction.OnValueChanged(inputData.id, null))
                     },
                     onItemSelected = { index, newSelectedItem ->
@@ -652,7 +651,7 @@ internal fun InputProvider(
                     loadOptions = {
                         onAction(UiAction.OnFetchOptions(inputData.id))
                     },
-                    onDismiss = {
+                    onDismissRequest = {
                         currentSearchQuery = ""
                     },
                 )
@@ -696,7 +695,7 @@ internal fun InputProvider(
                     legendData = inputData.legendData,
                     isRequired = inputData.isRequired,
                     inputStyle = inputData.inputStyle,
-                    onItemChange = { updatedCheckBoxData ->
+                    onItemSelected = { updatedCheckBoxData ->
                         scope.launch {
                             data =
                                 data
@@ -722,7 +721,7 @@ internal fun InputProvider(
                             )
                         }
                     },
-                    onClearSelection = {
+                    onClear = {
                         onAction(UiAction.OnValueChanged(inputData.id, null))
                     },
                 )
@@ -731,7 +730,6 @@ internal fun InputProvider(
                     items = data,
                     title = inputData.label,
                     state = inputData.inputShellState,
-                    bottomSheetLowerPadding = Spacing0,
                     supportingTextData = inputData.supportingText,
                     legendData = inputData.legendData,
                     isRequired = inputData.isRequired,
@@ -756,7 +754,7 @@ internal fun InputProvider(
                     searchToFindMoreString = stringResource(Res.string.search_to_find_more),
                     doneButtonText = stringResource(Res.string.action_done),
                     inputStyle = inputData.inputStyle,
-                    onClearItemSelection = {
+                    onClear = {
                         onAction(UiAction.OnValueChanged(inputData.id, null))
                     },
                     bottomSheetExpanded = inputData.value == null,
@@ -775,11 +773,11 @@ internal fun InputProvider(
                 inputTextFieldValue = textValue,
                 isRequiredField = inputData.isRequired,
                 onImeActionClick = { onAction.invoke(UiAction.OnNextClick(inputData.id)) },
-                onValueChanged = {
+                onValueChange = {
                     textValue = it ?: TextFieldValue()
                     onAction(UiAction.OnValueChanged(inputData.id, textValue.text))
                 },
-                onFocusChanged = { onAction.invoke(UiAction.OnFocusChanged(inputData.id, it)) },
+                onFocusChange = { onAction.invoke(UiAction.OnFocusChanged(inputData.id, it)) },
                 imeAction = imeAction,
                 notation = RegExValidations.BRITISH_DECIMAL_NOTATION,
                 modifier = modifierWithFocus,
@@ -795,12 +793,12 @@ internal fun InputProvider(
                 legendData = inputData.legendData,
                 inputText = inputData.displayValue,
                 isRequiredField = inputData.isRequired,
-                onValueChanged = {
+                onValueChange = {
                     onAction(UiAction.OnValueChanged(inputData.id, it))
                 },
-                onFocusChanged = { onAction.invoke(UiAction.OnFocusChanged(inputData.id, it)) },
+                onFocusChange = { onAction.invoke(UiAction.OnFocusChanged(inputData.id, it)) },
                 modifier = modifierWithFocus,
-                onOrgUnitActionCLicked = {
+                onOrgUnitActionClick = {
                     onAction(UiAction.OnOpenOrgUnitTree(inputData.id, inputData.value))
                 },
             )
@@ -816,11 +814,11 @@ internal fun InputProvider(
                 inputTextFieldValue = textValue,
                 isRequiredField = inputData.isRequired,
                 onImeActionClick = { onAction.invoke(UiAction.OnNextClick(inputData.id)) },
-                onValueChanged = {
+                onValueChange = {
                     textValue = it ?: TextFieldValue()
                     onAction(UiAction.OnValueChanged(inputData.id, textValue.text))
                 },
-                onFocusChanged = { onAction.invoke(UiAction.OnFocusChanged(inputData.id, it)) },
+                onFocusChange = { onAction.invoke(UiAction.OnFocusChanged(inputData.id, it)) },
                 imeAction = imeAction,
                 modifier = modifierWithFocus,
             )
@@ -837,13 +835,13 @@ internal fun InputProvider(
                 legendData = inputData.legendData,
                 inputTextFieldValue = textValue,
                 isRequiredField = inputData.isRequired,
-                onCallActionClicked = { onAction(UiAction.OnCall(inputData.id, textValue.text)) },
+                onCallActionClick = { onAction(UiAction.OnCall(inputData.id, textValue.text)) },
                 onImeActionClick = { onAction.invoke(UiAction.OnNextClick(inputData.id)) },
-                onValueChanged = {
+                onValueChange = {
                     textValue = it ?: TextFieldValue()
                     onAction(UiAction.OnValueChanged(inputData.id, textValue.text))
                 },
-                onFocusChanged = { onAction(UiAction.OnFocusChanged(inputData.id, it)) },
+                onFocusChange = { onAction(UiAction.OnFocusChanged(inputData.id, it)) },
                 imeAction = imeAction,
                 supportingText = inputData.supportingText,
                 allowedCharacters = RegExValidations.PHONE_NUMBER,
@@ -859,11 +857,11 @@ internal fun InputProvider(
                 inputTextFieldValue = textValue,
                 isRequiredField = inputData.isRequired,
                 onImeActionClick = { onAction.invoke(UiAction.OnNextClick(inputData.id)) },
-                onValueChanged = {
+                onValueChange = {
                     textValue = it ?: TextFieldValue()
                     onAction(UiAction.OnValueChanged(inputData.id, textValue.text))
                 },
-                onFocusChanged = { onAction.invoke(UiAction.OnFocusChanged(inputData.id, it)) },
+                onFocusChange = { onAction.invoke(UiAction.OnFocusChanged(inputData.id, it)) },
                 imeAction = imeAction,
                 modifier = modifierWithFocus,
                 inputStyle = inputData.inputStyle,
@@ -901,7 +899,7 @@ internal fun InputProvider(
                 inputTextFieldValue = textValue,
                 isRequiredField = inputData.isRequired,
                 onImeActionClick = { onAction.invoke(UiAction.OnNextClick(inputData.id)) },
-                onValueChanged = {
+                onValueChange = {
                     textValue = it ?: TextFieldValue()
                     onAction(UiAction.OnValueChanged(inputData.id, textValue.text))
                 },
@@ -920,14 +918,14 @@ internal fun InputProvider(
                 inputTextFieldValue = textValue,
                 isRequiredField = inputData.isRequired,
                 onImeActionClick = { onAction.invoke(UiAction.OnNextClick(inputData.id)) },
-                onValueChanged = {
+                onValueChange = {
                     textValue = it ?: TextFieldValue()
                     onAction(UiAction.OnValueChanged(inputData.id, textValue.text))
                 },
-                onFocusChanged = { onAction.invoke(UiAction.OnFocusChanged(inputData.id, it)) },
+                onFocusChange = { onAction.invoke(UiAction.OnFocusChanged(inputData.id, it)) },
                 imeAction = imeAction,
                 modifier = modifierWithFocus,
-                onLinkActionCLicked = {
+                onLinkActionClick = {
                     onAction(
                         UiAction.OnLinkClicked(
                             inputData.id,

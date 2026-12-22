@@ -47,6 +47,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.LiveData
 import org.dhis2.R
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.ProgressIndicator
 import org.hisp.dhis.mobile.ui.designsystem.component.ProgressIndicatorType
@@ -107,13 +108,16 @@ fun ExportOption(
                 horizontalArrangement = getHorizontalArrangement(displayProgress),
             ) {
                 Button(
-                    modifier = Modifier.weight(1f),
+                    state =
+                        ButtonState(
+                            text = stringResource(id = R.string.download),
+                            style = ButtonStyle.TONAL,
+                        ),
                     onClick = {
                         onDownloadCLick(context, onDownload, launcher)
                         onPermissionGrantedCallback = onDownload
                     },
-                    style = ButtonStyle.TONAL,
-                    text = stringResource(id = R.string.download),
+                    modifier = Modifier.weight(1f),
                     icon = {
                         Icon(
                             imageVector = Icons.Filled.Download,
@@ -124,13 +128,16 @@ fun ExportOption(
                 )
 
                 Button(
-                    modifier = Modifier.weight(1f),
+                    state =
+                        ButtonState(
+                            text = stringResource(id = R.string.share),
+                            style = ButtonStyle.TONAL,
+                        ),
                     onClick = {
                         onShareClick(context, onShare, launcher)
                         onPermissionGrantedCallback = onShare
                     },
-                    style = ButtonStyle.TONAL,
-                    text = stringResource(id = R.string.share),
+                    modifier = Modifier.weight(1f),
                     icon = {
                         Icon(
                             imageVector = Icons.Filled.Share,
@@ -183,8 +190,7 @@ fun ExportOption(
             },
             confirmButton = {
                 Button(
-                    text = "Change permission",
-                    modifier = Modifier.testTag(CONFIRM_BUTTON_TAG),
+                    state = ButtonState(text = "Change permission"),
                     onClick = {
                         permissionSettingLauncher.launch(
                             Intent(
@@ -193,11 +199,12 @@ fun ExportOption(
                             ),
                         )
                     },
+                    modifier = Modifier.testTag(CONFIRM_BUTTON_TAG),
                 )
             },
             dismissButton = {
                 Button(
-                    text = stringResource(R.string.cancel),
+                    state = ButtonState(text = stringResource(R.string.cancel)),
                     onClick = {
                         showPermissionDialog = false
                         onPermissionGrantedCallback = {}

@@ -222,10 +222,11 @@ class EventCaptureActivity :
                         modifier = Modifier.fillMaxWidth(),
                         items = uiState.items,
                         selectedItemIndex = selectedItemIndex,
-                    ) { page ->
-                        presenter.onNavigationPageChanged(page)
-                        eventViewPager?.currentItem = adapter!!.getDynamicTabIndex(page)
-                    }
+                        onItemClick = { page ->
+                            presenter.onNavigationPageChanged(page)
+                            eventViewPager?.currentItem = adapter!!.getDynamicTabIndex(page)
+                        },
+                    )
                 }
             }
         }

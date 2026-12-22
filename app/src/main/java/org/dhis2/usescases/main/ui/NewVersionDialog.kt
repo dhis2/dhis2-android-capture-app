@@ -25,6 +25,7 @@ import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.FragmentManager
 import org.dhis2.R
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.theme.DHIS2Theme
 
 const val TAG = "NotificationDialog"
@@ -111,14 +112,14 @@ private fun Dhis2AlertDialogUi(
         },
         confirmButton = {
             Button(
-                text = stringResource(R.string.download_now),
-                modifier = Modifier.testTag(CONFIRM_BUTTON_TAG),
+                state = ButtonState(text = stringResource(R.string.download_now)),
                 onClick = onDownloadVersion,
+                modifier = Modifier.testTag(CONFIRM_BUTTON_TAG),
             )
         },
         dismissButton = {
             Button(
-                text = stringResource(R.string.remind_me_later),
+                state = ButtonState(text = stringResource(R.string.remind_me_later)),
                 onClick = onRemindMeLater,
             )
         },

@@ -36,6 +36,7 @@ import org.dhis2.usescases.settings.models.DataSettingsViewModel
 import org.hisp.dhis.mobile.ui.designsystem.component.AdditionalInfoItem
 import org.hisp.dhis.mobile.ui.designsystem.component.AdditionalInfoItemColor
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.DropdownItem
 import org.hisp.dhis.mobile.ui.designsystem.component.InputDropDown
@@ -132,7 +133,7 @@ internal fun SyncDataSettingItem(
                             dropdownItems[index]
                         },
                         selectedItem = selectedItem,
-                        onResetButtonClicked = { },
+                        onClear = { },
                         onItemSelected = { index, newItem ->
                             selectedItem = newItem
                             inputSyncPeriodState = InputShellState.UNFOCUSED
@@ -159,14 +160,17 @@ internal fun SyncDataSettingItem(
                     )
                 }
                 Button(
-                    modifier = Modifier.fillMaxWidth(),
-                    text =
-                        stringResource(R.string.SYNC_DATA)
-                            .lowercase()
-                            .capitalize(Locale.current),
-                    style = ButtonStyle.TONAL,
-                    enabled = canInitSync,
+                    state =
+                        ButtonState(
+                            text =
+                                stringResource(R.string.SYNC_DATA)
+                                    .lowercase()
+                                    .capitalize(Locale.current),
+                            enabled = canInitSync,
+                            style = ButtonStyle.TONAL,
+                        ),
                     onClick = onSyncDataClick,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         },

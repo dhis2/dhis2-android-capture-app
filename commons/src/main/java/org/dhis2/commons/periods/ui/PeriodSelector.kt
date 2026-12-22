@@ -73,11 +73,12 @@ fun PeriodSelectorContent(
                             contentPadding = PaddingValues(Spacing8),
                             selected = period?.selected == true,
                             enabled = period?.enabled == true,
-                        ) {
-                            period?.let {
-                                onPeriodSelected(it)
-                            }
-                        }
+                            onItemClick = {
+                                period?.let {
+                                    onPeriodSelected(it)
+                                }
+                            },
+                        )
                     }
                 }
         }

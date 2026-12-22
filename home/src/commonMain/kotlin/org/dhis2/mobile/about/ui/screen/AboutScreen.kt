@@ -162,7 +162,7 @@ fun AboutScreen(
                 doneButtonIcon = Icons.Default.Done,
                 orgTreeItems = orgUnitsTree,
                 onSearch = viewmodel::filterOrgUnits,
-                onDismiss = {
+                onDismissRequest = {
                     displayOrgBottomSheet = false
                     viewmodel.clearSearch()
                 },
@@ -172,7 +172,7 @@ fun AboutScreen(
                 onItemSelected = { _, _ ->
                     // no-op
                 },
-                onDone = {
+                onConfirm = {
                     displayOrgBottomSheet = false
                     viewmodel.clearSearch()
                 },

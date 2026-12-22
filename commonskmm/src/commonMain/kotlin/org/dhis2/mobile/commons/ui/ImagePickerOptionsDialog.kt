@@ -41,11 +41,11 @@ fun ImagePickerOptionsDialog(
     ) {
         BottomSheetShell(
             uiState = state,
+            onDismissRequest = onDismiss,
             modifier = Modifier,
             icon = {
                 Icon(Icons.Outlined.Image, contentDescription = null, tint = SurfaceColor.Primary)
             },
-            onDismiss = onDismiss,
             content = null,
             buttonBlock = {
                 ButtonCarousel(

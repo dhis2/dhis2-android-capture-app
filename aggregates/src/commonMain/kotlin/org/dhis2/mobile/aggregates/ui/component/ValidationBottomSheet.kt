@@ -31,6 +31,7 @@ import org.dhis2.mobile.aggregates.ui.states.DataSetModalType.VALIDATION_RULES_E
 import org.hisp.dhis.mobile.ui.designsystem.component.BottomSheetShell
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonBlock
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.state.BottomSheetShellDefaults
 import org.hisp.dhis.mobile.ui.designsystem.theme.SurfaceColor
@@ -56,7 +57,7 @@ internal fun ValidationBottomSheet(dataSetUIState: DataSetModalDialogUIState) {
                 canComplete = dataSetUIState.canComplete,
             )
         },
-        onDismiss = dataSetUIState.onDismiss,
+        onDismissRequest = dataSetUIState.onDismiss,
         icon = {
             provideIcon(dataSetUIState.type)
         },
@@ -117,8 +118,11 @@ private fun provideButtonBlock(
                     ),
                 primaryButton = {
                     Button(
-                        style = ButtonStyle.OUTLINED,
-                        text = stringResource(Res.string.not_now),
+                        state =
+                            ButtonState(
+                                text = stringResource(Res.string.not_now),
+                                style = ButtonStyle.OUTLINED,
+                            ),
                         onClick = onPrimaryButtonClick,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -126,13 +130,16 @@ private fun provideButtonBlock(
                 secondaryButton = {
                     if (canComplete) {
                         Button(
-                            style = ButtonStyle.FILLED,
-                            text = stringResource(Res.string.complete),
+                            state =
+                                ButtonState(
+                                    text = stringResource(Res.string.complete),
+                                    style = ButtonStyle.FILLED,
+                                ),
+                            onClick = onSecondaryButtonClick,
                             modifier =
                                 Modifier
                                     .testTag(COMPLETION_DIALOG_BUTTON_TEST_TAG)
                                     .fillMaxWidth(),
-                            onClick = onSecondaryButtonClick,
                         )
                     }
                 },
@@ -147,13 +154,16 @@ private fun provideButtonBlock(
                     ),
                 primaryButton = {
                     Button(
-                        style = ButtonStyle.FILLED,
-                        text = stringResource(Res.string.ok),
+                        state =
+                            ButtonState(
+                                text = stringResource(Res.string.ok),
+                                style = ButtonStyle.FILLED,
+                            ),
+                        onClick = onPrimaryButtonClick,
                         modifier =
                             Modifier
                                 .fillMaxWidth()
                                 .testTag(MANDATORY_FIELDS_DIALOG_OK_BUTTON_TEST_TAG),
-                        onClick = onPrimaryButtonClick,
                     )
                 },
             )
@@ -167,21 +177,27 @@ private fun provideButtonBlock(
                     ),
                 primaryButton = {
                     Button(
-                        style = ButtonStyle.OUTLINED,
-                        text = stringResource(Res.string.no),
+                        state =
+                            ButtonState(
+                                text = stringResource(Res.string.no),
+                                style = ButtonStyle.OUTLINED,
+                            ),
                         onClick = onPrimaryButtonClick,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 },
                 secondaryButton = {
                     Button(
+                        state =
+                            ButtonState(
+                                text = stringResource(Res.string.yes),
+                                style = ButtonStyle.FILLED,
+                            ),
+                        onClick = onSecondaryButtonClick,
                         modifier =
                             Modifier
                                 .fillMaxWidth()
                                 .testTag(OPTIONAL_VALIDATION_RULE_DIALOG_ACCEPT_TEST_TAG),
-                        style = ButtonStyle.FILLED,
-                        text = stringResource(Res.string.yes),
-                        onClick = onSecondaryButtonClick,
                     )
                 },
             )
@@ -196,25 +212,31 @@ private fun provideButtonBlock(
                 primaryButton = {
                     if (!mandatory && canComplete) {
                         Button(
+                            state =
+                                ButtonState(
+                                    text = stringResource(Res.string.complete_anyway),
+                                    style = ButtonStyle.TEXT,
+                                ),
+                            onClick = onPrimaryButtonClick,
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
                                     .testTag(VALIDATION_DIALOG_COMPLETE_ANYWAY_BUTTON_TEST_TAG),
-                            style = ButtonStyle.TEXT,
-                            text = stringResource(Res.string.complete_anyway),
-                            onClick = onPrimaryButtonClick,
                         )
                     }
                 },
                 secondaryButton = {
                     Button(
+                        state =
+                            ButtonState(
+                                text = stringResource(Res.string.review),
+                                style = ButtonStyle.FILLED,
+                            ),
+                        onClick = onSecondaryButtonClick,
                         modifier =
                             Modifier
                                 .fillMaxWidth()
                                 .testTag(VALIDATION_DIALOG_REVIEW_BUTTON_TEST_TAG),
-                        style = ButtonStyle.FILLED,
-                        text = stringResource(Res.string.review),
-                        onClick = onSecondaryButtonClick,
                     )
                 },
             )

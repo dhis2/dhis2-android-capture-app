@@ -41,6 +41,7 @@ import org.dhis2.mobile.login.pin.domain.model.PinMode
 import org.dhis2.mobile.login.pin.ui.state.PinUiState
 import org.dhis2.mobile.login.pin.ui.viewmodel.PinViewModel
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.FullScreenDialog
 import org.hisp.dhis.mobile.ui.designsystem.component.InputSegmentedShell
@@ -166,7 +167,7 @@ internal fun PinContent(
     val focusRequester = remember { FocusRequester() }
 
     FullScreenDialog(
-        onDismiss = onDismiss,
+        onDismissRequest = onDismiss,
         content = {
             if (!isLandscape) {
                 Column(
@@ -346,7 +347,7 @@ private fun PinInputBlock(
             initialValue = null,
             supportingTextData = supportingTextData,
             segmentedShellType = SegmentedShellType.Numeric(obfuscated = true),
-            onValueChanged = onPinChanged,
+            onValueChange = onPinChanged,
         )
 
         Spacer(modifier = Modifier.height(Spacing.Spacing32))
@@ -455,10 +456,14 @@ private fun PinPrimaryButton(
     onClick: () -> Unit,
 ) {
     Button(
+        state =
+            ButtonState(
+                text = buttonText,
+                enabled = enabled,
+                style = ButtonStyle.FILLED,
+            ),
+        onClick = onClick,
         modifier = modifier,
-        enabled = enabled,
-        style = ButtonStyle.FILLED,
-        text = buttonText,
         icon =
             if (showIcon) {
                 {
@@ -470,7 +475,6 @@ private fun PinPrimaryButton(
             } else {
                 null
             },
-        onClick = onClick,
     )
 }
 
@@ -482,11 +486,14 @@ private fun PinSecondaryButton(
     onClick: () -> Unit,
 ) {
     Button(
-        modifier = modifier,
-        enabled = enabled,
-        style = ButtonStyle.OUTLINED,
-        text = buttonText,
+        state =
+            ButtonState(
+                text = buttonText,
+                enabled = enabled,
+                style = ButtonStyle.OUTLINED,
+            ),
         onClick = onClick,
+        modifier = modifier,
     )
 }
 

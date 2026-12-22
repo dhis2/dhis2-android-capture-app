@@ -43,6 +43,7 @@ import org.dhis2.form.R
 import org.dhis2.form.model.OptionSetDialogViewModel
 import org.hisp.dhis.android.core.option.Option
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.IconButton
 import org.hisp.dhis.mobile.ui.designsystem.component.ProgressIndicator
 import org.hisp.dhis.mobile.ui.designsystem.component.ProgressIndicatorType
@@ -222,12 +223,12 @@ private fun DialogButtonActions(
         horizontalArrangement = Arrangement.End,
     ) {
         Button(
-            text = stringResource(id = R.string.clear).uppercase(),
+            state = ButtonState(text = stringResource(id = R.string.clear).uppercase()),
             onClick = onClearClick,
         )
         Spacer(modifier = Modifier.size(8.dp))
         Button(
-            text = stringResource(id = R.string.cancel).uppercase(),
+            state = ButtonState(text = stringResource(id = R.string.cancel).uppercase()),
             onClick = onCancelClick,
         )
     }

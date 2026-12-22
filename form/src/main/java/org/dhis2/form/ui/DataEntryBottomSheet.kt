@@ -18,6 +18,7 @@ import org.dhis2.commons.dialogs.bottomsheet.SECONDARY_BUTTON_TAG
 import org.hisp.dhis.mobile.ui.designsystem.component.BottomSheetShell
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonBlock
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ColorStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.state.BottomSheetShellDefaults
 import org.hisp.dhis.mobile.ui.designsystem.component.state.BottomSheetShellUIState
@@ -78,7 +79,7 @@ internal fun DataEntryBottomSheet(
                 onDismiss = onDismiss,
             )
         },
-        onDismiss = onDismiss,
+        onDismissRequest = onDismiss,
     )
 }
 
@@ -97,40 +98,46 @@ private fun DataEntryButtonBlock(
             primaryButton = {
                 model.secondaryButton?.let { secondaryButton ->
                     Button(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .testTag(SECONDARY_BUTTON_TAG),
-                        style = secondaryButton.buttonStyle,
-                        text =
-                            secondaryButton.textLabel
-                                ?: stringResource(secondaryButton.textResource),
-                        colorStyle = getColorStyle(secondaryButton),
+                        state =
+                            ButtonState(
+                                text =
+                                    secondaryButton.textLabel
+                                        ?: stringResource(secondaryButton.textResource),
+                                style = secondaryButton.buttonStyle,
+                                colorStyle = getColorStyle(secondaryButton),
+                            ),
                         onClick = {
                             onDiscardChanges.takeIf { allowDiscard }?.invoke()
                             onSecondaryButtonClick()
                             onDismiss()
                         },
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .testTag(SECONDARY_BUTTON_TAG),
                     )
                 }
             },
             secondaryButton = {
                 model.mainButton?.let { mainButton ->
                     Button(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .testTag(MAIN_BUTTON_TAG),
-                        style = mainButton.buttonStyle,
-                        text =
-                            mainButton.textLabel ?: stringResource(
-                                mainButton.textResource,
+                        state =
+                            ButtonState(
+                                text =
+                                    mainButton.textLabel ?: stringResource(
+                                        mainButton.textResource,
+                                    ),
+                                style = mainButton.buttonStyle,
+                                colorStyle = getColorStyle(mainButton),
                             ),
-                        colorStyle = getColorStyle(mainButton),
                         onClick = {
                             onPrimaryButtonClick()
                             onDismiss()
                         },
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .testTag(MAIN_BUTTON_TAG),
                     )
                 }
             },

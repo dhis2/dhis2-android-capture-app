@@ -107,10 +107,10 @@ fun TrackerInputProvider(
                 isRequiredField = inputModel.mandatory,
                 inputStyle = inputStyle,
                 inputTextFieldValue = textValue,
-                onValueChanged = onTextValueChanged,
+                onValueChange = onTextValueChanged,
                 imeAction = ImeAction.Next,
                 onImeActionClick = onImeActionClick,
-                onFocusChanged = { isFocused ->
+                onFocusChange = { isFocused ->
                     handleOnFocusChange(
                         isFocused = isFocused,
                         inputModelId = inputModel.uid,
@@ -130,10 +130,10 @@ fun TrackerInputProvider(
                 isRequiredField = inputModel.mandatory,
                 inputStyle = inputStyle,
                 inputTextFieldValue = textValue,
-                onValueChanged = onTextValueChanged,
+                onValueChange = onTextValueChanged,
                 imeAction = ImeAction.Next,
                 onImeActionClick = onImeActionClick,
-                onFocusChanged = { isFocused ->
+                onFocusChange = { isFocused ->
                     handleOnFocusChange(
                         isFocused = isFocused,
                         inputModelId = inputModel.uid,
@@ -153,10 +153,10 @@ fun TrackerInputProvider(
                 isRequiredField = inputModel.mandatory,
                 inputStyle = inputStyle,
                 inputTextFieldValue = textValue,
-                onValueChanged = onTextValueChanged,
+                onValueChange = onTextValueChanged,
                 imeAction = ImeAction.Next,
                 onImeActionClick = onImeActionClick,
-                onFocusChanged = { isFocused ->
+                onFocusChange = { isFocused ->
                     handleOnFocusChange(
                         isFocused = isFocused,
                         inputModelId = inputModel.uid,
@@ -176,11 +176,11 @@ fun TrackerInputProvider(
                 isRequiredField = inputModel.mandatory,
                 inputStyle = inputStyle,
                 inputTextFieldValue = textValue,
-                onEmailActionCLicked = {},
-                onValueChanged = onTextValueChanged,
+                onEmailActionClick = {},
+                onValueChange = onTextValueChanged,
                 imeAction = ImeAction.Next,
                 onImeActionClick = onImeActionClick,
-                onFocusChanged = { isFocused ->
+                onFocusChange = { isFocused ->
                     handleOnFocusChange(
                         isFocused = isFocused,
                         inputModelId = inputModel.uid,
@@ -200,11 +200,11 @@ fun TrackerInputProvider(
                 isRequiredField = inputModel.mandatory,
                 inputStyle = inputStyle,
                 inputTextFieldValue = textValue,
-                onCallActionClicked = {},
-                onValueChanged = onTextValueChanged,
+                onCallActionClick = {},
+                onValueChange = onTextValueChanged,
                 imeAction = ImeAction.Next,
                 onImeActionClick = onImeActionClick,
-                onFocusChanged = { isFocused ->
+                onFocusChange = { isFocused ->
                     handleOnFocusChange(
                         isFocused = isFocused,
                         inputModelId = inputModel.uid,
@@ -224,11 +224,11 @@ fun TrackerInputProvider(
                 isRequiredField = inputModel.mandatory,
                 inputStyle = inputStyle,
                 inputTextFieldValue = textValue,
-                onLinkActionCLicked = {},
-                onValueChanged = onTextValueChanged,
+                onLinkActionClick = {},
+                onValueChange = onTextValueChanged,
                 imeAction = ImeAction.Next,
                 onImeActionClick = onImeActionClick,
-                onFocusChanged = { isFocused ->
+                onFocusChange = { isFocused ->
                     handleOnFocusChange(
                         isFocused = isFocused,
                         inputModelId = inputModel.uid,
@@ -248,11 +248,11 @@ fun TrackerInputProvider(
                 isRequiredField = inputModel.mandatory,
                 inputStyle = inputStyle,
                 inputTextFieldValue = textValue,
-                onValueChanged = onTextValueChanged,
+                onValueChange = onTextValueChanged,
                 notation = RegExValidations.BRITISH_DECIMAL_NOTATION,
                 imeAction = ImeAction.Next,
                 onImeActionClick = onImeActionClick,
-                onFocusChanged = { isFocused ->
+                onFocusChange = { isFocused ->
                     handleOnFocusChange(
                         isFocused = isFocused,
                         inputModelId = inputModel.uid,
@@ -272,10 +272,10 @@ fun TrackerInputProvider(
                 isRequiredField = inputModel.mandatory,
                 inputStyle = inputStyle,
                 inputTextFieldValue = textValue,
-                onValueChanged = onTextValueChanged,
+                onValueChange = onTextValueChanged,
                 imeAction = ImeAction.Next,
                 onImeActionClick = onImeActionClick,
-                onFocusChanged = { isFocused ->
+                onFocusChange = { isFocused ->
                     handleOnFocusChange(
                         isFocused = isFocused,
                         inputModelId = inputModel.uid,
@@ -295,10 +295,10 @@ fun TrackerInputProvider(
                 isRequiredField = inputModel.mandatory,
                 inputStyle = inputStyle,
                 inputTextFieldValue = textValue,
-                onValueChanged = onTextValueChanged,
+                onValueChange = onTextValueChanged,
                 imeAction = ImeAction.Next,
                 onImeActionClick = onImeActionClick,
-                onFocusChanged = { isFocused ->
+                onFocusChange = { isFocused ->
                     handleOnFocusChange(
                         isFocused = isFocused,
                         inputModelId = inputModel.uid,
@@ -318,10 +318,10 @@ fun TrackerInputProvider(
                 isRequiredField = inputModel.mandatory,
                 inputStyle = inputStyle,
                 inputTextFieldValue = textValue,
-                onValueChanged = onTextValueChanged,
+                onValueChange = onTextValueChanged,
                 imeAction = ImeAction.Next,
                 onImeActionClick = onImeActionClick,
-                onFocusChanged = { isFocused ->
+                onFocusChange = { isFocused ->
                     handleOnFocusChange(
                         isFocused = isFocused,
                         inputModelId = inputModel.uid,
@@ -341,10 +341,10 @@ fun TrackerInputProvider(
                 isRequiredField = inputModel.mandatory,
                 inputStyle = inputStyle,
                 inputTextFieldValue = textValue,
-                onValueChanged = onTextValueChanged,
+                onValueChange = onTextValueChanged,
                 imeAction = ImeAction.Next,
                 onImeActionClick = onImeActionClick,
-                onFocusChanged = { isFocused ->
+                onFocusChange = { isFocused ->
                     handleOnFocusChange(
                         isFocused = isFocused,
                         inputModelId = inputModel.uid,
@@ -364,10 +364,10 @@ fun TrackerInputProvider(
                 isRequiredField = inputModel.mandatory,
                 inputStyle = inputStyle,
                 inputTextFieldValue = textValue,
-                onValueChanged = onTextValueChanged,
+                onValueChange = onTextValueChanged,
                 imeAction = ImeAction.Next,
                 onImeActionClick = onImeActionClick,
-                onFocusChanged = { isFocused ->
+                onFocusChange = { isFocused ->
                     handleOnFocusChange(
                         isFocused = isFocused,
                         inputModelId = inputModel.uid,
@@ -387,7 +387,7 @@ fun TrackerInputProvider(
                 isRequiredField = inputModel.mandatory,
                 inputStyle = inputStyle,
                 inputTextFieldValue = textValue,
-                onValueChanged = onTextValueChanged,
+                onValueChange = onTextValueChanged,
                 imeAction = ImeAction.Next,
                 onImeActionClick = onImeActionClick,
             )
@@ -436,7 +436,7 @@ fun TrackerInputProvider(
                 isRequiredField = inputModel.mandatory,
                 inputStyle = inputStyle,
                 inputText = inputModel.displayName,
-                onValueChanged = { newValue ->
+                onValueChange = { newValue ->
                     onUiEvent(
                         TrackerInputUiEvent.OnValueChange(
                             uid = inputModel.uid,
@@ -444,7 +444,7 @@ fun TrackerInputProvider(
                         ),
                     )
                 },
-                onOrgUnitActionCLicked = {
+                onOrgUnitActionClick = {
                     onUiEvent(
                         TrackerInputUiEvent.OnOrgUnitButtonClicked(
                             uid = inputModel.uid,
@@ -498,7 +498,7 @@ fun TrackerInputProvider(
                         ),
                     )
                 },
-                onClearItemSelection = {
+                onClear = {
                     onUiEvent(
                         TrackerInputUiEvent.OnValueChange(
                             uid = inputModel.uid,
@@ -519,7 +519,7 @@ fun TrackerInputProvider(
                 isRequiredField = inputModel.mandatory,
                 inputStyle = inputStyle,
                 inputTextFieldValue = textValue,
-                onQRButtonClicked = {
+                onQRButtonClick = {
                     onUiEvent(
                         TrackerInputUiEvent.OnScanButtonClicked(
                             uid = inputModel.uid,
@@ -528,7 +528,7 @@ fun TrackerInputProvider(
                         ),
                     )
                 },
-                onValueChanged = onTextValueChanged,
+                onValueChange = onTextValueChanged,
                 imeAction = ImeAction.Next,
                 onImeActionClick = onImeActionClick,
             )
@@ -544,7 +544,7 @@ fun TrackerInputProvider(
                 isRequiredField = inputModel.mandatory,
                 inputStyle = inputStyle,
                 inputTextFieldValue = textValue,
-                onActionButtonClicked = {
+                onActionButtonClick = {
                     onUiEvent(
                         TrackerInputUiEvent.OnScanButtonClicked(
                             uid = inputModel.uid,
@@ -553,7 +553,7 @@ fun TrackerInputProvider(
                         ),
                     )
                 },
-                onValueChanged = onTextValueChanged,
+                onValueChange = onTextValueChanged,
                 imeAction = ImeAction.Next,
                 onImeActionClick = onImeActionClick,
             )
@@ -664,7 +664,7 @@ fun TrackerInputProvider(
                 supportingTextData = inputModel.supportingText(),
                 legendData = inputModel.legend,
                 isRequiredField = inputModel.mandatory,
-                onResetButtonClicked = {
+                onClear = {
                     selectedItem = ""
                     onUiEvent(
                         TrackerInputUiEvent.OnValueChange(
@@ -693,7 +693,7 @@ fun TrackerInputProvider(
                 loadOptions = {
                     optionSetConfiguration.onLoadOptions?.invoke()
                 },
-                onDismiss = {
+                onDismissRequest = {
                     optionSetConfiguration.onSearch?.invoke("")
                 },
             )

@@ -116,9 +116,10 @@ fun HomeScreen(
                 NavigationBar(
                     items = homeItems,
                     selectedItemIndex = homeScreenState.selectedScreen.id,
-                ) { itemId ->
-                    viewModel.switchScreen(itemId)
-                }
+                    onItemClick = { itemId ->
+                        viewModel.switchScreen(itemId)
+                    },
+                )
             }
         },
     ) { paddingValues ->

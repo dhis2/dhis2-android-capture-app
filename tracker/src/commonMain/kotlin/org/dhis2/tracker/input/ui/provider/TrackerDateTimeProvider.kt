@@ -84,7 +84,7 @@ fun ProvideTrackerDateTimeInput(
             modifier.semantics {
                 contentDescription = value.text
             },
-        onValueChanged = {
+        onValueChange = {
             value = it ?: TextFieldValue()
             onValueChange(value.text.ifEmpty { null })
         },

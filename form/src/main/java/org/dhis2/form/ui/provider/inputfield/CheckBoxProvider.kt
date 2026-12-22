@@ -53,7 +53,7 @@ internal fun ProvideCheckBoxInput(
         supportingText = fieldUiModel.supportingText(),
         legendData = fieldUiModel.legend(),
         isRequired = fieldUiModel.mandatory,
-        onItemChange = { item ->
+        onItemSelected = { item ->
             val selectedIndex = data.indexOf(item)
             intentHandler(
                 FormIntent.OnSave(
@@ -63,7 +63,7 @@ internal fun ProvideCheckBoxInput(
                 ),
             )
         },
-        onClearSelection = {
+        onClear = {
             intentHandler(
                 FormIntent.ClearValue(fieldUiModel.uid),
             )
@@ -104,7 +104,7 @@ internal fun ProvideYesNoCheckBoxInput(
         supportingText = fieldUiModel.supportingText(),
         legendData = fieldUiModel.legend(),
         isRequired = fieldUiModel.mandatory,
-        onItemChange = { item ->
+        onItemSelected = { item ->
             when (item.uid) {
                 "true" -> {
                     intentHandler(
@@ -129,7 +129,7 @@ internal fun ProvideYesNoCheckBoxInput(
                 else -> fieldUiModel.onClear()
             }
         },
-        onClearSelection = {
+        onClear = {
             intentHandler(
                 FormIntent.ClearValue(fieldUiModel.uid),
             )

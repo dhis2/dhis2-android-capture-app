@@ -45,11 +45,11 @@ fun TrackerCheckboxInputProvider(
         supportingText = model.supportingText(),
         legendData = model.legend,
         isRequired = model.mandatory,
-        onItemChange = { item ->
+        onItemSelected = { item ->
             val selectedIndex = data.indexOf(item)
             onValueChange(if (item.checked) null else codeList[selectedIndex])
         },
-        onClearSelection = {
+        onClear = {
             onValueChange(null)
         },
     )

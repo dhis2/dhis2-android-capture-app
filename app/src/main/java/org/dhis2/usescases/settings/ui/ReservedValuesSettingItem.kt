@@ -19,6 +19,7 @@ import org.dhis2.R
 import org.dhis2.usescases.settings.SettingItem
 import org.dhis2.usescases.settings.models.ReservedValueSettingsViewModel
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.InputPositiveIntegerOrZero
 import org.hisp.dhis.mobile.ui.designsystem.component.InputShellState
@@ -54,14 +55,14 @@ internal fun ReservedValuesSettingItem(
                         title = stringResource(R.string.reserved_values_hint),
                         state = inputReservedValuesState,
                         inputTextFieldValue = value,
-                        onValueChanged = { fieldValue ->
+                        onValueChange = { fieldValue ->
                             value = fieldValue ?: TextFieldValue()
                             onReservedValuesToDownloadUpdate(
                                 fieldValue?.text?.toIntOrNull() ?: 0,
                             )
                         },
                         imeAction = ImeAction.Done,
-                        onFocusChanged = { isFocused ->
+                        onFocusChange = { isFocused ->
                             inputReservedValuesState =
                                 if (isFocused) {
                                     InputShellState.FOCUSED
@@ -78,11 +79,14 @@ internal fun ReservedValuesSettingItem(
                     )
                 }
                 Button(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = stringResource(R.string.manage_reserved_values_button),
-                    style = ButtonStyle.TONAL,
-                    enabled = true,
+                    state =
+                        ButtonState(
+                            text = stringResource(R.string.manage_reserved_values_button),
+                            enabled = true,
+                            style = ButtonStyle.TONAL,
+                        ),
                     onClick = onManageReservedValuesClick,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         },

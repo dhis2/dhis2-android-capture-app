@@ -340,10 +340,11 @@ fun LoginTopBar(
                         items = items,
                         expanded = expanded,
                         onDismissRequest = { expanded = false },
-                    ) {
-                        expanded = false
-                        onImportDatabase()
-                    }
+                        onItemClick = {
+                            expanded = false
+                            onImportDatabase()
+                        },
+                    )
                 }
             }
 

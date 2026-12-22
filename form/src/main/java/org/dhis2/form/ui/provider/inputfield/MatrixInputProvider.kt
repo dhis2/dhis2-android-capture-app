@@ -47,7 +47,7 @@ internal fun ProvideMatrixInput(
         data = inputCardDataList,
         state = fieldUiModel.inputState(),
         selectedData = matrixSelectedItem,
-        onSelectionChanged = { newSelectedItem ->
+        onSelectionChange = { newSelectedItem ->
             matrixSelectedItem =
                 if (matrixSelectedItem?.uid == newSelectedItem.uid) {
                     null

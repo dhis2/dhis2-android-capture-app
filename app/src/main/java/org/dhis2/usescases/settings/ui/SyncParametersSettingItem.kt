@@ -26,6 +26,7 @@ import org.dhis2.usescases.settings.models.SyncParametersViewModel
 import org.hisp.dhis.android.core.settings.LimitScope
 import org.hisp.dhis.mobile.ui.designsystem.component.AdditionalInfoItem
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.DropdownItem
 import org.hisp.dhis.mobile.ui.designsystem.component.InputDropDown
@@ -87,7 +88,7 @@ internal fun SyncParametersSettingItem(
                                         LimitScope.PER_OU_AND_PROGRAM -> downloadLimitScopes[3]
                                     },
                             ),
-                        onResetButtonClicked = {
+                        onClear = {
                             onScopeLimitSelected(LimitScope.GLOBAL)
                         },
                         onItemSelected = { index, _ ->
@@ -122,7 +123,7 @@ internal fun SyncParametersSettingItem(
                         title = stringResource(R.string.events_to_download),
                         state = inputEventsToDownloadState,
                         inputTextFieldValue = eventsToDownload,
-                        onValueChanged = { fieldValue ->
+                        onValueChange = { fieldValue ->
                             fieldValue?.let {
                                 eventsToDownload = fieldValue
                             }
@@ -131,7 +132,7 @@ internal fun SyncParametersSettingItem(
                             )
                         },
                         imeAction = ImeAction.Done,
-                        onFocusChanged = { isFocused ->
+                        onFocusChange = { isFocused ->
                             inputEventsToDownloadState =
                                 if (isFocused) InputShellState.FOCUSED else InputShellState.UNFOCUSED
                         },
@@ -153,7 +154,7 @@ internal fun SyncParametersSettingItem(
                         title = stringResource(R.string.teis_to_download),
                         state = inputTeisToDownloadState,
                         inputTextFieldValue = numTeisDownloadTextFieldValue,
-                        onValueChanged = { fieldValue ->
+                        onValueChange = { fieldValue ->
                             fieldValue?.let {
                                 numTeisDownloadTextFieldValue = fieldValue
                             }
@@ -162,7 +163,7 @@ internal fun SyncParametersSettingItem(
                             )
                         },
                         imeAction = ImeAction.Done,
-                        onFocusChanged = { isFocused ->
+                        onFocusChange = { isFocused ->
                             inputTeisToDownloadState =
                                 if (isFocused) InputShellState.FOCUSED else InputShellState.UNFOCUSED
                         },
@@ -207,11 +208,14 @@ internal fun SyncParametersSettingItem(
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         Button(
-                            modifier = Modifier.fillMaxWidth(),
-                            text = stringResource(R.string.program_settings),
-                            style = ButtonStyle.TONAL,
-                            enabled = true,
+                            state =
+                                ButtonState(
+                                    text = stringResource(R.string.program_settings),
+                                    enabled = true,
+                                    style = ButtonStyle.TONAL,
+                                ),
                             onClick = onSpecificProgramSettingsClick,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
             }

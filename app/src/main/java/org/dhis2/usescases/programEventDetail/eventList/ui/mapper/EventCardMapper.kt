@@ -24,6 +24,7 @@ import org.hisp.dhis.android.core.event.EventStatus
 import org.hisp.dhis.mobile.ui.designsystem.component.AdditionalInfoItem
 import org.hisp.dhis.mobile.ui.designsystem.component.AdditionalInfoItemColor
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.ProgressIndicator
 import org.hisp.dhis.mobile.ui.designsystem.component.ProgressIndicatorType
@@ -335,8 +336,12 @@ fun ProvideSyncButton(
         }
     buttonText?.let {
         Button(
-            style = ButtonStyle.TONAL,
-            text = it,
+            state =
+                ButtonState(
+                    text = it,
+                    style = ButtonStyle.TONAL,
+                ),
+            onClick = { onSyncIconClick() },
             icon = {
                 Icon(
                     imageVector = Icons.Outlined.Sync,
@@ -344,7 +349,6 @@ fun ProvideSyncButton(
                     tint = TextColor.OnPrimaryContainer,
                 )
             },
-            onClick = { onSyncIconClick() },
             modifier = Modifier.fillMaxWidth(),
         )
     }
