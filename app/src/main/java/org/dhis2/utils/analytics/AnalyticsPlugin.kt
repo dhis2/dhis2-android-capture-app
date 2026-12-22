@@ -42,8 +42,6 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Reports to Matomo every call the server answers with an error, while a user is logged in.
- * Only the endpoint is reported: identifiers and query parameters, which can hold personal
- * data, are left out.
  *
  * The SDK installs it after its own authenticator, so it sees each request as it is sent,
  * including the retries after a token refresh.
@@ -77,9 +75,6 @@ class AnalyticsPlugin(
             }
         }
 
-    /**
-     * Never fails the call it reports: an error here only means the event is not tracked.
-     */
     private suspend fun trackMatomoEvent(
         method: String,
         path: String,
