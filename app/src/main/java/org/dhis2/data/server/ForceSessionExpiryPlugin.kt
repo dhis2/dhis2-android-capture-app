@@ -45,24 +45,27 @@ class ForceSessionExpiryPlugin(
 ) {
     val instance: ClientPlugin<Unit> =
         createClientPlugin(LOG_TAG) {
-            on(Send) { request -> intercept(request) }
+            on(Send) { request -> intercept(this, request) }
         }
 
-    private suspend fun Send.Sender.intercept(request: HttpRequestBuilder): HttpClientCall {
+    private suspend fun intercept(
+        sender: Send.Sender,
+        request: HttpRequestBuilder,
+    ): HttpClientCall {
         val armed = isArmed()
         Timber.tag(LOG_TAG).v("armed=%s %s", armed, request.url)
-        if (!armed) return proceed(request)
+        if (!armed) return sender.proceed(request)
 
         // Every sync starts by asking whether the server is reachable, and a spoiled answer to
         // that question stops it before anything can report an expired session
         if (request.isServerCheck()) {
             Timber.tag(LOG_TAG).d("Leaving the server check untouched")
-            return proceed(request)
+            return sender.proceed(request)
         }
 
         if (!request.isTokenRequest()) {
             Timber.tag(LOG_TAG).d("Spoiling the access token of %s", request.url)
-            return proceed(request.withInvalidAccessToken()).also { call ->
+            return sender.proceed(request.withInvalidAccessToken()).also { call ->
                 Timber.tag(LOG_TAG).d("%s answered %d", request.url, call.response.status.value)
             }
         }
@@ -72,12 +75,12 @@ class ForceSessionExpiryPlugin(
         val body = request.readBody()
         if (body?.contains(REFRESH_TOKEN_GRANT) != true) {
             Timber.tag(LOG_TAG).d("Leaving the login exchange untouched")
-            return proceed(request)
+            return sender.proceed(request)
         }
 
         disarm()
         Timber.tag(LOG_TAG).d("Sending an invalid refresh token, the session will expire")
-        return proceed(request.withInvalidRefreshToken(body))
+        return sender.proceed(request.withInvalidRefreshToken(body))
     }
 
     private fun HttpRequestBuilder.isServerCheck(): Boolean = url.encodedPath.endsWith(PING_PATH)
