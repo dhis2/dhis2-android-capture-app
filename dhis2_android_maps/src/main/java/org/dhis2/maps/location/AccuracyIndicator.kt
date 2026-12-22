@@ -382,7 +382,7 @@ private fun NoneToValuePreview() {
                 )
             }
             Button(
-                state = ButtonState(text = stringResource(id = R.string.accuracy_change)),
+                state = ButtonState(text = "Change accuracy"),
                 onClick = {
                     accuracyRange =
                         when (accuracyRange) {

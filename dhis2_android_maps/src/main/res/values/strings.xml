@@ -18,7 +18,6 @@
     <string name="dialog_layer_heatmap">Show heatmap layer</string>
     <string name="map_attributionErrorNoBrowser">No web browser installed on device, can\'t open web page.</string>
     <string name="accuracy_range" >Accuracy range</string>
-    <string name="accuracy_change" >Change accuracy</string>
     <string name="accuracy_good">Good</string>
     <string name="accuracy_low">Low</string>
     <string name="accuracy_medium">Medium</string>
