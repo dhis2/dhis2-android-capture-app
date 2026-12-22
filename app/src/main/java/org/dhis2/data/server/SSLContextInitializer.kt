@@ -1,6 +1,7 @@
 package org.dhis2.data.server
 
 import android.content.Context
+import android.os.Build
 import org.conscrypt.Conscrypt
 import timber.log.Timber
 import java.security.NoSuchAlgorithmException
@@ -15,10 +16,12 @@ object SSLContextInitializer {
         } catch (e: NoSuchAlgorithmException) {
             Timber.e(SSLContextInitializer::class.java.simpleName, e.toString())
         }
-        try {
-            Security.insertProviderAt(Conscrypt.newProvider(), 1)
-        } catch (e: Throwable) {
-            Timber.e(SSLContextInitializer::class.java.simpleName, e.toString())
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            try {
+                Security.insertProviderAt(Conscrypt.newProvider(), 1)
+            } catch (e: Throwable) {
+                Timber.e(SSLContextInitializer::class.java.simpleName, e.toString())
+            }
         }
     }
 }
