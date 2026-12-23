@@ -9,6 +9,7 @@ import org.dhis2.commons.resources.EventResourcesProvider
 import org.dhis2.commons.resources.MetadataIconProvider
 import org.dhis2.commons.resources.ResourceManager
 import org.dhis2.commons.viewmodel.DispatcherProvider
+import org.dhis2.form.R
 import org.dhis2.form.data.DataEntryRepository
 import org.dhis2.form.data.EnrollmentRepository
 import org.dhis2.form.data.EventRepository
@@ -112,7 +113,7 @@ object Injector {
                     repositoryRecords.entryMode,
                     repositoryRecords.recordUid,
                 ),
-            rulesUtilsProvider = provideRulesUtilsProvider(),
+            rulesUtilsProvider = provideRulesUtilsProvider(context),
             legendValueProvider = provideLegendValueProvider(context),
             useCompose = useCompose,
             preferenceProvider = providePreferenceProvider(context),
@@ -269,12 +270,14 @@ object Injector {
                 else -> throw IllegalArgumentException()
             },
             RulesRepository(provideD2()),
+            includeErrorEffects = true,
         )
 
-    private fun provideRulesUtilsProvider() =
+    private fun provideRulesUtilsProvider(context: Context) =
         RulesUtilsProviderImpl(
             provideD2(),
             provideOptionsRepository(),
+            failedAssignWarning = context.getString(R.string.rule_assign_failed_warning),
         )
 
     private fun provideOptionsRepository() = OptionsRepository(provideD2())
