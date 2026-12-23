@@ -125,7 +125,7 @@ internal fun ServerValidationContent(
             inputTextFieldValue = server,
             autoCompleteList = availableServers,
             displayQRCapturedIcon = false,
-            onAutoCompleteItemSelected = { selectedServer ->
+            onAutoCompleteItemSelected = { _ ->
                 focusManager.moveFocus(FocusDirection.Next)
             },
             onValueChange = {
