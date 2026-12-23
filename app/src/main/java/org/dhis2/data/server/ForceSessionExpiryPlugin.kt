@@ -1,10 +1,16 @@
 package org.dhis2.data.server
 
-import okhttp3.Interceptor
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import okhttp3.Response
-import okio.Buffer
+import io.ktor.client.call.HttpClientCall
+import io.ktor.client.plugins.api.ClientPlugin
+import io.ktor.client.plugins.api.Send
+import io.ktor.client.plugins.api.createClientPlugin
+import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.HttpMethod
+import io.ktor.http.content.OutgoingContent
+import io.ktor.http.content.TextContent
+import io.ktor.http.encodedPath
 import timber.log.Timber
 
 const val FORCED_INVALID_REFRESH_TOKEN = "forced-expiry-invalid-refresh-token"
@@ -29,28 +35,38 @@ private const val MAX_BODY_LENGTH = 8 * 1024L
  * SDK discards the stored tokens and reports an expired session. From there the app behaves
  * exactly as it does after a real expiry, and the switch turns itself off so renewing the session
  * — which uses a different grant — works normally.
+ *
+ * The SDK installs it after its own authenticator, so it sees every request as it leaves, with the
+ * authorization header already in place, including the refresh call and the retries.
  */
-class ForceSessionExpiryInterceptor(
+class ForceSessionExpiryPlugin(
     private val isArmed: () -> Boolean,
     private val disarm: () -> Unit,
-) : Interceptor {
-    override fun intercept(chain: Interceptor.Chain): Response {
-        val request = chain.request()
+) {
+    val instance: ClientPlugin<Unit> =
+        createClientPlugin(LOG_TAG) {
+            on(Send) { request -> intercept(this, request) }
+        }
+
+    private suspend fun intercept(
+        sender: Send.Sender,
+        request: HttpRequestBuilder,
+    ): HttpClientCall {
         val armed = isArmed()
         Timber.tag(LOG_TAG).v("armed=%s %s", armed, request.url)
-        if (!armed) return chain.proceed(request)
+        if (!armed) return sender.proceed(request)
 
         // Every sync starts by asking whether the server is reachable, and a spoiled answer to
         // that question stops it before anything can report an expired session
         if (request.isServerCheck()) {
             Timber.tag(LOG_TAG).d("Leaving the server check untouched")
-            return chain.proceed(request)
+            return sender.proceed(request)
         }
 
         if (!request.isTokenRequest()) {
             Timber.tag(LOG_TAG).d("Spoiling the access token of %s", request.url)
-            return chain.proceed(request.withInvalidAccessToken()).also { response ->
-                Timber.tag(LOG_TAG).d("%s answered %d", request.url, response.code)
+            return sender.proceed(request.withInvalidAccessToken()).also { call ->
+                Timber.tag(LOG_TAG).d("%s answered %d", request.url, call.response.status.value)
             }
         }
 
@@ -59,46 +75,52 @@ class ForceSessionExpiryInterceptor(
         val body = request.readBody()
         if (body?.contains(REFRESH_TOKEN_GRANT) != true) {
             Timber.tag(LOG_TAG).d("Leaving the login exchange untouched")
-            return chain.proceed(request)
+            return sender.proceed(request)
         }
 
         disarm()
         Timber.tag(LOG_TAG).d("Sending an invalid refresh token, the session will expire")
-        return chain.proceed(request.withInvalidRefreshToken(body))
+        return sender.proceed(request.withInvalidRefreshToken(body))
     }
 
-    private fun Request.isServerCheck(): Boolean = url.encodedPath.endsWith(PING_PATH)
+    private fun HttpRequestBuilder.isServerCheck(): Boolean = url.encodedPath.endsWith(PING_PATH)
 
     /**
-     * Recognised by the endpoint rather than by the content type of the body: the SDK talks Ktor,
-     * whose OkHttp bodies do not always carry one.
+     * Recognised by the endpoint rather than by the content type of the body, which the SDK does
+     * not always set on its token calls.
      */
-    private fun Request.isTokenRequest(): Boolean = method == "POST" && url.encodedPath.contains(TOKEN_PATH, ignoreCase = true)
+    private fun HttpRequestBuilder.isTokenRequest(): Boolean =
+        method == HttpMethod.Post && url.encodedPath.contains(TOKEN_PATH, ignoreCase = true)
 
-    private fun Request.readBody(): String? =
-        body?.takeIf { it.contentLength() in 0..MAX_BODY_LENGTH }?.let { requestBody ->
-            Buffer().use { buffer ->
-                requestBody.writeTo(buffer)
-                buffer.readUtf8()
-            }
-        }
+    /**
+     * Only bodies already held in memory are read: a streamed body could be read only once.
+     */
+    private fun HttpRequestBuilder.readBody(): String? =
+        (body as? OutgoingContent.ByteArrayContent)
+            ?.takeIf { content -> (content.contentLength ?: Long.MAX_VALUE) <= MAX_BODY_LENGTH }
+            ?.bytes()
+            ?.decodeToString()
 
-    private fun Request.withInvalidRefreshToken(body: String): Request {
+    /**
+     * Works on a copy, so the request the SDK holds, and may send again, keeps its own token.
+     */
+    private fun HttpRequestBuilder.withInvalidRefreshToken(body: String): HttpRequestBuilder {
         val spoiled =
             body.replace(REFRESH_TOKEN_PARAM) { match ->
                 "${match.groupValues[1]}refresh_token=$FORCED_INVALID_REFRESH_TOKEN"
             }
-        return newBuilder()
-            .method(method, spoiled.toRequestBody(this.body?.contentType()))
-            .build()
+        val contentType = (this.body as? OutgoingContent)?.contentType ?: ContentType.Application.FormUrlEncoded
+        return HttpRequestBuilder().takeFrom(this).apply {
+            setBody(TextContent(spoiled, contentType))
+        }
     }
 
     /**
      * An invalid token is answered with a plain 401, which is what the SDK reacts to. A missing
      * header can instead be answered with a redirect to the login page, and nothing is refreshed.
      */
-    private fun Request.withInvalidAccessToken(): Request =
-        newBuilder()
-            .header(AUTHORIZATION_HEADER, "Bearer $FORCED_INVALID_ACCESS_TOKEN")
-            .build()
+    private fun HttpRequestBuilder.withInvalidAccessToken(): HttpRequestBuilder =
+        HttpRequestBuilder().takeFrom(this).apply {
+            headers[AUTHORIZATION_HEADER] = "Bearer $FORCED_INVALID_ACCESS_TOKEN"
+        }
 }
