@@ -398,16 +398,17 @@ class SearchTEActivity :
                         modifier = Modifier.fillMaxWidth(),
                         items = uiState.items,
                         selectedItemIndex = selectedItemIndex,
-                    ) { page ->
-                        selectedItemIndex = uiState.items.indexOfFirst { it.id == page }
-                        if (sessionManagerServiceImpl.isUserLoggedIn().not()) return@NavigationBar
+                        onItemClick = { page ->
+                            selectedItemIndex = uiState.items.indexOfFirst { it.id == page }
+                            if (sessionManagerServiceImpl.isUserLoggedIn().not()) return@NavigationBar
 
-                        if (viewModel.backdropActive.value == true) {
-                            searchScreenConfigurator.closeBackdrop()
-                        }
+                            if (viewModel.backdropActive.value == true) {
+                                searchScreenConfigurator.closeBackdrop()
+                            }
 
-                        viewModel.onNavigationPageChanged(page)
-                    }
+                            viewModel.onNavigationPageChanged(page)
+                        },
+                    )
                 }
             }
         }

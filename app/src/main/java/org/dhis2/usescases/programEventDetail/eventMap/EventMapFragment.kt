@@ -144,18 +144,19 @@ class EventMapFragment :
                                                 tint = TextColor.OnPrimaryContainer,
                                             )
                                         },
-                                    ) {
-                                        val mapLayerDialog =
-                                            MapLayerDialog.newInstance(presenter.programUid())
-                                        mapLayerDialog.mapManager = presenter.mapManager
-                                        mapLayerDialog
-                                            .setOnLayersVisibilityListener { layersVisibility ->
-                                                presenter.filterVisibleMapItems(layersVisibility)
-                                            }.show(
-                                                childFragmentManager,
-                                                MapLayerDialog::class.java.name,
-                                            )
-                                    }
+                                        onClick = {
+                                            val mapLayerDialog =
+                                                MapLayerDialog.newInstance(presenter.programUid())
+                                            mapLayerDialog.mapManager = presenter.mapManager
+                                            mapLayerDialog
+                                                .setOnLayersVisibilityListener { layersVisibility ->
+                                                    presenter.filterVisibleMapItems(layersVisibility)
+                                                }.show(
+                                                    childFragmentManager,
+                                                    MapLayerDialog::class.java.name,
+                                                )
+                                        },
+                                    )
                                 }
                             }
                             locationState?.let {

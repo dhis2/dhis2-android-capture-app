@@ -65,7 +65,7 @@ fun ProvideInputSignature(
             onDownloadButtonClick = {
                 fieldUiModel.invokeUiEvent(UiEventType.OPEN_FILE)
             },
-            onResetButtonClicked = {
+            onClear = {
                 fieldUiModel.onClear()
             },
             onShareButtonClick = {

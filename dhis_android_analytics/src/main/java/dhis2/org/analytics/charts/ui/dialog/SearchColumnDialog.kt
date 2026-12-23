@@ -116,7 +116,7 @@ fun SearchColumnInput(
                     modifier = Modifier.focusRequester(focusRequester),
                     state = InputShellState.FOCUSED,
                     inputTextValue = textValue,
-                    onInputChanged = { textValue = it },
+                    onValueChange = { textValue = it },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     onImeActionClick = {
                         onSearch(textValue?.text)

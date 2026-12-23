@@ -64,7 +64,7 @@ internal fun ProvideMultiSelectionInput(
                 ),
             )
         },
-        onClearItemSelection = {
+        onClear = {
             intentHandler(FormIntent.ClearValue(fieldUiModel.uid))
         },
     )

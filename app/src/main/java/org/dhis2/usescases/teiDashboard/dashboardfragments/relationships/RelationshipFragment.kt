@@ -289,16 +289,17 @@ class RelationshipFragment :
                                     tint = TextColor.OnPrimaryContainer,
                                 )
                             },
-                        ) {
-                            relationshipMapManager?.let {
-                                val dialog = MapLayerDialog.newInstance(programUid())
-                                dialog.mapManager = it
-                                dialog
-                                    .setOnLayersVisibilityListener { layersVisibility ->
-                                        presenter.filterVisibleMapItems(layersVisibility)
-                                    }.show(childFragmentManager, MapLayerDialog::class.java.name)
-                            }
-                        }
+                            onClick = {
+                                relationshipMapManager?.let {
+                                    val dialog = MapLayerDialog.newInstance(programUid())
+                                    dialog.mapManager = it
+                                    dialog
+                                        .setOnLayersVisibilityListener { layersVisibility ->
+                                            presenter.filterVisibleMapItems(layersVisibility)
+                                        }.show(childFragmentManager, MapLayerDialog::class.java.name)
+                                }
+                            },
+                        )
                     }
                 }
                 locationState?.let {

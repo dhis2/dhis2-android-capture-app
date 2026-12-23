@@ -92,6 +92,7 @@ import org.dhis2.mobile.commons.input.UiActionHandler
 import org.dhis2.mobile.commons.ui.NonEditableReasonBlock
 import org.hisp.dhis.mobile.ui.designsystem.component.AdditionalInfoItemColor
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.FAB
 import org.hisp.dhis.mobile.ui.designsystem.component.FABStyle
@@ -495,8 +496,11 @@ fun DataSetInstanceScreen(
                         details = null,
                         actionButton = {
                             Button(
-                                style = ButtonStyle.FILLED,
-                                text = inputData.buttonAction.buttonText,
+                                state =
+                                    ButtonState(
+                                        text = inputData.buttonAction.buttonText,
+                                        style = ButtonStyle.FILLED,
+                                    ),
                                 onClick = {
                                     dataSetTableViewModel.onInputAction(
                                         cellId = inputData.id,
@@ -515,7 +519,7 @@ fun DataSetInstanceScreen(
                                         .testTag(inputData.buttonAction.testTag),
                             )
                         },
-                        onDismiss = {
+                        onDismissRequest = {
                             scope.launch {
                                 dataSetTableViewModel.updateSelectedCell(null)
                             }

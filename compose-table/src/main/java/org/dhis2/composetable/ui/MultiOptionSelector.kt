@@ -41,6 +41,6 @@ fun MultiOptionSelector(
                     .joinToString(", ") { it.textInput?.text.orEmpty() }
             onSave(checkedCodes, checkedValues)
         },
-        onDismiss = onDismiss,
+        onDismissRequest = onDismiss,
     )
 }

@@ -54,6 +54,7 @@ import org.dhis2.tracker.search.ui.state.SearchParametersUiState
 import org.dhis2.tracker.search.ui.viewmodel.SearchParametersViewModel
 import org.hisp.dhis.mobile.ui.designsystem.component.AdditionalInfoItemColor
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.InfoBar
 import org.hisp.dhis.mobile.ui.designsystem.component.parameter.ParameterSelectorItem
@@ -215,9 +216,16 @@ fun SearchParametersScreen(
                             contentAlignment = Alignment.Center,
                         ) {
                             Button(
+                                state =
+                                    ButtonState(
+                                        text = stringResource(Res.string.clear_search),
+                                        style = ButtonStyle.TEXT,
+                                    ),
+                                onClick = {
+                                    focusManager.clearFocus()
+                                    onSearchScreenUiEvent(SearchScreenUiEvent.OnClearSearchButtonClicked)
+                                },
                                 modifier = Modifier.padding(16.dp, 24.dp, 16.dp, 8.dp),
-                                style = ButtonStyle.TEXT,
-                                text = stringResource(Res.string.clear_search),
                                 icon = {
                                     Icon(
                                         imageVector = Icons.Outlined.Cancel,
@@ -225,24 +233,28 @@ fun SearchParametersScreen(
                                         tint = SurfaceColor.Primary,
                                     )
                                 },
-                            ) {
-                                focusManager.clearFocus()
-                                onSearchScreenUiEvent(SearchScreenUiEvent.OnClearSearchButtonClicked)
-                            }
+                            )
                         }
                     }
                 }
             }
 
             Button(
-                enabled = uiState.searchEnabled,
+                state =
+                    ButtonState(
+                        text = stringResource(Res.string.search),
+                        enabled = uiState.searchEnabled,
+                        style = ButtonStyle.FILLED,
+                    ),
+                onClick = {
+                    focusManager.clearFocus()
+                    viewModel.onValidateSearch()
+                },
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .padding(16.dp, 8.dp, 16.dp, 8.dp)
                         .testTag("SEARCH_BUTTON"),
-                style = ButtonStyle.FILLED,
-                text = stringResource(Res.string.search),
                 icon = {
                     val iconTint = getButtonColour(uiState.searchEnabled)
                     Icon(
@@ -251,10 +263,7 @@ fun SearchParametersScreen(
                         tint = iconTint,
                     )
                 },
-            ) {
-                focusManager.clearFocus()
-                viewModel.onValidateSearch()
-            }
+            )
         }
     }
 }

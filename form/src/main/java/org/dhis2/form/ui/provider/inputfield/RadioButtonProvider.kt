@@ -53,7 +53,7 @@ internal fun ProvideRadioButtonInput(
         legendData = fieldUiModel.legend(),
         isRequired = fieldUiModel.mandatory,
         itemSelected = data.find { it.selected },
-        onItemChange = { item ->
+        onItemSelected = { item ->
             if (item != null) {
                 val selectedIndex = data.indexOf(item)
                 intentHandler(
@@ -104,7 +104,7 @@ internal fun ProvideYesNoRadioButtonInput(
         legendData = fieldUiModel.legend(),
         isRequired = fieldUiModel.mandatory,
         itemSelected = data.find { it.selected },
-        onItemChange = { item ->
+        onItemSelected = { item ->
             when (item?.uid) {
                 "true" -> {
                     intentHandler(

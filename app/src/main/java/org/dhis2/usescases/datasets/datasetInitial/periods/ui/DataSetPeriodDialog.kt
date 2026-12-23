@@ -104,7 +104,7 @@ class DataSetPeriodDialog(
                                     title = getString(periodType.toUiStringResource()),
                                     showTopSectionDivider = true,
                                 ),
-                            onDismiss = { dismiss() },
+                            onDismissRequest = { dismiss() },
                             contentScrollState = scrollState,
                             content = {
                                 val periods =

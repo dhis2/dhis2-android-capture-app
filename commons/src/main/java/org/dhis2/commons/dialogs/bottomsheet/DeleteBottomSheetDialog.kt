@@ -19,6 +19,7 @@ import org.dhis2.commons.R
 import org.hisp.dhis.mobile.ui.designsystem.component.BottomSheetShell
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonBlock
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.ColorStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.state.BottomSheetShellDefaults
@@ -67,15 +68,27 @@ DeleteBottomSheetDialog(
                             modifier = Modifier.padding(BottomSheetShellDefaults.buttonBlockPaddings()),
                             primaryButton = {
                                 Button(
-                                    style = ButtonStyle.OUTLINED,
-                                    text = getString(R.string.cancel),
+                                    state =
+                                        ButtonState(
+                                            text = getString(R.string.cancel),
+                                            style = ButtonStyle.OUTLINED,
+                                        ),
                                     onClick = { dismiss() },
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                             },
                             secondaryButton = {
                                 Button(
-                                    style = ButtonStyle.FILLED,
+                                    state =
+                                        ButtonState(
+                                            text = mainButtonText,
+                                            style = ButtonStyle.FILLED,
+                                            colorStyle = ColorStyle.ERROR,
+                                        ),
+                                    onClick = {
+                                        dismiss()
+                                        onMainButtonClick()
+                                    },
                                     icon = {
                                         Icon(
                                             imageVector =
@@ -87,12 +100,6 @@ DeleteBottomSheetDialog(
                                             contentDescription = "Button",
                                         )
                                     },
-                                    text = mainButtonText,
-                                    colorStyle = ColorStyle.ERROR,
-                                    onClick = {
-                                        dismiss()
-                                        onMainButtonClick()
-                                    },
                                     modifier =
                                         Modifier
                                             .fillMaxWidth(),
@@ -100,7 +107,7 @@ DeleteBottomSheetDialog(
                             },
                         )
                     },
-                    onDismiss = {
+                    onDismissRequest = {
                         dismiss()
                     },
                     content = {

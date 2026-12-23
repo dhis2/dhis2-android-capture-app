@@ -105,7 +105,7 @@ fun ProvideTrackerAgeInput(
                 legendData = model.legend,
                 supportingText = model.supportingText(),
             ),
-        onValueChanged = { ageInputType ->
+        onValueChange = { ageInputType ->
             if (ageInputType != null) {
                 inputType = ageInputType
             }

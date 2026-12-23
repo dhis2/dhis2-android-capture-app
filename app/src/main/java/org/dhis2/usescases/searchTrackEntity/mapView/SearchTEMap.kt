@@ -193,9 +193,10 @@ class SearchTEMap : FragmentGlobalAbstract() {
                                             tint = TextColor.OnPrimaryContainer,
                                         )
                                     },
-                                ) {
-                                    viewModel.setSearchScreen()
-                                }
+                                    onClick = {
+                                        viewModel.setSearchScreen()
+                                    },
+                                )
                                 mapDataFinishedLoading?.let {
                                     if (it.value) {
                                         IconButton(
@@ -207,18 +208,19 @@ class SearchTEMap : FragmentGlobalAbstract() {
                                                     tint = TextColor.OnPrimaryContainer,
                                                 )
                                             },
-                                        ) {
-                                            val mapLayerDialog =
-                                                MapLayerDialog.newInstance(viewModel.initialProgramUid)
-                                            mapLayerDialog.mapManager = viewModel.mapManager
-                                            mapLayerDialog.setOnLayersVisibilityListener { layersVisibility ->
-                                                viewModel.filterVisibleMapItems(layersVisibility)
-                                            }
-                                            mapLayerDialog.show(
-                                                childFragmentManager,
-                                                MapLayerDialog::class.java.name,
-                                            )
-                                        }
+                                            onClick = {
+                                                val mapLayerDialog =
+                                                    MapLayerDialog.newInstance(viewModel.initialProgramUid)
+                                                mapLayerDialog.mapManager = viewModel.mapManager
+                                                mapLayerDialog.setOnLayersVisibilityListener { layersVisibility ->
+                                                    viewModel.filterVisibleMapItems(layersVisibility)
+                                                }
+                                                mapLayerDialog.show(
+                                                    childFragmentManager,
+                                                    MapLayerDialog::class.java.name,
+                                                )
+                                            },
+                                        )
                                     }
                                 }
                                 locationState?.let {

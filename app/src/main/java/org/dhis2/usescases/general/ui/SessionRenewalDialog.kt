@@ -22,6 +22,7 @@ import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.FragmentManager
 import org.dhis2.R
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.theme.DHIS2Theme
 
 const val SESSION_RENEWAL_DIALOG_TAG = "SessionRenewalDialog"
@@ -95,14 +96,14 @@ private fun SessionRenewalDialogUi(
         },
         confirmButton = {
             Button(
-                text = stringResource(R.string.session_renewal_action),
-                modifier = Modifier.testTag(SESSION_RENEWAL_CONFIRM_BUTTON_TAG),
+                state = ButtonState(text = stringResource(R.string.session_renewal_action)),
                 onClick = onLogInAgain,
+                modifier = Modifier.testTag(SESSION_RENEWAL_CONFIRM_BUTTON_TAG),
             )
         },
         dismissButton = {
             Button(
-                text = stringResource(R.string.sync_dialog_action_not_now),
+                state = ButtonState(text = stringResource(R.string.sync_dialog_action_not_now)),
                 onClick = onNotNow,
             )
         },

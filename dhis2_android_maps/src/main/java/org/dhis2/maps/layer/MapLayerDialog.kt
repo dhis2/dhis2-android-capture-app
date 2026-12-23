@@ -65,6 +65,7 @@ import org.dhis2.maps.managers.EventMapManager
 import org.dhis2.maps.managers.MapManager
 import org.dhis2.maps.managers.RelationshipMapManager.Companion.RELATIONSHIP_ICON
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.theme.DHIS2TextStyle
 import org.hisp.dhis.mobile.ui.designsystem.theme.Radius
@@ -160,17 +161,21 @@ class MapLayerDialog : BottomSheetDialogFragment() {
                     val layersData = remember { getMapLayer() }
                     MapLayerList(layersData, layerVisibility)
                     Button(
-                        text = stringResource(R.string.action_apply),
-                        style = ButtonStyle.TEXT,
-                    ) {
-                        layerVisibility.forEach { (sourceId, visible) ->
-                            mapManager?.mapLayerManager?.handleLayer(sourceId, visible)
-                        }
-                        mapManager?.let {
-                            onLayersVisibility(it.updateLayersVisibility(layerVisibility))
-                        }
-                        dismiss()
-                    }
+                        state =
+                            ButtonState(
+                                text = stringResource(R.string.action_apply),
+                                style = ButtonStyle.TEXT,
+                            ),
+                        onClick = {
+                            layerVisibility.forEach { (sourceId, visible) ->
+                                mapManager?.mapLayerManager?.handleLayer(sourceId, visible)
+                            }
+                            mapManager?.let {
+                                onLayersVisibility(it.updateLayersVisibility(layerVisibility))
+                            }
+                            dismiss()
+                        },
+                    )
                 }
             }
         }

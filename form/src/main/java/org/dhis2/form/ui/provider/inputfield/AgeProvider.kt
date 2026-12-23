@@ -107,7 +107,7 @@ fun ProvideInputAge(
                 legendData = fieldUiModel.legend(),
                 supportingText = fieldUiModel.supportingText(),
             ),
-        onValueChanged = { ageInputType ->
+        onValueChange = { ageInputType ->
             if (ageInputType != null) {
                 inputType = ageInputType
             }

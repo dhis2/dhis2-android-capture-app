@@ -38,6 +38,7 @@ import org.dhis2.usescases.settings.ui.actions.ShareDataChooser
 import org.dhis2.usescases.settings.ui.viewmodels.SyncErrorLogViewModel
 import org.hisp.dhis.mobile.ui.designsystem.component.AdditionalInfoItem
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.IconButton
 import org.hisp.dhis.mobile.ui.designsystem.component.ListCard
@@ -286,10 +287,13 @@ private fun ShareButton(
                     ),
         ) {
             Button(
-                modifier = Modifier.fillMaxWidth(),
-                style = ButtonStyle.FILLED,
-                text = stringResource(R.string.share),
+                state =
+                    ButtonState(
+                        text = stringResource(R.string.share),
+                        style = ButtonStyle.FILLED,
+                    ),
                 onClick = onClick,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }

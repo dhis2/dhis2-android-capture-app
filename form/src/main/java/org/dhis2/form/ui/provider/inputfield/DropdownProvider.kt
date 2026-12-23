@@ -52,7 +52,7 @@ fun ProvideDropdownInput(
         supportingTextData = fieldUiModel.supportingText(),
         legendData = fieldUiModel.legend(),
         isRequiredField = fieldUiModel.mandatory,
-        onResetButtonClicked = { fieldUiModel.onClear() },
+        onClear = { fieldUiModel.onClear() },
         fetchItem = { index ->
             DropdownItem(optionsData?.get(index)?.option?.displayName() ?: "")
         },
@@ -68,7 +68,7 @@ fun ProvideDropdownInput(
             )
         },
         loadOptions = fetchOptions,
-        onDismiss = {
+        onDismissRequest = {
             fieldUiModel.optionSetConfiguration?.onSearch?.invoke("")
         },
     )

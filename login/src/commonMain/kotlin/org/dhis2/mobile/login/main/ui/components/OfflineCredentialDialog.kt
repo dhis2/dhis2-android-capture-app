@@ -53,6 +53,7 @@ import org.dhis2.mobile.login.resources.offline_credential_forgot_code_descripti
 import org.hisp.dhis.mobile.ui.designsystem.component.BottomSheetShell
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonBlock
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.FullScreenDialog
 import org.hisp.dhis.mobile.ui.designsystem.component.InputSegmentedShell
@@ -145,24 +146,30 @@ fun OfflineCredentialDialog(
                     modifier = Modifier.padding(BottomSheetShellDefaults.buttonBlockPaddings()),
                     primaryButton = {
                         Button(
-                            modifier = Modifier.fillMaxWidth(),
-                            style = ButtonStyle.OUTLINED,
-                            text = stringResource(Res.string.cancel),
+                            state =
+                                ButtonState(
+                                    text = stringResource(Res.string.cancel),
+                                    style = ButtonStyle.OUTLINED,
+                                ),
                             onClick = { displayResetCodeAlert = false },
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     },
                     secondaryButton = {
                         Button(
-                            modifier = Modifier.fillMaxWidth(),
-                            style = ButtonStyle.FILLED,
-                            text = stringResource(Res.string.login_online),
+                            state =
+                                ButtonState(
+                                    text = stringResource(Res.string.login_online),
+                                    style = ButtonStyle.FILLED,
+                                ),
                             onClick = onForgot,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     },
                 )
             },
             content = null,
-            onDismiss = { displayResetCodeAlert = false },
+            onDismissRequest = { displayResetCodeAlert = false },
         )
     }
 }
@@ -188,7 +195,7 @@ internal fun OfflineCredentialContent(
     val focusRequester = remember { FocusRequester() }
 
     FullScreenDialog(
-        onDismiss = onDismiss,
+        onDismissRequest = onDismiss,
         content = {
             if (!isLandscape) {
                 Column(
@@ -336,7 +343,7 @@ private fun InputBlock(
             initialValue = null,
             supportingTextData = null,
             segmentedShellType = SegmentedShellType.Numeric(obfuscated = true),
-            onValueChanged = onValueChanged,
+            onValueChange = onValueChanged,
         )
 
         Spacer(modifier = Modifier.height(Spacing.Spacing32))
@@ -436,10 +443,14 @@ private fun PrimaryButton(
     onClick: () -> Unit,
 ) {
     Button(
+        state =
+            ButtonState(
+                text = buttonText,
+                enabled = enabled,
+                style = ButtonStyle.FILLED,
+            ),
+        onClick = onClick,
         modifier = modifier,
-        enabled = enabled,
-        style = ButtonStyle.FILLED,
-        text = buttonText,
         icon =
             if (showIcon) {
                 {
@@ -451,7 +462,6 @@ private fun PrimaryButton(
             } else {
                 null
             },
-        onClick = onClick,
     )
 }
 
@@ -462,10 +472,13 @@ private fun SecondaryButton(
     onClick: () -> Unit,
 ) {
     Button(
-        modifier = modifier,
-        style = ButtonStyle.OUTLINED,
-        text = buttonText,
+        state =
+            ButtonState(
+                text = buttonText,
+                style = ButtonStyle.OUTLINED,
+            ),
         onClick = onClick,
+        modifier = modifier,
     )
 }
 

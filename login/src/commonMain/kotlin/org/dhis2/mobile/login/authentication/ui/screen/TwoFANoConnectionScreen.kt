@@ -19,6 +19,7 @@ import org.dhis2.mobile.login.resources.two_fa_no_connection_button
 import org.dhis2.mobile.login.resources.two_fa_no_connection_description
 import org.dhis2.mobile.login.resources.two_fa_no_connection_title
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.InfoBar
 import org.hisp.dhis.mobile.ui.designsystem.theme.Radius
@@ -57,19 +58,22 @@ fun TwoFANoConnectionScreen(onRetry: () -> Unit = {}) {
             )
 
             Button(
+                state =
+                    ButtonState(
+                        text = stringResource(Res.string.two_fa_no_connection_button),
+                        style = ButtonStyle.FILLED,
+                    ),
+                onClick = onRetry,
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .padding(top = 16.dp),
-                style = ButtonStyle.FILLED,
-                text = stringResource(Res.string.two_fa_no_connection_button),
                 icon = {
                     Icon(
                         imageVector = Icons.Outlined.WifiFind,
                         contentDescription = "Status Icon",
                     )
                 },
-                onClick = onRetry,
             )
         }
     }

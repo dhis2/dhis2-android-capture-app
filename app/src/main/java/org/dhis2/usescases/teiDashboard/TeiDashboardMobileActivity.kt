@@ -359,10 +359,11 @@ class TeiDashboardMobileActivity :
                 NavigationBar(
                     items = uiState.items,
                     selectedItemIndex = selectedHomeItemIndex,
-                ) { itemId ->
-                    selectedHomeItemIndex = uiState.items.indexOfFirst { it.id == itemId }
-                    dashboardViewModel.onNavigationItemSelected(itemId)
-                }
+                    onItemClick = { itemId ->
+                        selectedHomeItemIndex = uiState.items.indexOfFirst { it.id == itemId }
+                        dashboardViewModel.onNavigationItemSelected(itemId)
+                    },
+                )
 
                 LaunchedEffect(uiState.selectedItem) {
                     uiState.selectedItem?.let {

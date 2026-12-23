@@ -9,6 +9,7 @@ import org.dhis2.R
 import org.dhis2.commons.data.EventModel
 import org.dhis2.commons.data.StageSection
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.theme.Spacing
 
@@ -19,6 +20,28 @@ class ToggleStageEventsButtonHolder(
     fun bind(eventModel: EventModel) {
         composeView.setContent {
             Button(
+                state =
+                    ButtonState(
+                        text =
+                            if (eventModel.showAllEvents) {
+                                composeView.context.getString(R.string.show_less_events)
+                            } else {
+                                composeView.context.getString(
+                                    R.string.show_more_events,
+                                    (eventModel.eventCount - eventModel.maxEventsToShow).toString(),
+                                )
+                            },
+                        style = ButtonStyle.TEXT,
+                    ),
+                onClick = {
+                    stageSelector.onNext(
+                        StageSection(
+                            stageUid = eventModel.stage?.uid() ?: "",
+                            showOptions = false,
+                            showAllEvents = !eventModel.showAllEvents,
+                        ),
+                    )
+                },
                 modifier =
                     Modifier.padding(
                         start =
@@ -28,25 +51,7 @@ class ToggleStageEventsButtonHolder(
                                 Spacing.Spacing0
                             },
                     ),
-                style = ButtonStyle.TEXT,
-                text =
-                    if (eventModel.showAllEvents) {
-                        composeView.context.getString(R.string.show_less_events)
-                    } else {
-                        composeView.context.getString(
-                            R.string.show_more_events,
-                            (eventModel.eventCount - eventModel.maxEventsToShow).toString(),
-                        )
-                    },
-            ) {
-                stageSelector.onNext(
-                    StageSection(
-                        stageUid = eventModel.stage?.uid() ?: "",
-                        showOptions = false,
-                        showAllEvents = !eventModel.showAllEvents,
-                    ),
-                )
-            }
+            )
         }
     }
 }

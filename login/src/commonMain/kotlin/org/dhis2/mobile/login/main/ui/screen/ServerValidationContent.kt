@@ -44,6 +44,7 @@ import org.dhis2.mobile.login.resources.server_url_title
 import org.dhis2.mobile.login.resources.server_verification_running
 import org.dhis2.mobile.login.resources.server_verification_title
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.IconButton
 import org.hisp.dhis.mobile.ui.designsystem.component.IconButtonStyle
@@ -120,14 +121,14 @@ internal fun ServerValidationContent(
                             ),
                         )
                     },
-            onQRButtonClicked = qrReader::launch,
+            onQRButtonClick = qrReader::launch,
             inputTextFieldValue = server,
             autoCompleteList = availableServers,
             displayQRCapturedIcon = false,
-            autoCompleteItemSelected = { selectedServer ->
+            onAutoCompleteItemSelected = { _ ->
                 focusManager.moveFocus(FocusDirection.Next)
             },
-            onValueChanged = {
+            onValueChange = {
                 server = it ?: TextFieldValue()
             },
             imeAction = ImeAction.Done,
@@ -135,7 +136,7 @@ internal fun ServerValidationContent(
                 onValidate(server.text)
                 inputFocusState = InputShellState.UNFOCUSED
             },
-            onFocusChanged = { focused ->
+            onFocusChange = { focused ->
                 inputFocusState = getInputFocusState(focused)
             },
             modifier = Modifier.fillMaxWidth(),
@@ -152,23 +153,26 @@ internal fun ServerValidationContent(
         ) {
             val enabled = server.text.isNotEmpty() && !state.validationRunning
             Button(
+                state =
+                    ButtonState(
+                        text =
+                            if (state.validationRunning) {
+                                stringResource(Res.string.server_verification_running)
+                            } else {
+                                stringResource(Res.string.action_next)
+                            },
+                        enabled = enabled,
+                        style = ButtonStyle.FILLED,
+                    ),
+                onClick = { onValidate(server.text) },
                 modifier =
                     Modifier
                         .focusable()
                         .weight(1f)
                         .testTag(SERVER_VALIDATION_CONTENT_BUTTON_TAG),
-                enabled = enabled,
-                style = ButtonStyle.FILLED,
                 icon = {
                     ServerValidationButtonIcon(state.validationRunning, enabled)
                 },
-                text =
-                    if (state.validationRunning) {
-                        stringResource(Res.string.server_verification_running)
-                    } else {
-                        stringResource(Res.string.action_next)
-                    },
-                onClick = { onValidate(server.text) },
             )
 
             AnimatedVisibility(visible = state.validationRunning) {
@@ -194,10 +198,13 @@ internal fun ServerValidationContent(
                 contentAlignment = Alignment.BottomCenter,
             ) {
                 Button(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = stringResource(Res.string.action_manage_account),
-                    style = ButtonStyle.OUTLINED,
+                    state =
+                        ButtonState(
+                            text = stringResource(Res.string.action_manage_account),
+                            style = ButtonStyle.OUTLINED,
+                        ),
                     onClick = onManageAccounts,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }

@@ -65,6 +65,7 @@ import org.hisp.dhis.mobile.ui.designsystem.component.AdditionalInfoItem
 import org.hisp.dhis.mobile.ui.designsystem.component.Avatar
 import org.hisp.dhis.mobile.ui.designsystem.component.AvatarStyleData
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.ExpandableItemColumn
 import org.hisp.dhis.mobile.ui.designsystem.component.ImageCardData
@@ -650,8 +651,12 @@ private fun ProvideSyncButton(
         }
     buttonText?.let {
         Button(
-            style = ButtonStyle.TONAL,
-            text = it,
+            state =
+                ButtonState(
+                    text = it,
+                    style = ButtonStyle.TONAL,
+                ),
+            onClick = { onSyncIconClick() },
             icon = {
                 Icon(
                     imageVector = Icons.Outlined.Sync,
@@ -659,7 +664,6 @@ private fun ProvideSyncButton(
                     tint = TextColor.OnPrimaryContainer,
                 )
             },
-            onClick = { onSyncIconClick() },
             modifier = Modifier.fillMaxWidth(),
         )
     }

@@ -147,11 +147,11 @@ class OUTreeFragment : BottomSheetDialogFragment() {
                     clearAllButtonText = stringResource(id = R.string.action_clear_all),
                     orgTreeItems = list,
                     onSearch = viewmodel::searchByName,
-                    onDismiss = { cancelOuSelection() },
+                    onDismissRequest = { cancelOuSelection() },
                     onItemClick = viewmodel::onOpenChildren,
                     onItemSelected = viewmodel::onOrgUnitCheckChanged,
                     onClearAll = if (viewmodel.model().showClearButton) viewmodel::clearAll else null,
-                    onDone = { confirmOuSelection() },
+                    onConfirm = { confirmOuSelection() },
                 )
             }
         }

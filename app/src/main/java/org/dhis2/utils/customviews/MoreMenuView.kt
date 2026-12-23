@@ -32,9 +32,10 @@ fun <T> MoreOptionsWithDropDownMenuButton(
                 contentDescription = null,
             )
         },
-    ) {
-        onMenuToggle(!expanded)
-    }
+        onClick = {
+            onMenuToggle(!expanded)
+        },
+    )
     DropDownMenu(
         modifier = Modifier.widthIn(max = 0.7.dw),
         items = dropDownMenuItems,

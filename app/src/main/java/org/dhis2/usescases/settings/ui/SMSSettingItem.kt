@@ -113,14 +113,14 @@ internal fun SMSSettingItem(
             ) {
                 InputPhoneNumber(
                     title = stringResource(R.string.settings_sms_receiver_number),
-                    onCallActionClicked = {},
+                    onCallActionClick = {},
                     state = gateWayState,
                     inputTextFieldValue =
                         TextFieldValue(
                             text = gatewayNumber,
                             selection = TextRange(gatewayNumber.length),
                         ),
-                    onValueChanged = {
+                    onValueChange = {
                         gateWayTimeLeft = 3
                         gatewayValidation = GatewayValidator.GatewayValidationResult.Valid
                         gatewayNumber = it?.text ?: ""
@@ -136,7 +136,7 @@ internal fun SMSSettingItem(
                             text = resultTimeout.toString(),
                             selection = TextRange(resultTimeout.toString().length),
                         ),
-                    onValueChanged = {
+                    onValueChange = {
                         timeoutTimeLeft = 3
                         resultTimeout = it?.text?.toIntOrNull() ?: 0
                     },
@@ -157,14 +157,14 @@ internal fun SMSSettingItem(
                 )
                 InputPhoneNumber(
                     title = stringResource(R.string.settings_sms_result_sender_number),
-                    onCallActionClicked = {},
+                    onCallActionClick = {},
                     state = smsSettings.responseState(),
                     inputTextFieldValue =
                         TextFieldValue(
                             text = resultSender,
                             selection = TextRange(resultSender.length),
                         ),
-                    onValueChanged = {
+                    onValueChange = {
                         resultSenderTimeLeft = 3
                         resultSender = it?.text ?: ""
                     },

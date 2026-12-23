@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import org.dhis2.mobile.commons.resources.Res
 import org.dhis2.mobile.commons.resources.re_open_to_edit
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.theme.Spacing
 import org.hisp.dhis.mobile.ui.designsystem.theme.SurfaceColor
@@ -56,12 +57,16 @@ fun NonEditableReasonBlock(
         }
         if (canBeReopened) {
             Button(
+                state =
+                    ButtonState(
+                        text = stringResource(Res.string.re_open_to_edit),
+                        style = ButtonStyle.FILLED,
+                    ),
+                onClick = onReopenClick,
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .testTag("REOPEN_BUTTON"),
-                text = stringResource(Res.string.re_open_to_edit),
-                style = ButtonStyle.FILLED,
                 icon = {
                     Icon(
                         imageVector = Icons.Outlined.LockOpen,
@@ -74,9 +79,7 @@ fun NonEditableReasonBlock(
                         start = Spacing.Spacing16,
                         end = Spacing.Spacing24,
                     ),
-            ) {
-                onReopenClick()
-            }
+            )
         }
     }
 }

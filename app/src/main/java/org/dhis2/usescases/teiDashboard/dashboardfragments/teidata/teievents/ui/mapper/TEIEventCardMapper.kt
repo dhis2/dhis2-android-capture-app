@@ -25,6 +25,7 @@ import org.hisp.dhis.mobile.ui.designsystem.component.AdditionalInfoItemColor
 import org.hisp.dhis.mobile.ui.designsystem.component.Avatar
 import org.hisp.dhis.mobile.ui.designsystem.component.AvatarStyleData
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.MetadataAvatarSize
 import org.hisp.dhis.mobile.ui.designsystem.component.ProgressIndicator
@@ -357,11 +358,15 @@ class TEIEventCardMapper(
         when (event.event?.status()) {
             EventStatus.SCHEDULE -> {
                 Button(
-                    style = ButtonStyle.TONAL,
-                    text =
-                        resourceManager.getString(R.string.enter_event_data).format(
-                            event.stage?.displayEventLabel() ?: resourceManager.getString(R.string.event),
+                    state =
+                        ButtonState(
+                            text =
+                                resourceManager.getString(R.string.enter_event_data).format(
+                                    event.stage?.displayEventLabel() ?: resourceManager.getString(R.string.event),
+                                ),
+                            style = ButtonStyle.TONAL,
                         ),
+                    onClick = { onActionButtonClick() },
                     icon = {
                         Icon(
                             imageVector = Icons.Outlined.Edit,
@@ -376,18 +381,21 @@ class TEIEventCardMapper(
                             tint = TextColor.OnPrimaryContainer,
                         )
                     },
-                    onClick = { onActionButtonClick() },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
 
             EventStatus.OVERDUE -> {
                 Button(
-                    style = ButtonStyle.TONAL,
-                    text =
-                        resourceManager.getString(R.string.enter_cancel_event_data).format(
-                            event.stage?.displayEventLabel() ?: resourceManager.getString(R.string.event),
+                    state =
+                        ButtonState(
+                            text =
+                                resourceManager.getString(R.string.enter_cancel_event_data).format(
+                                    event.stage?.displayEventLabel() ?: resourceManager.getString(R.string.event),
+                                ),
+                            style = ButtonStyle.TONAL,
                         ),
+                    onClick = { onActionButtonClick() },
                     icon = {
                         Icon(
                             imageVector = Icons.Outlined.Edit,
@@ -402,7 +410,6 @@ class TEIEventCardMapper(
                             tint = TextColor.OnPrimaryContainer,
                         )
                     },
-                    onClick = { onActionButtonClick() },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }

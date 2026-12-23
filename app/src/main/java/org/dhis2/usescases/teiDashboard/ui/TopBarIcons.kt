@@ -59,7 +59,8 @@ fun RelationshipTopBarIcon(
                 tint = onToolbarColor,
             )
         },
-    ) {
-        onButtonClicked()
-    }
+        onClick = {
+            onButtonClicked()
+        },
+    )
 }

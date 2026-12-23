@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.dhis2.commons.R
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.theme.TextColor
 
@@ -196,10 +197,13 @@ fun BottomSheetDialogUi(
                         }
                 )?.let {
                     Button(
-                        modifier = Modifier.testTag(MAIN_BUTTON_TAG),
-                        style = ButtonStyle.FILLED,
+                        state =
+                            ButtonState(
+                                text = it,
+                                style = ButtonStyle.FILLED,
+                            ),
                         onClick = { onMainButtonClicked() },
-                        text = it,
+                        modifier = Modifier.testTag(MAIN_BUTTON_TAG),
                     )
                 }
             }

@@ -77,6 +77,7 @@ import org.dhis2.maps.model.MapData
 import org.dhis2.maps.model.MapSelectorScreenActions
 import org.dhis2.maps.model.MapSelectorScreenState
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.IconButton
 import org.hisp.dhis.mobile.ui.designsystem.component.LocationBar
@@ -335,8 +336,8 @@ private fun SearchBar(
     LocationBar(
         currentResults = locationItems,
         searchAction = OnSearchAction.OnOneItemSelect,
-        onBackClicked = searchBarActions.onBackClicked,
-        onClearLocation = searchBarActions.onClearLocation,
+        onBackClick = searchBarActions.onBackClicked,
+        onClear = searchBarActions.onClearLocation,
         onSearchLocation = {
             timeLeft = 1000
             searchBarActions.onSearchLocation(it)
@@ -350,7 +351,7 @@ private fun SearchBar(
                 }
             }
         },
-        onModeChanged = {
+        onModeChange = {
             when (it) {
                 SearchBarMode.BUTTON -> searchBarActions.onButtonMode()
                 SearchBarMode.SEARCH -> searchBarActions.onSearchCaptureMode()
@@ -413,7 +414,8 @@ private fun LocationInfoContent(
                             bgColor = SurfaceColor.PrimaryContainer,
                         )
                     },
-                ) { }
+                    onClick = { },
+                )
             }
 
             captureMode.isSwipe() || captureMode.isSearchSwipe() -> {
@@ -437,7 +439,8 @@ private fun LocationInfoContent(
                             bgColor = SurfaceColor.WarningContainer,
                         )
                     },
-                ) { }
+                    onClick = { },
+                )
             }
 
             captureMode.isGps() -> {
@@ -468,8 +471,9 @@ private fun LocationInfoContent(
                                 bgColor = SurfaceColor.WarningContainer,
                             )
                         },
-                    ) {
-                    }
+                        onClick = {
+                        },
+                    )
                 } else if (selectedLocation is SelectedLocation.SearchResult) {
                     with(selectedLocation) {
                         LocationItem(
@@ -497,7 +501,8 @@ private fun LocationInfoContent(
                                     bgColor = SurfaceColor.PrimaryContainer,
                                 )
                             },
-                        ) { }
+                            onClick = { },
+                        )
                     }
                 }
             }
@@ -627,8 +632,12 @@ private fun SearchInAreaButton(
     onClick: () -> Unit = {},
 ) {
     Button(
-        style = ButtonStyle.TONAL,
-        text = if (searching) "" else stringResource(R.string.search_on_this_area),
+        state =
+            ButtonState(
+                text = if (searching) "" else stringResource(R.string.search_on_this_area),
+                style = ButtonStyle.TONAL,
+            ),
+        onClick = { if (searching.not()) onClick() },
         icon =
             if (searching) {
                 { ProgressIndicator(type = ProgressIndicatorType.CIRCULAR_SMALL) }
@@ -642,7 +651,6 @@ private fun SearchInAreaButton(
                 if (searching) Spacing.Spacing24 - Spacing.Spacing8 else Spacing.Spacing24,
                 Spacing.Spacing10,
             ),
-        onClick = { if (searching.not()) onClick() },
     )
 }
 
@@ -652,11 +660,14 @@ private fun DoneButton(
     onDoneButtonClicked: () -> Unit,
 ) {
     Button(
-        enabled = enabled,
-        modifier = Modifier.fillMaxWidth(),
-        style = ButtonStyle.FILLED,
-        text = stringResource(R.string.done),
+        state =
+            ButtonState(
+                text = stringResource(R.string.done),
+                enabled = enabled,
+                style = ButtonStyle.FILLED,
+            ),
         onClick = onDoneButtonClicked,
+        modifier = Modifier.fillMaxWidth(),
     )
 }
 

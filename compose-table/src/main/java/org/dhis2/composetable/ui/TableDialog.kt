@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import org.dhis2.composetable.R
 import org.dhis2.composetable.model.TableDialogModel
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 
 @Composable
 fun TableDialog(
@@ -27,9 +28,9 @@ fun TableDialog(
         },
         confirmButton = {
             Button(
-                modifier = Modifier.padding(bottom = 16.dp, end = 16.dp),
-                text = stringResource(R.string.dialog_option_accept),
+                state = ButtonState(text = stringResource(R.string.dialog_option_accept)),
                 onClick = onPrimaryButtonClick,
+                modifier = Modifier.padding(bottom = 16.dp, end = 16.dp),
             )
         },
     )

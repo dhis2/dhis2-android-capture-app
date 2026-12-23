@@ -46,7 +46,7 @@ fun TrackerRadioButtonInputProvider(
         legendData = model.legend,
         isRequired = model.mandatory,
         itemSelected = data.find { it.selected },
-        onItemChange = { item ->
+        onItemSelected = { item ->
             if (item != null) {
                 val selectedIndex = data.indexOf(item)
                 onValueChange(codeList[selectedIndex])

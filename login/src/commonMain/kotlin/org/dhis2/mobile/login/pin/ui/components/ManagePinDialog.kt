@@ -80,6 +80,6 @@ fun ManagePinDialog(
             )
         },
         content = null,
-        onDismiss = onDismiss,
+        onDismissRequest = onDismiss,
     )
 }

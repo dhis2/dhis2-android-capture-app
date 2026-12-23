@@ -39,7 +39,7 @@ fun ProvidePeriodSelector(
         supportingTextData = fieldUiModel.supportingText(),
         isRequiredField = fieldUiModel.mandatory,
         selectedItem = selectedItem?.let { DropdownItem(it) },
-        onResetButtonClicked = {
+        onClear = {
             selectedItem = null
             fieldUiModel.onClear()
         },
@@ -54,7 +54,7 @@ fun ProvidePeriodSelector(
                 ),
             )
         },
-        onFocusChanged = {},
+        onFocusChange = {},
         focusRequester = focusRequester,
         expanded = false,
     )

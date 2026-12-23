@@ -91,6 +91,7 @@ import org.hisp.dhis.mobile.ui.designsystem.component.AvatarStyleData
 import org.hisp.dhis.mobile.ui.designsystem.component.BottomSheetShell
 import org.hisp.dhis.mobile.ui.designsystem.component.Button
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonBlock
+import org.hisp.dhis.mobile.ui.designsystem.component.ButtonState
 import org.hisp.dhis.mobile.ui.designsystem.component.ButtonStyle
 import org.hisp.dhis.mobile.ui.designsystem.component.InfoBar
 import org.hisp.dhis.mobile.ui.designsystem.component.InputPassword
@@ -504,7 +505,7 @@ private fun CredentialsContainer(
                         state = inputShellStateUsername,
                         inputTextFieldValue = usernameTextValue,
                         autoCompleteList = availableUsernames,
-                        autoCompleteItemSelected = {
+                        onAutoCompleteItemSelected = {
                             usernameTextValue =
                                 it?.let { text -> TextFieldValue(text, TextRange(text.length)) }
                                     ?: TextFieldValue("")
@@ -517,12 +518,12 @@ private fun CredentialsContainer(
                                 focusManager.moveFocus(FocusDirection.Down)
                             }
                         },
-                        onValueChanged = {
+                        onValueChange = {
                             usernameTextValue = it ?: TextFieldValue("")
                             userNameRange = it?.selection ?: TextRange(0)
                             onCredentialsUpdate(CredentialsUpdate.Username(usernameTextValue.text))
                         },
-                        onFocusChanged = { hasFocus ->
+                        onFocusChange = { hasFocus ->
                             usernameHasFocus = hasFocus
                         },
                         imeAction = ImeAction.Next,
@@ -544,11 +545,11 @@ private fun CredentialsContainer(
                             focusManager.moveFocus(focusDirection = FocusDirection.Previous)
                         }
                     },
-                    onValueChanged = {
+                    onValueChange = {
                         passwordTextValue = it ?: TextFieldValue("")
                         onCredentialsUpdate(CredentialsUpdate.Password(passwordTextValue.text))
                     },
-                    onFocusChanged = { hasFocus ->
+                    onFocusChange = { hasFocus ->
                         passwordHasFocus = hasFocus
                     },
                     imeAction = ImeAction.Next,
@@ -614,13 +615,16 @@ private fun CredentialActions(
         verticalArrangement = spacedBy(Spacing.Spacing0),
     ) {
         Button(
-            modifier = Modifier.fillMaxWidth().testTag(CREDENTIALS_LOGIN_BUTTON_TAG),
-            enabled = canLogin,
-            text = stringResource(Res.string.action_log_in),
-            style = ButtonStyle.FILLED,
+            state =
+                ButtonState(
+                    text = stringResource(Res.string.action_log_in),
+                    enabled = canLogin,
+                    style = ButtonStyle.FILLED,
+                ),
             onClick = {
                 onCredentialsAction(CredentialsAction.OnLoginClicked)
             },
+            modifier = Modifier.fillMaxWidth().testTag(CREDENTIALS_LOGIN_BUTTON_TAG),
             icon = {
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.Login,
@@ -630,12 +634,15 @@ private fun CredentialActions(
         )
         if (allowRecovery) {
             Button(
-                modifier = Modifier.fillMaxWidth(),
-                text = stringResource(Res.string.action_recover_account),
-                style = ButtonStyle.TONAL,
+                state =
+                    ButtonState(
+                        text = stringResource(Res.string.action_recover_account),
+                        style = ButtonStyle.TONAL,
+                    ),
                 onClick = {
                     onCredentialsAction(CredentialsAction.OnRecoverAccount)
                 },
+                modifier = Modifier.fillMaxWidth(),
             )
         }
         if (hasBiometrics) {
@@ -681,20 +688,23 @@ private fun CredentialActions(
                 HorizontalDivider(modifier = Modifier.weight(1f))
             }
             Button(
+                state =
+                    ButtonState(
+                        text =
+                            oidcInfo.buttonText.takeIf { !it.isNullOrEmpty() }
+                                ?: stringResource(Res.string.action_openid_log_in),
+                        style = ButtonStyle.OUTLINED,
+                    ),
+                onClick = {
+                    onCredentialsAction(CredentialsAction.OnOpenIdLogin)
+                },
                 modifier = Modifier.fillMaxWidth(),
-                text =
-                    oidcInfo.buttonText.takeIf { !it.isNullOrEmpty() }
-                        ?: stringResource(Res.string.action_openid_log_in),
                 icon = {
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.Login,
                         contentDescription = "",
                         tint = MaterialTheme.colorScheme.primary,
                     )
-                },
-                style = ButtonStyle.OUTLINED,
-                onClick = {
-                    onCredentialsAction(CredentialsAction.OnOpenIdLogin)
                 },
             )
         }
@@ -707,15 +717,18 @@ private fun CredentialActions(
                 contentAlignment = Alignment.BottomCenter,
             ) {
                 Button(
+                    state =
+                        ButtonState(
+                            text = stringResource(Res.string.action_manage_account),
+                            style = ButtonStyle.OUTLINED,
+                        ),
+                    onClick = {
+                        onCredentialsAction(CredentialsAction.OnManageAccounts)
+                    },
                     modifier =
                         Modifier
                             .fillMaxWidth()
                             .testTag(CREDENTIALS_MANAGE_ACCOUNTS_BUTTON_TAG),
-                    text = stringResource(Res.string.action_manage_account),
-                    style = ButtonStyle.OUTLINED,
-                    onClick = {
-                        onCredentialsAction(CredentialsAction.OnManageAccounts)
-                    },
                 )
             }
         }
@@ -777,27 +790,33 @@ fun TrackingPermissionDialog(
                 modifier = Modifier.padding(BottomSheetShellDefaults.buttonBlockPaddings()),
                 primaryButton = {
                     Button(
-                        modifier = Modifier.fillMaxWidth(),
-                        style = ButtonStyle.OUTLINED,
-                        text = stringResource(Res.string.action_no_now),
+                        state =
+                            ButtonState(
+                                text = stringResource(Res.string.action_no_now),
+                                style = ButtonStyle.OUTLINED,
+                            ),
                         onClick = {
                             onPermissionResult(false)
                         },
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 },
                 secondaryButton = {
                     Button(
-                        modifier = Modifier.fillMaxWidth(),
-                        style = ButtonStyle.FILLED,
-                        text = stringResource(Res.string.action_yes),
+                        state =
+                            ButtonState(
+                                text = stringResource(Res.string.action_yes),
+                                style = ButtonStyle.FILLED,
+                            ),
                         onClick = {
                             onPermissionResult(true)
                         },
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 },
             )
         },
-        onDismiss = {
+        onDismissRequest = {
             onPermissionResult(false)
         },
     )
@@ -828,27 +847,33 @@ private fun BiometricsDialog(onPermissionResult: (granted: Boolean) -> Unit) {
                 modifier = Modifier.padding(BottomSheetShellDefaults.buttonBlockPaddings()),
                 primaryButton = {
                     Button(
-                        modifier = Modifier.fillMaxWidth(),
-                        style = ButtonStyle.OUTLINED,
-                        text = stringResource(Res.string.action_no_now),
+                        state =
+                            ButtonState(
+                                text = stringResource(Res.string.action_no_now),
+                                style = ButtonStyle.OUTLINED,
+                            ),
                         onClick = {
                             onPermissionResult(false)
                         },
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 },
                 secondaryButton = {
                     Button(
-                        modifier = Modifier.fillMaxWidth(),
-                        style = ButtonStyle.FILLED,
-                        text = stringResource(Res.string.action_yes),
+                        state =
+                            ButtonState(
+                                text = stringResource(Res.string.action_yes),
+                                style = ButtonStyle.FILLED,
+                            ),
                         onClick = {
                             onPermissionResult(true)
                         },
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 },
             )
         },
-        onDismiss = {
+        onDismissRequest = {
             onPermissionResult(false)
         },
     )
