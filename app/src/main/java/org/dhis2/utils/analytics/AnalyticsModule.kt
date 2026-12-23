@@ -11,7 +11,4 @@ class AnalyticsModule internal constructor() {
     @Singleton
     fun providesAnalyticsHelper(matomoAnalyticsController: MatomoAnalyticsController): AnalyticsHelper =
         AnalyticsHelper(matomoAnalyticsController)
-
-    @Provides
-    fun providesAnalyticsInterceptor(analyticHelper: AnalyticsHelper): AnalyticsInterceptor = AnalyticsInterceptor(analyticHelper)
 }
