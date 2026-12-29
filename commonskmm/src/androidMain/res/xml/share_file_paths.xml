@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <files-path
-        name="files"
-        path="." />
+        name="sdk_resources"
+        path="sdk_resources/" />
     <cache-path
-        name="cache"
-        path="." />
+        name="sdk_cache_resources"
+        path="sdk_cache_resources/" />
 </paths>
