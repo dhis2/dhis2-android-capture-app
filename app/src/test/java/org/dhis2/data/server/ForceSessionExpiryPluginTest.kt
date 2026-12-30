@@ -1,32 +1,37 @@
 package org.dhis2.data.server
 
-import okhttp3.Interceptor
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.Protocol
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import okhttp3.Response
-import okhttp3.ResponseBody.Companion.toResponseBody
-import okio.Buffer
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.header
+import io.ktor.client.request.request
+import io.ktor.client.request.setBody
+import io.ktor.client.request.url
+import io.ktor.http.ContentType
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.OutgoingContent
+import io.ktor.http.contentType
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.mockito.kotlin.argumentCaptor
-import org.mockito.kotlin.doReturn
-import org.mockito.kotlin.mock
-import org.mockito.kotlin.whenever
 
 private const val FORM = "application/x-www-form-urlencoded"
 private const val TOKEN_URL = "https://test.server.org/oauth2/token"
 private const val API_URL = "https://test.server.org/api/me"
 
-class ForceSessionExpiryInterceptorTest {
-    private val chain: Interceptor.Chain = mock()
+private typealias Request = HttpRequestBuilder.() -> Unit
+
+class ForceSessionExpiryPluginTest {
+    private val sent = mutableListOf<HttpRequestData>()
     private var armed = true
     private var disarmed = false
 
-    private val interceptor =
-        ForceSessionExpiryInterceptor(
+    private val plugin =
+        ForceSessionExpiryPlugin(
             isArmed = { armed },
             disarm = { disarmed = true },
         )
@@ -60,12 +65,10 @@ class ForceSessionExpiryInterceptorTest {
     @Test
     fun `should leave the server check alone`() {
         // GIVEN - the ping every sync starts with, to decide whether the server is reachable
-        val request =
-            Request
-                .Builder()
-                .url("http://test.server.org/api/ping")
-                .header("Authorization", "Bearer token")
-                .build()
+        val request: Request = {
+            url("http://test.server.org/api/ping")
+            header("Authorization", "Bearer token")
+        }
 
         // WHEN
         val proceeded = proceed(request)
@@ -110,56 +113,47 @@ class ForceSessionExpiryInterceptorTest {
         assertTrue(!disarmed)
     }
 
-    private fun apiRequest() =
-        Request
-            .Builder()
-            .url(API_URL)
-            .header("Authorization", "Bearer token")
-            .build()
+    private fun apiRequest(): Request =
+        {
+            url(API_URL)
+            header("Authorization", "Bearer token")
+        }
 
-    private fun tokenRequest(body: String) =
-        Request
-            .Builder()
-            .url(TOKEN_URL)
-            .post(body.toRequestBody(FORM.toMediaType()))
-            .build()
+    /** Built the way the SDK builds its token calls: a form encoded text body. */
+    private fun tokenRequest(body: String): Request =
+        {
+            method = HttpMethod.Post
+            url(TOKEN_URL)
+            contentType(ContentType.parse(FORM))
+            setBody(body)
+        }
 
-    private fun proceed(request: Request): Request {
-        whenever(chain.request()) doReturn request
-        val captor = argumentCaptor<Request>()
-        whenever(chain.proceed(captor.capture())) doReturn emptyResponse(request)
+    private fun proceed(request: Request): HttpRequestData {
+        val client =
+            HttpClient(
+                MockEngine { sentRequest ->
+                    sent += sentRequest
+                    respond("", HttpStatusCode.OK)
+                },
+            ) { install(plugin.instance) }
 
-        interceptor.intercept(chain)
+        runTest { client.request(request) }
 
-        return captor.firstValue
+        return sent.single()
     }
 
-    private fun emptyResponse(request: Request) =
-        Response
-            .Builder()
-            .request(request)
-            .protocol(Protocol.HTTP_1_1)
-            .code(200)
-            .message("OK")
-            .body("".toResponseBody(null))
-            .build()
+    private fun HttpRequestData.header(name: String): String? = headers[name]
 
-    private fun Request.bodyAsString(): String {
-        val buffer = Buffer()
-        body?.writeTo(buffer)
-        return buffer.readUtf8()
-    }
+    private fun HttpRequestData.bodyAsString(): String = (body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
 
     @Test
     fun `should spoil a refresh whose body carries no content type`() {
-        // GIVEN - the SDK talks Ktor, whose OkHttp bodies often have no content type of their own
-        val request =
-            Request
-                .Builder()
-                .url(TOKEN_URL)
-                .header("Content-Type", FORM)
-                .post("grant_type=refresh_token&refresh_token=real-token".toRequestBody(null))
-                .build()
+        // GIVEN - a refresh sent as raw bytes, with no form content type of its own
+        val request: Request = {
+            method = HttpMethod.Post
+            url(TOKEN_URL)
+            setBody("grant_type=refresh_token&refresh_token=real-token".toByteArray())
+        }
 
         // WHEN
         val proceeded = proceed(request)
@@ -173,13 +167,13 @@ class ForceSessionExpiryInterceptorTest {
     @Test
     fun `should not read the body of requests that are not token calls`() {
         // GIVEN - an upload, whose body may be large and readable only once
-        val request =
-            Request
-                .Builder()
-                .url("https://test.server.org/api/tracker")
-                .header("Authorization", "Bearer token")
-                .post("{\"events\":[]}".toRequestBody("application/json".toMediaType()))
-                .build()
+        val request: Request = {
+            method = HttpMethod.Post
+            url("https://test.server.org/api/tracker")
+            header("Authorization", "Bearer token")
+            contentType(ContentType.Application.Json)
+            setBody("{\"events\":[]}")
+        }
 
         // WHEN
         val proceeded = proceed(request)

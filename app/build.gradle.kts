@@ -257,17 +257,7 @@ android {
     configurations.all {
         resolutionStrategy {
             preferProjectModules()
-            force(
-                "junit:junit:4.13.2",
-                "com.squareup.okhttp3:okhttp:4.12.0",
-                "com.squareup.okhttp3:mockwebserver:4.12.0",
-                "com.squareup.okhttp3:logging-interceptor:4.12.0"
-            )
-            setForcedModules(
-                "com.squareup.okhttp3:okhttp:4.12.0",
-                "com.squareup.okhttp3:mockwebserver:4.12.0",
-                "com.squareup.okhttp3:logging-interceptor:4.12.0"
-            )
+            force("junit:junit:4.13.2")
             cacheDynamicVersionsFor(0, TimeUnit.SECONDS)
         }
     }
@@ -354,7 +344,6 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.google.guava)
     implementation(libs.lottie)
-    implementation(libs.network.okhttp)
     implementation(libs.analytics.matomo)
     implementation(libs.analytics.rxlint)
     implementation(libs.analytics.customactivityoncrash)
