@@ -29,7 +29,7 @@ in skills. **Read the matching skill before starting**; if your agent does not l
 ./gradlew assembleDhis2Debug                # debug APK
 scripts/check_conventions.py                # the agreements below, on the lines your branch adds
 scripts/check_harness.py                    # AGENTS.md / skills still match the repo (paths, modules)
-git config core.hooksPath scripts/git-hooks # once per clone: ktlint + conventions before each commit
+git config core.hooksPath scripts/git-hooks # once per clone: key file check, ktlint + conventions before each commit
 ```
 
 Test task by module type: `app` → `testDhis2DebugUnitTest` (flavoured); other AGP modules →
