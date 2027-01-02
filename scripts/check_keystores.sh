@@ -13,8 +13,10 @@ else
   exit 2
 fi
 
-# Git quotes names with special characters, hence the optional closing quote.
-matches="$(printf '%s\n' "$files" | grep -iE '\.(jks|keystore|bks|p12|pfx|pk8|pem|key)"?$' | sort -u || true)"
+# Keep in sync with the key files in .gitignore. Keystores also match with a suffix (.jks.bak,
+# .jks.b64). Git quotes names with special characters, hence the optional quotes.
+pattern='\.(jks|keystore)(\.[^/]+)?"?$|\.(bks|p12|pfx|p8|pk8|pem|der|key)"?$|(^"?|/)id_(rsa|dsa|ecdsa|ed25519)"?$'
+matches="$(printf '%s\n' "$files" | grep -iE "$pattern" | sort -u || true)"
 
 if [ -n "$matches" ]; then
   echo "Signing or private key files must not be committed:"

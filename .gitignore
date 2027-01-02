@@ -6,10 +6,23 @@
 /build
 /captures
 .externalNativeBuild
+# Key files: keep in sync with scripts/check_keystores.sh
 *.jks
+*.jks.*
 *.keystore
+*.keystore.*
+*.bks
 *.p12
 *.pfx
+*.p8
+*.pk8
+*.pem
+*.der
+*.key
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
 /app/src/main/res/raw/testing_credentials.json
 /venv
 /*.secrets.yml
